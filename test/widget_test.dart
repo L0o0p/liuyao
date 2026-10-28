@@ -7,6 +7,7 @@ import 'package:liuyao/main.dart';
 import 'package:liuyao/models/srs_card.dart';
 import 'package:liuyao/screens/chapter_detail_screen.dart';
 import 'package:liuyao/screens/study_session_screen.dart';
+import 'package:liuyao/widgets/choice_label.dart';
 import 'package:liuyao/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -149,11 +150,14 @@ void main() {
 
     await tester.tap(find.text('记住了，开始答题'));
     await settle(tester);
+    expect(find.text(choiceLabel('木')), findsOneWidget);
     final wrong = ['火', '土', '金', '水'].firstWhere(
-      (option) =>
-          find.widgetWithText(ElevatedButton, option).evaluate().isNotEmpty,
+      (option) => find
+          .widgetWithText(ElevatedButton, choiceLabel(option))
+          .evaluate()
+          .isNotEmpty,
     );
-    await tester.tap(find.widgetWithText(ElevatedButton, wrong));
+    await tester.tap(find.widgetWithText(ElevatedButton, choiceLabel(wrong)));
     await settle(tester);
     expect(find.text('错误'), findsOneWidget);
 

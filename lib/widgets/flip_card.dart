@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/question.dart';
 import '../theme/app_theme.dart';
+import 'choice_label.dart';
 import 'tactile.dart';
 
 class FlipCard extends StatefulWidget {
@@ -112,7 +113,7 @@ class _FlipCardState extends State<FlipCard> {
               Padding(
                 padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 5 : 6),
                 child: _OptionButton(
-                  label: option,
+                  label: choiceLabel(option),
                   compact: isSmallScreen,
                   state: !hasAnswered
                       ? _OptionState.idle
@@ -128,7 +129,7 @@ class _FlipCardState extends State<FlipCard> {
               SizedBox(height: isSmallScreen ? 12 : 16),
               _Feedback(
                 correct: isCorrect,
-                answer: widget.question.correctAnswer,
+                answer: choiceLabel(widget.question.correctAnswer),
                 hint: isCorrect ? null : widget.wrongHint,
                 compact: isSmallScreen,
               ),
@@ -241,9 +242,9 @@ class _OptionButton extends StatelessWidget {
             borderRadius: radius,
             side: BorderSide(color: border, width: 2),
           ),
-          textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontSize: compact ? 16 : 18,
-          ),
+          textStyle: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontSize: compact ? 16 : 18),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
