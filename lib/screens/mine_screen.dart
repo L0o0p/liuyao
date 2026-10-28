@@ -9,6 +9,8 @@ import '../data/knowledge_catalog.dart';
 import '../models/srs_card.dart';
 import '../services/srs_scheduler.dart';
 import '../services/storage_service.dart';
+import '../services/study_reminder.dart';
+import '../services/study_reminder_plan.dart';
 import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/mastery_counts.dart';
@@ -27,6 +29,9 @@ class _MineScreenState extends State<MineScreen> {
   Map<String, SrsCard> _cards = {};
   bool _loading = true;
   bool _transferring = false;
+  bool _studiedToday = false;
+  bool _reminderBusy = false;
+  StudyReminderSettings _reminder = StudyReminderSettings.defaults;
 
   @override
   void initState() {
@@ -42,12 +47,78 @@ class _MineScreenState extends State<MineScreen> {
   }
 
   Future<void> _load() async {
+    final now = DateTime.now();
     final cards = await StorageService.loadCards();
+    final introduced = await StorageService.groupsIntroducedOn(now);
+    final reminder = await StudyReminderPrefs.load();
     if (!mounted) return;
     setState(() {
       _cards = cards;
+      _reminder = reminder;
+      _studiedToday =
+          introduced.isNotEmpty ||
+          StudyReminderPlan.reviewedOn(
+            cards.values.map((card) => card.lastReviewedAt),
+            now,
+          );
       _loading = false;
     });
+  }
+
+  Future<void> _setReminderEnabled(bool enabled) async {
+    if (_reminderBusy) return;
+    setState(() {
+      _reminderBusy = true;
+    });
+    try {
+      if (enabled) {
+        final granted = await StudyReminder.instance.requestPermission();
+        if (!granted) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('系统没有允许通知。请到系统设置的通知里打开本应用。')),
+          );
+          return;
+        }
+      }
+      await StudyReminderPrefs.save(_reminder.copyWith(enabled: enabled));
+      await StudyReminder.instance.refresh();
+      await _load();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _reminderBusy = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _pickReminderTime() async {
+    if (_reminderBusy) return;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: _reminder.hour, minute: _reminder.minute),
+      helpText: '提醒时间',
+      cancelText: '取消',
+      confirmText: '确定',
+    );
+    if (picked == null) return;
+    setState(() {
+      _reminderBusy = true;
+    });
+    try {
+      await StudyReminderPrefs.save(
+        _reminder.copyWith(hour: picked.hour, minute: picked.minute),
+      );
+      await StudyReminder.instance.refresh();
+      await _load();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _reminderBusy = false;
+        });
+      }
+    }
   }
 
   /// 导出复习卡片，交给系统分享面板。
@@ -212,6 +283,15 @@ class _MineScreenState extends State<MineScreen> {
                     children: [
                       _StreakCard(days: streak),
                       const SizedBox(height: 12),
+                      _ReminderCard(
+                        settings: _reminder,
+                        cards: _cards,
+                        studiedToday: _studiedToday,
+                        busy: _reminderBusy,
+                        onEnabled: _setReminderEnabled,
+                        onPickTime: _pickReminderTime,
+                      ),
+                      const SizedBox(height: 12),
                       _OverallCard(counts: overall),
                       const SizedBox(height: 12),
                       _TransferCard(
@@ -326,6 +406,87 @@ class _StreakCard extends StatelessWidget {
               Text('每天几分钟，熟记六爻基础', style: textTheme.bodySmall),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReminderCard extends StatelessWidget {
+  final StudyReminderSettings settings;
+  final Map<String, SrsCard> cards;
+  final bool studiedToday;
+  final bool busy;
+  final ValueChanged<bool> onEnabled;
+  final VoidCallback onPickTime;
+
+  const _ReminderCard({
+    required this.settings,
+    required this.cards,
+    required this.studiedToday,
+    required this.busy,
+    required this.onEnabled,
+    required this.onPickTime,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final now = DateTime.now();
+    final slots = settings.enabled
+        ? previewReminderSlots(
+            cards: cards,
+            studiedToday: studiedToday,
+            settings: settings,
+            now: now,
+          )
+        : const <ReminderSlot>[];
+    return TactileCard(
+      padding: const EdgeInsets.fromLTRB(20, 16, 12, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionTitle(
+            title: '学习提醒',
+            icon: Icons.notifications_outlined,
+            trailing: Switch.adaptive(
+              value: settings.enabled,
+              activeTrackColor: AppColors.masteredBar,
+              onChanged: busy ? null : onEnabled,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '每天到点提醒复习或学一组新的。提醒只登记在这台手机上。',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text('提醒时间', style: Theme.of(context).textTheme.bodyMedium),
+              const Spacer(),
+              TextButton(
+                onPressed: busy ? null : onPickTime,
+                child: Text(
+                  formatReminderClock(settings.hour, settings.minute),
+                ),
+              ),
+            ],
+          ),
+          if (settings.enabled) ...[
+            const SizedBox(height: 4),
+            InfoNote(
+              text: slots.isEmpty
+                  ? '接下来没有需要提醒的复习。'
+                  : describeReminderSlot(slots.first, now),
+            ),
+          ] else
+            Text(
+              '打开后，系统会询问通知权限。',
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: scheme.outline),
+            ),
         ],
       ),
     );

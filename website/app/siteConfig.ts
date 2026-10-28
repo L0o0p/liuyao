@@ -5,5 +5,5 @@ export const siteConfig = {
   icpRecordNumber: "粤ICP备2026022100号",
   contactEmail: "2947232977@qq.com",
   siteHost: "liuyao.loopshen.top",
-  policyUpdatedAt: "2026-10-24",
+  policyUpdatedAt: "2026-10-28",
 } as const;

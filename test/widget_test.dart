@@ -228,6 +228,13 @@ void main() {
     await settle(tester);
 
     expect(find.text('连续学习 0 天', findRichText: true), findsOneWidget);
+    expect(find.text('学习提醒'), findsOneWidget);
+    expect(find.text('20:00'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('导出学习数据'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('整体掌握度'), findsOneWidget);
     expect(find.text('导出学习数据'), findsOneWidget);
     expect(find.text('导入学习数据'), findsOneWidget);
