@@ -6,6 +6,13 @@ import 'local_store.dart';
 /// 当天引入过哪些小组单独放在 [LocalStore.srsDailyKey]，不进同步集合，也不导出：
 /// 它只决定今天还要不要自动引入新组，换机后丢了最多让当天多引入一组。
 class StorageService {
+  /// 卡片写入或删除之后通知。学习提醒用它重排本机通知，测试里保持为空。
+  static void Function()? onCardsChanged;
+
+  static void _notifyCardsChanged() {
+    onCardsChanged?.call();
+  }
+
   static Future<void> initialize() async {
     await LocalStore.instance.migrateIfNeeded();
   }
@@ -46,10 +53,12 @@ class StorageService {
       updatedAt: DateTime.now().millisecondsSinceEpoch,
     );
     await LocalStore.instance.put(cardKey(card.itemKey), stamped.toJson());
+    _notifyCardsChanged();
   }
 
   static Future<void> deleteCard(String itemKey) async {
     await LocalStore.instance.delete(cardKey(itemKey));
+    _notifyCardsChanged();
   }
 
   static Future<void> clearModule(String moduleId) async {
@@ -73,6 +82,7 @@ class StorageService {
       if (existing == null || LocalStore.isDeleted(existing)) continue;
       await LocalStore.instance.delete(key);
     }
+    _notifyCardsChanged();
   }
 
   static String dayStamp(DateTime time) {
