@@ -6,10 +6,12 @@ import '../models/question.dart';
 import '../services/rule_functions.dart';
 import 'di_zhi.dart';
 import 'gua_data.dart';
+import 'gua_gong.dart';
 import 'kong_wang.dart';
 import 'liu_qin.dart';
 import 'shi_ying.dart';
 import 'wang_xiang.dart';
+import 'yao_gua.dart';
 import 'yong_shen.dart';
 import 'tian_gan.dart';
 import 'wu_xing.dart';
@@ -91,6 +93,12 @@ class KnowledgeCatalog {
   /// 算空亡的复习卡挂在六旬上。出题每次从这一旬里另抽一个日柱。
   static const String kongWangType = 'kongwang';
 
+  /// 摇卦方法。四种铜钱结果和六次装爻的位置各记一条。
+  static const String yaoGuaType = 'yaogua';
+
+  /// 寻找卦宫的复习卡挂在八宫上。出题每次从这一宫里另抽一卦。
+  static const String guaGongType = 'gong';
+
   /// 寻世应的复习卡挂在八个世次上。出题每次从该世次的八卦里另抽一卦。
   static const String shiYingType = 'shiying';
 
@@ -131,8 +139,10 @@ class KnowledgeCatalog {
     changShengStageType: '十二长生阶段',
     changShengStartType: '十二长生起点',
     kongWangType: '算空亡',
+    yaoGuaType: '摇卦方法',
     'gua_to_xiang': '六十四卦',
     'xiang_to_gua': '六十四卦',
+    guaGongType: '寻找卦宫',
     shiYingType: '寻世应',
     liuQinType: '寻六亲',
     yongShenType: '定用神',
@@ -224,6 +234,9 @@ class KnowledgeCatalog {
     final rng = random ?? Random();
     if (questionType == kongWangType) {
       return kongWangQuestion(xun: input, random: rng);
+    }
+    if (questionType == guaGongType) {
+      return guaGongQuestion(palace: input, random: rng);
     }
     if (questionType == shiYingType) {
       return shiYingQuestion(shiCi: input, random: rng);
@@ -329,6 +342,40 @@ class KnowledgeCatalog {
       questionType: kongWangType,
       input: xun,
       context: {'riGan': day.gan, 'riZhi': day.zhi},
+    );
+  }
+
+  /// 卦宫推算题。卡片记在宫上，题面是这一宫里的一卦。
+  static Question guaGongQuestion({
+    required String palace,
+    String? guaName,
+    Random? random,
+  }) {
+    final item = find(guaGongType, palace);
+    final guas = guasInPalace(palace);
+    if (item == null || guas.isEmpty) {
+      throw ArgumentError('无法寻找卦宫: $palace');
+    }
+    final rng = random ?? Random();
+    final String name;
+    if (guaName == null) {
+      name = guas[rng.nextInt(guas.length)];
+    } else if (guas.contains(guaName)) {
+      name = guaName;
+    } else {
+      throw ArgumentError('$guaName不在$palace宫');
+    }
+    final answer = palaceAnswer(palace);
+    if (palaceOf(name) != palace || answer != item.correctAnswer) {
+      throw StateError('卦宫计算和目录不一致: $palace $name');
+    }
+    return Question(
+      text: '${guaTitle(name)}，属于哪一宫？',
+      options: _options(answer, item.distractors, rng),
+      correctAnswer: answer,
+      questionType: guaGongType,
+      input: palace,
+      context: {'gua': name},
     );
   }
 
@@ -820,6 +867,30 @@ List<KnowledgeItem> _buildItems() {
     );
   }
 
+  for (final outcome in yaoGuaOutcomes) {
+    add(
+      KnowledgeItem(
+        questionType: KnowledgeCatalog.yaoGuaType,
+        input: outcome.name,
+        correctAnswer: outcome.name,
+        text: '${outcome.face}，这一爻是什么？',
+        distractors: _without(yaoGuaNames(), outcome.name),
+      ),
+    );
+  }
+  for (var i = 0; i < yaoLineNames.length; i++) {
+    final yao = yaoLineNames[i];
+    add(
+      KnowledgeItem(
+        questionType: KnowledgeCatalog.yaoGuaType,
+        input: yao,
+        correctAnswer: yao,
+        text: '第${yaoGuaOrdinals[i]}次摇出的爻装在哪？',
+        distractors: _without(yaoLineNames, yao),
+      ),
+    );
+  }
+
   final kongPairs = kongWangPairs();
   for (var i = 0; i < xunHeadBranches.length; i++) {
     final xun = '甲${xunHeadBranches[i]}';
@@ -855,6 +926,19 @@ List<KnowledgeItem> _buildItems() {
         correctAnswer: name,
         text: '卦象「$xiang」对应的卦名是哪个？',
         distractors: _without(guaNames, name),
+      ),
+    );
+  }
+
+  for (final palace in palaceNames) {
+    final answer = palaceAnswer(palace);
+    add(
+      KnowledgeItem(
+        questionType: KnowledgeCatalog.guaGongType,
+        input: palace,
+        correctAnswer: answer,
+        text: '这一宫叫什么？',
+        distractors: _without(palaceAnswers(), answer),
       ),
     );
   }
@@ -1021,6 +1105,15 @@ List<StudyModule> _buildModules() {
       firstRound: FirstRoundKind.eachItem,
     ),
     StudyModule(
+      id: 'yaogua',
+      name: '摇卦方法',
+      subtitle: '铜钱的四种结果，以及六次从下往上装爻',
+      icon: Icons.toll,
+      color: Colors.orange,
+      questionTypes: [KnowledgeCatalog.yaoGuaType],
+      firstRound: FirstRoundKind.eachItem,
+    ),
+    StudyModule(
       id: 'kongwang',
       name: '算空亡',
       subtitle: '由日柱算出旬空的两个地支',
@@ -1038,6 +1131,15 @@ List<StudyModule> _buildModules() {
       questionTypes: ['gua_to_xiang', 'xiang_to_gua'],
       firstRound: FirstRoundKind.guaAlternating,
       partSize: 16,
+    ),
+    StudyModule(
+      id: 'guagong',
+      name: '寻找卦宫',
+      subtitle: '由卦名找出它属于乾坤震巽坎离艮兑哪一宫',
+      icon: Icons.account_tree,
+      color: Colors.cyan,
+      questionTypes: [KnowledgeCatalog.guaGongType],
+      firstRound: FirstRoundKind.eachItem,
     ),
     StudyModule(
       id: 'shiying',
@@ -1088,8 +1190,10 @@ List<StudyModule> _buildModules() {
         'wuxing',
         'hechong',
         'shierchangsheng',
+        'yaogua',
         'kongwang',
         '64gua',
+        'guagong',
         'shiying',
         'liuqin',
         'yongshen',

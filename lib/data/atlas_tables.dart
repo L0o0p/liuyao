@@ -1,8 +1,10 @@
 import 'di_zhi.dart';
 import 'gua_data.dart';
+import 'gua_gong.dart';
 import 'kong_wang.dart';
 import 'liu_qin.dart';
 import 'shi_ying.dart';
+import 'yao_gua.dart';
 import 'yong_shen.dart';
 import 'tian_gan.dart';
 import 'wu_xing.dart';
@@ -40,8 +42,10 @@ List<AtlasChapter> buildAtlasChapters() {
     diZhiAtlas(),
     xingChongHeHaiAtlas(),
     changShengAtlas(),
+    yaoGuaAtlas(),
     kongWangAtlas(),
     guaAtlas(),
+    guaGongAtlas(),
     shiYingAtlas(),
     liuQinAtlas(),
     yongShenAtlas(),
@@ -230,6 +234,48 @@ AtlasChapter kongWangAtlas() {
         title: '旬空',
         columns: ['旬', '日柱', '空亡'],
         rows: [for (final head in xunHeadBranches) _kongWangRow(head)],
+      ),
+    ],
+  );
+}
+
+AtlasChapter yaoGuaAtlas() {
+  return AtlasChapter(
+    title: '摇卦方法',
+    summary: '背面为阳，字面为阴。三背老阳，两背一字少阴，一背两字少阳，三字老阴。摇六次，从下往上装。',
+    tables: [
+      AtlasTable(
+        title: '铜钱结果',
+        columns: ['摇出', '爻', '动静', '记号'],
+        rows: [
+          for (final outcome in yaoGuaOutcomes)
+            [outcome.face, outcome.name, outcome.role, outcome.mark],
+        ],
+      ),
+      AtlasTable(
+        title: '装爻顺序',
+        columns: ['第几次', '爻位'],
+        rows: [
+          for (var i = 0; i < yaoLineNames.length; i++)
+            ['第${yaoGuaOrdinals[i]}次', yaoLineNames[i]],
+        ],
+      ),
+    ],
+  );
+}
+
+AtlasChapter guaGongAtlas() {
+  return AtlasChapter(
+    title: '寻找卦宫',
+    summary: '八宫顺序是乾、坤、震、巽、坎、离、艮、兑。每宫从本宫数到归魂。',
+    tables: [
+      AtlasTable(
+        title: '八宫卦序',
+        columns: ['宫', '八卦'],
+        rows: [
+          for (final palace in palaceNames)
+            [palaceAnswer(palace), guasInPalace(palace).join('、')],
+        ],
       ),
     ],
   );

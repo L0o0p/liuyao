@@ -2,7 +2,9 @@ import '../models/question.dart';
 import 'di_zhi.dart';
 import 'gua_data.dart';
 import 'knowledge_catalog.dart';
+import 'gua_gong.dart';
 import 'kong_wang.dart';
+import 'yao_gua.dart';
 import 'liu_qin.dart';
 import 'shi_ying.dart';
 import 'wang_xiang.dart';
@@ -160,6 +162,21 @@ class TeachingNotes {
               '口诀：木长生在亥，火长生在寅，金长生在巳，水土长生在申。'
               '推算时先看日支属什么五行，再从这个起点按地支顺数到爻支。',
         );
+      case KnowledgeCatalog.yaoGuaType:
+        return TeachingNote(
+          title: '摇卦方法',
+          fact: yaoGuaFact(item.input),
+          hint:
+              '背面为阳，字面为阴。三背老阳动，两背一字少阴静，一背两字少阳静，三字老阴动。'
+              '摇六次，从下往上，第一次初爻，第六次上爻。',
+        );
+      case KnowledgeCatalog.guaGongType:
+        return TeachingNote(
+          title: '寻找卦宫',
+          fact:
+              '${item.correctAnswer}从本宫到归魂是${guasInPalace(item.input).join('、')}',
+          hint: '八宫顺序是乾、坤、震、巽、坎、离、艮、兑。每宫从本宫、一世、二世、三世、四世、五世、游魂数到归魂。',
+        );
       case KnowledgeCatalog.kongWangType:
         return TeachingNote(
           title: '算空亡',
@@ -255,6 +272,26 @@ class TeachingNotes {
         return TeachingNote(
           title: '判断旺相',
           fact: '$monthZhi月，爻支$yaoZhi，是${question.correctAnswer}',
+          hint: steps.join(' → '),
+        );
+      }
+    }
+    if (question.questionType == KnowledgeCatalog.yaoGuaType) {
+      final steps = yaoGuaSteps(question.input);
+      if (steps.isNotEmpty) {
+        return TeachingNote(
+          title: '摇卦方法',
+          fact: yaoGuaFact(question.input),
+          hint: steps.join(' → '),
+        );
+      }
+    }
+    if (question.questionType == KnowledgeCatalog.guaGongType && gua != null) {
+      final steps = guaGongSteps(gua);
+      if (steps.isNotEmpty) {
+        return TeachingNote(
+          title: '寻找卦宫',
+          fact: '${guaTitle(gua)}属于${question.correctAnswer}',
           hint: steps.join(' → '),
         );
       }
