@@ -316,9 +316,7 @@ List<StudyGroup> _buildGroups() {
       chapterId: 'yaogua',
       types: [KnowledgeCatalog.yaoGuaType],
       tables: yaoGuaAtlas().tables,
-      mnemonic:
-          '背面为阳，字面为阴。三背老阳动，两背一字少阴静，一背两字少阳静，三字老阴动。'
-          '摇六次，从下往上，第一次初爻，第六次上爻。',
+      mnemonic: yaoGuaAtlas().summary,
     ),
     byTypes(
       id: 'kongwang',

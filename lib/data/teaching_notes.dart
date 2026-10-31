@@ -166,9 +166,7 @@ class TeachingNotes {
         return TeachingNote(
           title: '摇卦方法',
           fact: yaoGuaFact(item.input),
-          hint:
-              '背面为阳，字面为阴。三背老阳动，两背一字少阴静，一背两字少阳静，三字老阴动。'
-              '摇六次，从下往上，第一次初爻，第六次上爻。',
+          hint: '$yaoGuaMnemonic老变少不变：老阳变阴，老阴变阳，少阳少阴保持原爻。',
         );
       case KnowledgeCatalog.guaGongType:
         return TeachingNote(

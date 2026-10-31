@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/atlas_tables.dart';
 import '../theme/app_theme.dart';
 import 'tactile.dart';
+import 'yao_gua_guide.dart';
 
 /// 一章的口诀卡和全部对照表卡。放进外层的纵向滚动里用。
 class AtlasChapterView extends StatelessWidget {
@@ -160,6 +161,8 @@ class AtlasTableView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (table.title == '铜钱结果') return const YaoGuaCoinList();
+    if (table.title == '装爻顺序') return const YaoGuaOrderList();
     final scheme = Theme.of(context).colorScheme;
     final columnCount = table.columns.length;
     final headerStyle = Theme.of(

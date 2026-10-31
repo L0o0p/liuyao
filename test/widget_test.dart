@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liuyao/data/chapters.dart';
 import 'package:liuyao/data/study_groups.dart';
 import 'package:liuyao/main.dart';
 import 'package:liuyao/models/srs_card.dart';
 import 'package:liuyao/screens/chapter_detail_screen.dart';
 import 'package:liuyao/screens/study_session_screen.dart';
+import 'package:liuyao/theme/app_theme.dart';
 import 'package:liuyao/widgets/choice_label.dart';
 import 'package:liuyao/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -217,6 +219,30 @@ void main() {
     expect(find.text('本次练完了'), findsOneWidget);
     expect(find.text('3/2'), findsNothing);
     expect(find.text('2/3'), findsNothing);
+  });
+
+  testWidgets('摇卦方法用铜钱图解，装爻从下往上', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: ChapterDetailScreen(chapter: Chapters.byId('yaogua')!),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.text('摇卦方法核心口诀'), findsOneWidget);
+    expect(find.text('三个背面'), findsOneWidget);
+    expect(find.textContaining('老阳变阴'), findsOneWidget);
+    expect(find.text('○'), findsOneWidget);
+    expect(find.text('从下往上装卦'), findsOneWidget);
+    expect(find.text('初爻（起卦根基）'), findsOneWidget);
+    expect(find.textContaining('老变少不变'), findsOneWidget);
+    expect(find.text('练这一章'), findsOneWidget);
   });
 
   testWidgets('我的页有连续学习、整体掌握度和导入导出', (WidgetTester tester) async {

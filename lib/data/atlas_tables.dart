@@ -242,22 +242,28 @@ AtlasChapter kongWangAtlas() {
 AtlasChapter yaoGuaAtlas() {
   return AtlasChapter(
     title: '摇卦方法',
-    summary: '背面为阳，字面为阴。三背老阳，两背一字少阴，一背两字少阳，三字老阴。摇六次，从下往上装。',
+    summary: yaoGuaMnemonic,
     tables: [
       AtlasTable(
         title: '铜钱结果',
-        columns: ['摇出', '爻', '动静', '记号'],
+        columns: ['摇出', '爻', '动静', '记号', '变化'],
         rows: [
           for (final outcome in yaoGuaOutcomes)
-            [outcome.face, outcome.name, outcome.role, outcome.mark],
+            [
+              outcome.shortFace,
+              outcome.name,
+              outcome.role,
+              outcome.mark,
+              outcome.change,
+            ],
         ],
       ),
       AtlasTable(
         title: '装爻顺序',
-        columns: ['第几次', '爻位'],
+        columns: ['第几次', '爻位', '爻位说明'],
         rows: [
           for (var i = 0; i < yaoLineNames.length; i++)
-            ['第${yaoGuaOrdinals[i]}次', yaoLineNames[i]],
+            ['第${yaoGuaOrdinals[i]}次', yaoLineNames[i], yaoLineNotes[i]],
         ],
       ),
     ],
