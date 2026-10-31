@@ -311,6 +311,16 @@ List<StudyGroup> _buildGroups() {
       mnemonic: '木长生在亥，火长生在寅，金长生在巳，水土长生在申。',
     ),
     byTypes(
+      id: 'yaogua',
+      title: '摇卦方法',
+      chapterId: 'yaogua',
+      types: [KnowledgeCatalog.yaoGuaType],
+      tables: yaoGuaAtlas().tables,
+      mnemonic:
+          '背面为阳，字面为阴。三背老阳动，两背一字少阴静，一背两字少阳静，三字老阴动。'
+          '摇六次，从下往上，第一次初爻，第六次上爻。',
+    ),
+    byTypes(
       id: 'kongwang',
       title: '算空亡',
       chapterId: 'kongwang',
@@ -321,6 +331,14 @@ List<StudyGroup> _buildGroups() {
           '甲子旬戌亥，甲戌旬申酉，甲申旬午未，甲午旬辰巳，甲辰旬寅卯，甲寅旬子丑。',
     ),
     ..._guaPalaceGroups(_table(gua, '卦名与卦象')),
+    byTypes(
+      id: 'guagong',
+      title: '寻找卦宫',
+      chapterId: 'guagong',
+      types: [KnowledgeCatalog.guaGongType],
+      tables: guaGongAtlas().tables,
+      mnemonic: '八宫顺序是乾、坤、震、巽、坎、离、艮、兑。每宫从本宫、一世、二世、三世、四世、五世、游魂数到归魂。',
+    ),
     byTypes(
       id: 'shiying',
       title: '寻世应',

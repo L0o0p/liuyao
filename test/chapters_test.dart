@@ -10,8 +10,10 @@ void main() {
       '地支',
       '刑冲合害',
       '十二长生',
+      '摇卦方法',
       '算空亡',
       '六十四卦',
+      '寻找卦宫',
       '寻世应',
       '寻六亲',
       '定用神',
@@ -78,7 +80,9 @@ void main() {
     expect(Chapters.forQuestionType('changsheng_start')!.id, 'changsheng');
     expect(Chapters.forQuestionType('changsheng')!.id, 'changsheng');
     expect(Chapters.byId('changsheng')!.items, hasLength(17));
+    expect(Chapters.byId('yaogua')!.items, hasLength(10));
     expect(Chapters.byId('kongwang')!.items, hasLength(6));
+    expect(Chapters.byId('guagong')!.items, hasLength(8));
     expect(Chapters.forQuestionType('kongwang')!.id, 'kongwang');
     expect(Chapters.byId('shiying')!.items, hasLength(8));
     expect(Chapters.forQuestionType('shiying')!.id, 'shiying');

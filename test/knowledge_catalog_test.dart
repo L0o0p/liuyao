@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liuyao/data/gua_data.dart';
+import 'package:liuyao/data/gua_gong.dart';
 import 'package:liuyao/data/knowledge_catalog.dart';
+import 'package:liuyao/data/yao_gua.dart';
 import 'package:liuyao/data/kong_wang.dart';
 import 'package:liuyao/data/liu_qin.dart';
 import 'package:liuyao/data/shi_ying.dart';
@@ -52,8 +54,10 @@ void main() {
       'changsheng_stage',
       'changsheng_start',
       'kongwang',
+      'yaogua',
       'gua_to_xiang',
       'xiang_to_gua',
+      'gong',
       'shiying',
       'liuqin',
       'yongshen',
@@ -326,6 +330,60 @@ void main() {
         guasInGeneration('游魂').map(guaTitle),
         contains(drawn.text.split('，').first),
       );
+    }
+  });
+
+  test('天风姤属乾宫，三个背面是老阳，第一次装在初爻', () {
+    final gong = KnowledgeCatalog.guaGongQuestion(
+      palace: '乾',
+      guaName: '姤',
+      random: Random(1),
+    );
+    expect(gong.text, '天风姤，属于哪一宫？');
+    expect(gong.correctAnswer, '乾宫');
+    expect(gong.itemKey, 'gong:乾');
+    expect(gong.context, {'gua': '姤'});
+    expect(gong.options, hasLength(4));
+    expect(guaGongSteps('姤'), [
+      '天风姤在乾宫',
+      '乾宫从本宫到归魂是乾、姤、遁、否、观、剥、晋、大有',
+      '排第2，是一世',
+      '乾宫',
+    ]);
+    final gongNote = TeachingNotes.forQuestion(gong)!;
+    expect(gongNote.fact, '天风姤属于乾宫');
+    expect(gongNote.hint, endsWith('乾宫'));
+
+    final laoYang = KnowledgeCatalog.generateQuestion(
+      'yaogua',
+      '老阳',
+      random: Random(1),
+    );
+    expect(laoYang.text, '三个背面，这一爻是什么？');
+    expect(laoYang.correctAnswer, '老阳');
+    expect(laoYang.options, containsAll(['老阳', '老阴', '少阳', '少阴']));
+    expect(TeachingNotes.forQuestion(laoYang)!.fact, contains('老阳'));
+    expect(yaoGuaSteps('老阴').last, '老阴');
+
+    final first = KnowledgeCatalog.generateQuestion(
+      'yaogua',
+      '初爻',
+      random: Random(1),
+    );
+    expect(first.text, '第一次摇出的爻装在哪？');
+    expect(first.correctAnswer, '初爻');
+    final sixth = KnowledgeCatalog.generateQuestion(
+      'yaogua',
+      '上爻',
+      random: Random(1),
+    );
+    expect(sixth.text, '第六次摇出的爻装在哪？');
+    expect(sixth.correctAnswer, '上爻');
+
+    for (final palace in palaceNames) {
+      for (final name in guasInPalace(palace)) {
+        expect(palaceOf(name), palace, reason: name);
+      }
     }
   });
 

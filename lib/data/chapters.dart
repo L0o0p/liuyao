@@ -113,6 +113,11 @@ List<Chapter> _buildChapters() {
       ],
     ),
     Chapter(
+      id: 'yaogua',
+      atlas: yaoGuaAtlas(),
+      questionTypes: const [KnowledgeCatalog.yaoGuaType],
+    ),
+    Chapter(
       id: 'kongwang',
       atlas: kongWangAtlas(),
       questionTypes: const [KnowledgeCatalog.kongWangType],
@@ -122,6 +127,11 @@ List<Chapter> _buildChapters() {
       atlas: guaAtlas(),
       questionTypes: const ['gua_to_xiang', 'xiang_to_gua'],
       restEvery: KnowledgeCatalog.module('64gua')?.partSize,
+    ),
+    Chapter(
+      id: 'guagong',
+      atlas: guaGongAtlas(),
+      questionTypes: const [KnowledgeCatalog.guaGongType],
     ),
     Chapter(
       id: 'shiying',
