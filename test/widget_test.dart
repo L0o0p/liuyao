@@ -245,6 +245,41 @@ void main() {
     expect(find.text('练这一章'), findsOneWidget);
   });
 
+  testWidgets('章节面板按三个阶段收拢，点胶囊展开对应阶段', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MyApp());
+    await settle(tester);
+
+    await tester.tap(find.text('章节'));
+    await settle(tester);
+
+    expect(find.text('研习总览'), findsOneWidget);
+    expect(find.text('从基础到断卦'), findsOneWidget);
+    expect(find.textContaining('掌握 0/13'), findsOneWidget);
+    expect(find.text('符号基础（0/5）'), findsOneWidget);
+    expect(find.text('五行生克'), findsOneWidget);
+    expect(find.text('起卦装盘（0/6）'), findsOneWidget);
+    expect(find.text('断卦实战（0/2）'), findsOneWidget);
+    expect(find.text('摇卦方法'), findsNothing);
+    expect(find.text('定用神'), findsNothing);
+
+    await tester.tap(find.text('起卦装盘').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('摇卦方法'), findsOneWidget);
+    expect(find.text('寻六亲'), findsOneWidget);
+    expect(find.text('定用神'), findsNothing);
+
+    await tester.ensureVisible(find.text('五行生克'));
+    await tester.tap(find.text('五行生克'));
+    await tester.pumpAndSettle();
+    expect(find.text('练这一章'), findsOneWidget);
+  });
+
   testWidgets('我的页有连续学习、整体掌握度和导入导出', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());

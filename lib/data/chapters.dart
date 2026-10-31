@@ -57,6 +57,68 @@ class Chapters {
   }
 }
 
+/// 章节面板上的一段。三段拼起来必须正好是 [Chapters.all] 的顺序。
+class ChapterStage {
+  final String id;
+  final String title;
+
+  /// 顶部胶囊上的短名。
+  final String pill;
+  final List<String> chapterIds;
+
+  const ChapterStage({
+    required this.id,
+    required this.title,
+    required this.pill,
+    required this.chapterIds,
+  });
+
+  List<Chapter> get chapters => [
+    for (final id in chapterIds) Chapters.byId(id)!,
+  ];
+}
+
+class ChapterStages {
+  ChapterStages._();
+
+  static const symbols = ChapterStage(
+    id: 'symbols',
+    title: '符号基础',
+    pill: '符号要素',
+    chapterIds: [
+      'wuxing_shengke',
+      'tiangan',
+      'dizhi',
+      'xingchonghehai',
+      'changsheng',
+    ],
+  );
+
+  static const casting = ChapterStage(
+    id: 'casting',
+    title: '起卦装盘',
+    pill: '起卦装盘',
+    chapterIds: ['yaogua', 'kongwang', 'gua64', 'guagong', 'shiying', 'liuqin'],
+  );
+
+  static const reading = ChapterStage(
+    id: 'reading',
+    title: '断卦实战',
+    pill: '断卦实战',
+    chapterIds: ['yongshen', 'wangxiang'],
+  );
+
+  static const all = [symbols, casting, reading];
+
+  static ChapterStage? ofChapter(String? chapterId) {
+    if (chapterId == null) return null;
+    for (final stage in all) {
+      if (stage.chapterIds.contains(chapterId)) return stage;
+    }
+    return null;
+  }
+}
+
 List<Chapter> _buildChapters() {
   return [
     Chapter(

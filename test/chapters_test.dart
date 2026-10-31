@@ -25,6 +25,21 @@ void main() {
     );
   });
 
+  test('章节收成符号、起卦、断卦三段，合起来仍是学习顺序', () {
+    expect([
+      for (final stage in ChapterStages.all)
+        ...stage.chapters.map((chapter) => chapter.id),
+    ], Chapters.all.map((chapter) => chapter.id).toList());
+    expect(ChapterStages.all.map((stage) => stage.title).toList(), [
+      '符号基础',
+      '起卦装盘',
+      '断卦实战',
+    ]);
+    expect(ChapterStages.ofChapter('yaogua')!.id, ChapterStages.casting.id);
+    expect(ChapterStages.ofChapter('wangxiang')!.title, '断卦实战');
+    expect(ChapterStages.ofChapter(null), isNull);
+  });
+
   test('目录里每个题型都恰好映射到一章', () {
     final catalogTypes = KnowledgeCatalog.items
         .map((item) => item.questionType)
