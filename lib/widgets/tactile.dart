@@ -188,10 +188,10 @@ class _TactileButtonState extends State<TactileButton> {
     final sink = _pressed ? depth : 0.0;
     final textStyle =
         (widget.large
-                ? Theme.of(context).textTheme.headlineMedium
+                ? Theme.of(context).textTheme.headlineSmall
                 : Theme.of(context).textTheme.labelLarge)
             ?.copyWith(color: foreground, letterSpacing: widget.large ? 1 : 0);
-    final iconSize = widget.large ? 26.0 : 18.0;
+    final iconSize = widget.large ? 24.0 : 18.0;
     final enabled = widget.onPressed != null;
 
     return Semantics(
@@ -210,10 +210,11 @@ class _TactileButtonState extends State<TactileButton> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 100),
               curve: Curves.easeOut,
+              width: widget.large ? double.infinity : null,
               transform: Matrix4.translationValues(0, sink, 0),
               padding: EdgeInsets.symmetric(
                 horizontal: widget.large ? 24 : 14,
-                vertical: widget.large ? 14 : 10,
+                vertical: widget.large ? 16 : 10,
               ),
               decoration: ShapeDecoration(
                 color: fill,
@@ -229,7 +230,9 @@ class _TactileButtonState extends State<TactileButton> {
                 ],
               ),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisSize: widget.large
+                    ? MainAxisSize.max
+                    : MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (widget.icon != null) ...[
@@ -663,6 +666,165 @@ class TactileSegmentBar extends StatelessWidget {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// 卡片入场：自下轻轻弹入。关闭动画时直接显示。
+class SpringEntry extends StatelessWidget {
+  final Widget child;
+  final Duration delay;
+
+  const SpringEntry({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final total = delay + const Duration(milliseconds: 560);
+    final start = total.inMilliseconds == 0
+        ? 0.0
+        : delay.inMilliseconds / total.inMilliseconds;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: total,
+      curve: Interval(start, 1, curve: const Cubic(0.16, 1, 0.3, 1)),
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, (1 - value) * 18),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+OverlayEntry? _toastEntry;
+
+/// 顶部胶囊提示，两秒后消失。连续调用会替换上一条。
+void showAppToast(BuildContext context, String message) {
+  final overlay = Overlay.maybeOf(context);
+  if (overlay == null) return;
+  final previous = _toastEntry;
+  _toastEntry = null;
+  previous?.remove();
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (context) {
+      return Positioned(
+        top: MediaQuery.paddingOf(context).top + 12,
+        left: 24,
+        right: 24,
+        child: _AppToast(
+          message: message,
+          onFinished: () {
+            if (_toastEntry != entry) return;
+            _toastEntry = null;
+            entry.remove();
+          },
+        ),
+      );
+    },
+  );
+  _toastEntry = entry;
+  overlay.insert(entry);
+}
+
+class _AppToast extends StatefulWidget {
+  final String message;
+  final VoidCallback onFinished;
+
+  const _AppToast({required this.message, required this.onFinished});
+
+  @override
+  State<_AppToast> createState() => _AppToastState();
+}
+
+class _AppToastState extends State<_AppToast>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _life;
+
+  @override
+  void initState() {
+    super.initState();
+    _life =
+        AnimationController(
+            vsync: this,
+            duration: const Duration(milliseconds: 1800),
+          )
+          ..forward().whenComplete(() {
+            if (mounted) widget.onFinished();
+          });
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return IgnorePointer(
+      child: Center(
+        child: SpringEntry(
+          child: Material(
+            color: Colors.transparent,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: scheme.surfaceContainerLowest,
+                  shape: const StadiumBorder(
+                    side: BorderSide(color: AppColors.border, width: 2),
+                  ),
+                  shadows: [
+                    BoxShadow(
+                      color: AppColors.shadow.withValues(alpha: 0.18),
+                      offset: const Offset(0, 4),
+                      blurRadius: 14,
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.check_circle,
+                        size: 17,
+                        color: AppColors.correct,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          widget.message,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(color: scheme.primary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

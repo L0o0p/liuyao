@@ -41,6 +41,21 @@ class AppColors {
   static const wrong = Color(0xFFBA1A1A);
   static const wrongBg = Color(0xFFFFF1F0);
   static const wrongShadow = Color(0xFF8B1313);
+
+  /// 对照表选中行、掌诀卡高亮。
+  static const highlight = Color(0xFFFEF9C3);
+  static const highlightRing = Color(0xFFEAB308);
+  static const learningNumber = Color(0xFFD97706);
+
+  /// 关卡地图节点。
+  static const mapGold = Color(0xFFFFC200);
+  static const mapGoldShadow = Color(0xFFD98200);
+  static const mapOrange = Color(0xFFFF9600);
+  static const mapOrangeShadow = Color(0xFFA85400);
+  static const mapNodeGreen = Color(0xFF4B6548);
+  static const mapStageGreen = Color(0xFFD8E8D4);
+  static const mapLocked = Color(0xFFE5E5E5);
+  static const mapLockedShadow = Color(0xFFAFAFAF);
 }
 
 /// 五行标签配色：背景、文字、描边。

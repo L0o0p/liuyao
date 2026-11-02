@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import '../data/chapters.dart';
 import '../data/knowledge_catalog.dart';
@@ -12,7 +13,7 @@ import '../theme/app_theme.dart';
 import '../widgets/tactile.dart';
 import 'chapter_detail_screen.dart';
 
-/// 按三段列出章节。当前学到的段默认展开，点卡片进入详情。
+/// 关卡地图：十三章沿 S 形路径排开，当前关弹出开始卡。
 class ChaptersScreen extends StatefulWidget {
   const ChaptersScreen({super.key});
 
@@ -22,15 +23,17 @@ class ChaptersScreen extends StatefulWidget {
 
 class _ChaptersScreenState extends State<ChaptersScreen> {
   final _scrollController = ScrollController();
-  final _stageKeys = {
-    for (final stage in ChapterStages.all) stage.id: GlobalKey(),
+  final _viewportKey = GlobalKey();
+  final _nodeKeys = {
+    for (final chapter in Chapters.all) chapter.id: GlobalKey(),
   };
 
   Map<String, SrsCard> _cards = {};
   bool _loading = true;
-  bool _userTouchedStages = false;
-  final Set<String> _expanded = {ChapterStages.symbols.id};
-  String _focusedStageId = ChapterStages.symbols.id;
+  String? _selectedId;
+  String? _focusedId;
+  var _didScrollToCurrent = false;
+  var _userScrolling = false;
 
   @override
   void initState() {
@@ -49,18 +52,32 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
   Future<void> _load() async {
     final cards = await StorageService.loadCards();
     if (!mounted) return;
+    final currentId = StudyGroups.next(cards.keys.toSet())?.chapterId;
     setState(() {
       _cards = cards;
       _loading = false;
-      if (_userTouchedStages) return;
-      final currentId = StudyGroups.next(cards.keys.toSet())?.chapterId;
-      final stage = ChapterStages.ofChapter(currentId);
-      if (stage == null) return;
-      _expanded
-        ..clear()
-        ..add(stage.id);
-      _focusedStageId = stage.id;
+      _selectedId ??= currentId ?? Chapters.all.first.id;
+      _focusedId ??= _selectedId;
     });
+    if (!_didScrollToCurrent) {
+      _didScrollToCurrent = true;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollTo(_selectedId),
+      );
+    }
+  }
+
+  void _scrollTo(String? id) {
+    if (id == null || !mounted || !_scrollController.hasClients) return;
+    final ctx = _nodeKeys[id]?.currentContext;
+    if (ctx == null) return;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    Scrollable.ensureVisible(
+      ctx,
+      alignment: 0.2,
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   Future<void> _open(Chapter chapter) async {
@@ -72,44 +89,60 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
     if (mounted) await _load();
   }
 
-  void _toggle(ChapterStage stage) {
+  void _select(_ChapterView view) {
     setState(() {
-      _userTouchedStages = true;
-      if (_expanded.contains(stage.id)) {
-        _expanded.remove(stage.id);
-      } else {
-        _expanded.add(stage.id);
-        _focusedStageId = stage.id;
-      }
+      _selectedId = view.chapter.id;
+      _focusedId = view.chapter.id;
     });
   }
 
-  void _focusStage(ChapterStage stage) {
+  bool _onScroll(ScrollNotification notification) {
+    if (notification is UserScrollNotification) {
+      _userScrolling = notification.direction != ScrollDirection.idle;
+    }
+    if (notification is ScrollUpdateNotification && _userScrolling) {
+      _syncFocus(haptic: true);
+    }
+    if (notification is ScrollEndNotification) {
+      final haptic = _userScrolling;
+      _userScrolling = false;
+      _syncFocus(haptic: haptic);
+    }
+    return false;
+  }
+
+  void _syncFocus({required bool haptic}) {
+    final next = _chapterAtFocus();
+    if (next == null || next == _focusedId) return;
+    final crossedStage =
+        ChapterStages.ofChapter(_focusedId)?.id !=
+        ChapterStages.ofChapter(next)?.id;
     setState(() {
-      _userTouchedStages = true;
-      _expanded.add(stage.id);
-      _focusedStageId = stage.id;
+      _focusedId = next;
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      final box = _stageKeys[stage.id]?.currentContext?.findRenderObject();
-      if (box is! RenderBox || !box.hasSize) return;
-      final reveal = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0);
-      final position = _scrollController.position;
-      final next = (reveal.offset - _StagePillsHeader.extent)
-          .clamp(position.minScrollExtent, position.maxScrollExtent)
-          .toDouble();
-      final reduce = MediaQuery.disableAnimationsOf(context);
-      if (reduce || (next - position.pixels).abs() < 1) {
-        position.jumpTo(next);
-      } else {
-        position.animateTo(
-          next,
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
-        );
+    if (!haptic) return;
+    if (crossedStage) {
+      HapticFeedback.mediumImpact();
+    } else {
+      HapticFeedback.selectionClick();
+    }
+  }
+
+  String? _chapterAtFocus() {
+    final viewport = _viewportKey.currentContext?.findRenderObject();
+    if (viewport is! RenderBox || !viewport.hasSize) return null;
+    final focusY = viewport.localToGlobal(Offset.zero).dy + 64;
+    String? current;
+    for (final chapter in Chapters.all) {
+      final ctx = _nodeKeys[chapter.id]?.currentContext;
+      if (ctx == null) continue;
+      final node = ctx.findRenderObject();
+      if (node is! RenderBox || !node.hasSize) continue;
+      if (node.localToGlobal(Offset.zero).dy <= focusY) {
+        current = chapter.id;
       }
-    });
+    }
+    return current;
   }
 
   @override
@@ -125,64 +158,80 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
             if (stage.chapterIds.contains(view.chapter.id)) view,
         ],
     };
-    final masteredChapters = chapters
-        .where((view) => view.status == _ChapterStatus.mastered)
-        .length;
     final itemCounts = SrsScheduler.count(
       KnowledgeCatalog.items.map((item) => item.itemKey),
       _cards,
     );
+    final streak = SrsScheduler.studyStreakDays(_cards.values, DateTime.now());
+    final focused =
+        chapters.where((view) => view.chapter.id == _focusedId).firstOrNull ??
+        chapters.first;
+    final tone = _toneFor(focused.chapter);
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final colorDuration = reduce
+        ? Duration.zero
+        : const Duration(milliseconds: 280);
+    var pathIndex = 0;
     return SafeArea(
       bottom: false,
-      child: CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            sliver: SliverToBoxAdapter(
-              child: _OverviewCard(
-                masteredChapters: masteredChapters,
-                totalChapters: chapters.length,
-                itemCounts: itemCounts,
-                chapters: chapters,
-                stages: [
-                  for (final stage in ChapterStages.all)
-                    (stage, byStage[stage.id]!),
-                ],
+      child: AnimatedContainer(
+        duration: colorDuration,
+        color: tone.wash,
+        child: Column(
+          children: [
+            _MapHeader(streak: streak, counts: itemCounts, tone: tone),
+            _UnitBar(
+              stage: ChapterStages.ofChapter(focused.chapter.id)!,
+              chapter: focused,
+              tone: tone,
+            ),
+            Expanded(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: SingleChildScrollView(
+                  key: _viewportKey,
+                  controller: _scrollController,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                  child: Column(
+                    children: [
+                      for (var s = 0; s < ChapterStages.all.length; s++) ...[
+                        if (s > 0) const SizedBox(height: 8),
+                        _StageBanner(
+                          stage: ChapterStages.all[s],
+                          chapters: byStage[ChapterStages.all[s].id]!,
+                          tone: _toneFor(
+                            byStage[ChapterStages.all[s].id]!.first.chapter,
+                          ),
+                          onAction: () {
+                            final views = byStage[ChapterStages.all[s].id]!;
+                            final target = views.firstWhere(
+                              (view) => view.status != _ChapterStatus.mastered,
+                              orElse: () => views.first,
+                            );
+                            _select(target);
+                            _scrollTo(target.chapter.id);
+                          },
+                        ),
+                        const SizedBox(height: 20),
+                        for (final view in byStage[ChapterStages.all[s].id]!)
+                          _PathStop(
+                            view: view,
+                            pathIndex: pathIndex++,
+                            selected: view.chapter.id == _selectedId,
+                            focused: view.chapter.id == _focusedId,
+                            tone: _toneFor(view.chapter),
+                            nodeKey: _nodeKeys[view.chapter.id],
+                            onSelect: () => _select(view),
+                            onStart: () => _open(view.chapter),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _StagePillsHeader(
-              focusedId: _focusedStageId,
-              stages: [
-                for (final stage in ChapterStages.all)
-                  (stage, byStage[stage.id]!),
-              ],
-              onTap: _focusStage,
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  for (final stage in ChapterStages.all)
-                    _StageSection(
-                      key: _stageKeys[stage.id],
-                      index: ChapterStages.all.indexOf(stage),
-                      stage: stage,
-                      chapters: byStage[stage.id]!,
-                      expanded: _expanded.contains(stage.id),
-                      onToggle: () => _toggle(stage),
-                      onOpen: _open,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -202,132 +251,41 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
   }
 }
 
-class _OverviewCard extends StatelessWidget {
-  final int masteredChapters;
-  final int totalChapters;
-  final SrsCounts itemCounts;
-  final List<_ChapterView> chapters;
-  final List<(ChapterStage, List<_ChapterView>)> stages;
+class _MapHeader extends StatelessWidget {
+  final int streak;
+  final SrsCounts counts;
+  final _MapTone tone;
 
-  const _OverviewCard({
-    required this.masteredChapters,
-    required this.totalChapters,
-    required this.itemCounts,
-    required this.chapters,
-    required this.stages,
+  const _MapHeader({
+    required this.streak,
+    required this.counts,
+    required this.tone,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return TactileCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.secondaryContainer,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.border, width: 1.5),
-                ),
-                child: Icon(
-                  Icons.star_rounded,
-                  size: 18,
-                  color: scheme.secondary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '研习总览',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: scheme.primary.withValues(alpha: 0.8),
-                      ),
-                    ),
-                    Text(
-                      '从基础到断卦',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: ShapeDecoration(
-                  color: scheme.secondaryContainer,
-                  shape: StadiumBorder(
-                    side: BorderSide(
-                      color: AppColors.border.withValues(alpha: 0.35),
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-                child: Text(
-                  '掌握 $masteredChapters/$totalChapters 章',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: scheme.onSecondaryContainer,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            '关卡地图',
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(color: scheme.primary),
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: AppColors.border.withValues(alpha: 0.2),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '知识点',
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                    ),
-                    Text(
-                      '${itemCounts.mastered}',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    Text(
-                      ' / ${itemCounts.total}',
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _ChapterTicks(chapters: chapters),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    for (final (stage, views) in stages)
-                      Expanded(
-                        child: _StageLegend(stage: stage, chapters: views),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+          const Spacer(),
+          _StatChip(
+            icon: Icons.local_fire_department,
+            iconColor: streak > 0 ? tone.node : scheme.outline,
+            label: '$streak',
+          ),
+          const SizedBox(width: 8),
+          _StatChip(
+            icon: Icons.star_rounded,
+            iconColor: tone.node,
+            label: '${counts.mastered}/${counts.total}',
           ),
         ],
       ),
@@ -335,83 +293,468 @@ class _OverviewCard extends StatelessWidget {
   }
 }
 
-class _ChapterTicks extends StatelessWidget {
-  final List<_ChapterView> chapters;
+class _UnitBar extends StatelessWidget {
+  final ChapterStage stage;
+  final _ChapterView chapter;
+  final _MapTone tone;
 
-  const _ChapterTicks({required this.chapters});
+  const _UnitBar({
+    required this.stage,
+    required this.chapter,
+    required this.tone,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: AnimatedContainer(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 280),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: tone.banner,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(color: tone.nodeShadow, offset: const Offset(0, 4)),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${_stageLabel(stage)} · ${stage.title}',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: tone.onBanner.withValues(alpha: 0.85),
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    chapter.chapter.title,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge?.copyWith(color: tone.onBanner),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '${chapter.index.toString().padLeft(2, '0')} / ${Chapters.all.length}',
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium?.copyWith(color: tone.onBanner),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+
+  const _StatChip({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      height: 14,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: AppColors.border, width: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: ShapeDecoration(
+        color: scheme.surfaceContainerLowest,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+            width: 1.5,
+          ),
+        ),
+        shadows: const [
+          BoxShadow(color: AppColors.unseenBar, offset: Offset(0, 2)),
+        ],
       ),
       child: Row(
         children: [
-          for (var i = 0; i < chapters.length; i++) ...[
-            if (i > 0) const SizedBox(width: 2),
-            Expanded(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: _tickColor(chapters[i], scheme),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-            ),
-          ],
+          Icon(icon, size: 16, color: iconColor),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: scheme.primary),
+          ),
         ],
       ),
     );
   }
-
-  Color _tickColor(_ChapterView view, ColorScheme scheme) {
-    return switch (view.status) {
-      _ChapterStatus.mastered => scheme.secondary,
-      _ChapterStatus.current || _ChapterStatus.learning => AppColors.cheese,
-      _ChapterStatus.notStarted => Colors.transparent,
-    };
-  }
 }
 
-class _StageLegend extends StatelessWidget {
+class _StageBanner extends StatelessWidget {
   final ChapterStage stage;
   final List<_ChapterView> chapters;
+  final _MapTone tone;
+  final VoidCallback onAction;
 
-  const _StageLegend({required this.stage, required this.chapters});
+  const _StageBanner({
+    required this.stage,
+    required this.chapters,
+    required this.tone,
+    required this.onAction,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final mood = _stageMood(chapters);
-    final color = switch (mood) {
-      _StageMood.mastered => scheme.secondary,
-      _StageMood.active => AppColors.learningBorder,
-      _StageMood.pending => scheme.outline,
-    };
     final mastered = chapters
         .where((view) => view.status == _ChapterStatus.mastered)
         .length;
-    return Row(
+    final first = chapters.first.chapter.title;
+    final last = chapters.last.chapter.title;
+    final (
+      Color fill,
+      Color border,
+      Color shadow,
+      String badge,
+      IconData badgeIcon,
+      String action,
+    ) = switch (mood) {
+      _StageMood.mastered => (
+        Color.alphaBlend(tone.banner.withValues(alpha: 0.35), AppColors.card),
+        tone.nodeShadow,
+        tone.nodeShadow,
+        '已通关',
+        Icons.check_circle,
+        '复习',
+      ),
+      _StageMood.active => (
+        tone.banner,
+        tone.nodeShadow,
+        tone.nodeShadow,
+        '攻坚进行中',
+        Icons.circle,
+        '继续',
+      ),
+      _StageMood.pending => (
+        Color.alphaBlend(tone.banner.withValues(alpha: 0.18), AppColors.card),
+        tone.node.withValues(alpha: 0.45),
+        AppColors.unseenBar,
+        '未开始',
+        Icons.lock,
+        '查看',
+      ),
+    };
+    final titleColor = mood == _StageMood.active
+        ? tone.onBanner
+        : scheme.primary;
+    return TactileCard(
+      color: fill,
+      borderColor: border,
+      shadowColor: shadow,
+      depth: 5,
+      radius: 16,
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      onTap: onAction,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Pill(
+                  label: badge,
+                  icon: badgeIcon,
+                  background: mood == _StageMood.pending
+                      ? scheme.outline.withValues(alpha: 0.15)
+                      : tone.nodeShadow,
+                  foreground: mood == _StageMood.pending
+                      ? scheme.outline
+                      : Colors.white,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${_stageLabel(stage)} · ${stage.title}',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.headlineSmall?.copyWith(color: titleColor),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$first · $last（$mastered/${chapters.length}）',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: titleColor.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (mood != _StageMood.pending)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: ShapeDecoration(
+                color: scheme.surfaceContainerLowest,
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: border.withValues(alpha: 0.4),
+                    width: 1.5,
+                  ),
+                ),
+                shadows: [BoxShadow(color: shadow, offset: const Offset(0, 3))],
+              ),
+              child: Text(
+                action,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: mood == _StageMood.mastered
+                      ? scheme.secondary
+                      : scheme.primary,
+                ),
+              ),
+            )
+          else
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainer,
+                shape: BoxShape.circle,
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Icon(Icons.lock, size: 18, color: scheme.outline),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PathStop extends StatelessWidget {
+  final _ChapterView view;
+  final int pathIndex;
+  final bool selected;
+  final bool focused;
+  final _MapTone tone;
+  final Key? nodeKey;
+  final VoidCallback onSelect;
+  final VoidCallback onStart;
+
+  const _PathStop({
+    required this.view,
+    required this.pathIndex,
+    required this.selected,
+    required this.focused,
+    required this.tone,
+    this.nodeKey,
+    required this.onSelect,
+    required this.onStart,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const pattern = [0.0, -1.0, 1.0, 0.0];
+    final shift = pattern[pathIndex % 4];
+    return Padding(
+      padding: EdgeInsets.only(bottom: selected ? 8 : 28),
+      child: Column(
+        children: [
+          Align(
+            alignment: Alignment(shift * 0.62, 0),
+            child: KeyedSubtree(
+              key: nodeKey,
+              child: _Node(
+                view: view,
+                selected: selected,
+                focused: focused,
+                tone: tone,
+                onTap: selected ? onStart : onSelect,
+              ),
+            ),
+          ),
+          if (selected) ...[
+            const SizedBox(height: 12),
+            _LevelCard(view: view, tone: tone, onStart: onStart),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Node extends StatelessWidget {
+  final _ChapterView view;
+  final bool selected;
+  final bool focused;
+  final _MapTone tone;
+  final VoidCallback onTap;
+
+  const _Node({
+    required this.view,
+    required this.selected,
+    required this.focused,
+    required this.tone,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final current =
+        view.status == _ChapterStatus.current ||
+        (selected && view.status != _ChapterStatus.mastered);
+    final (
+      Color fill,
+      Color border,
+      Color shadow,
+      Color iconColor,
+      IconData icon,
+      double size,
+      double depth,
+    ) = switch (view.status) {
+      _ChapterStatus.mastered => (
+        tone.node,
+        tone.nodeShadow,
+        tone.nodeShadow,
+        tone.onBanner,
+        Icons.check_rounded,
+        64.0,
+        5.0,
+      ),
+      _ChapterStatus.current => (
+        tone.node,
+        Colors.white,
+        tone.nodeShadow,
+        tone.onBanner,
+        Icons.play_arrow_rounded,
+        72.0,
+        7.0,
+      ),
+      _ChapterStatus.learning => (
+        Color.alphaBlend(tone.node.withValues(alpha: 0.85), AppColors.cheese),
+        tone.nodeShadow,
+        tone.nodeShadow,
+        tone.onBanner,
+        Icons.play_arrow_rounded,
+        64.0,
+        5.0,
+      ),
+      _ChapterStatus.notStarted => (
+        focused
+            ? tone.node.withValues(alpha: 0.18)
+            : scheme.surfaceContainerLowest,
+        focused ? tone.node : scheme.outlineVariant,
+        focused ? tone.nodeShadow.withValues(alpha: 0.45) : AppColors.unseenBar,
+        focused ? tone.nodeShadow : scheme.primary,
+        Icons.flag_rounded,
+        64.0,
+        4.0,
+      ),
+    };
+    final labelFill = selected && view.status != _ChapterStatus.mastered
+        ? tone.banner
+        : focused
+        ? tone.node.withValues(alpha: 0.16)
+        : scheme.surfaceContainerLowest;
+    final labelColor = selected && view.status != _ChapterStatus.mastered
+        ? tone.onBanner
+        : view.status == _ChapterStatus.mastered
+        ? tone.nodeShadow
+        : focused
+        ? tone.nodeShadow
+        : scheme.onSurfaceVariant;
+    return Column(
       children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        if (view.current)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: ShapeDecoration(
+                color: scheme.surfaceContainerLowest,
+                shape: const StadiumBorder(
+                  side: BorderSide(color: AppColors.border, width: 2),
+                ),
+                shadows: const [
+                  BoxShadow(color: AppColors.border, offset: Offset(0, 3)),
+                ],
+              ),
+              child: Text(
+                '从这里继续',
+                style: Theme.of(
+                  context,
+                ).textTheme.labelMedium?.copyWith(color: scheme.primary),
+              ),
+            ),
+          ),
+        Semantics(
+          button: true,
+          selected: selected,
+          label: '${view.index} ${view.chapter.title}',
+          child: _RingNode(
+            progress: view.counts.total == 0
+                ? 0
+                : view.counts.mastered / view.counts.total,
+            showRing: current,
+            color: tone.node,
+            child: _RoundMapButton(
+              size: size,
+              fill: fill,
+              border: border,
+              shadow: shadow,
+              borderWidth: current ? 4 : 2,
+              depth: depth,
+              onTap: onTap,
+              child: Icon(icon, size: current ? 34 : 28, color: iconColor),
+            ),
+          ),
         ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            '${stage.pill} $mastered/${chapters.length}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: color),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: ShapeDecoration(
+            color: labelFill,
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: selected
+                    ? AppColors.shadow
+                    : scheme.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
+            shadows: [
+              BoxShadow(
+                color: selected ? AppColors.shadow : AppColors.unseenBar,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                view.index.toString().padLeft(2, '0'),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(color: labelColor),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                view.chapter.title,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelMedium?.copyWith(color: labelColor),
+              ),
+            ],
           ),
         ),
       ],
@@ -419,134 +762,251 @@ class _StageLegend extends StatelessWidget {
   }
 }
 
-class _StagePillsHeader extends SliverPersistentHeaderDelegate {
-  static const extent = 78.0;
+class _RingNode extends StatelessWidget {
+  final double progress;
+  final bool showRing;
+  final Color color;
+  final Widget child;
 
-  final String focusedId;
-  final List<(ChapterStage, List<_ChapterView>)> stages;
-  final ValueChanged<ChapterStage> onTap;
-
-  const _StagePillsHeader({
-    required this.focusedId,
-    required this.stages,
-    required this.onTap,
+  const _RingNode({
+    required this.progress,
+    required this.showRing,
+    required this.color,
+    required this.child,
   });
 
   @override
-  double get maxExtent => extent;
-
-  @override
-  double get minExtent => extent;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return ColoredBox(
-      color: AppColors.page,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: Row(
-          children: [
-            for (var i = 0; i < stages.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: _StagePill(
-                  stage: stages[i].$1,
-                  chapters: stages[i].$2,
-                  focused: stages[i].$1.id == focusedId,
-                  onTap: () => onTap(stages[i].$1),
-                ),
-              ),
-            ],
-          ],
-        ),
+  Widget build(BuildContext context) {
+    if (!showRing) return child;
+    return SizedBox(
+      width: 96,
+      height: 96,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: const Size(96, 96),
+            painter: _RingPainter(
+              progress: progress.clamp(0.08, 1),
+              track: Theme.of(context).colorScheme.surfaceContainerHighest,
+              color: color,
+            ),
+          ),
+          child,
+        ],
       ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final double progress;
+  final Color track;
+  final Color color;
+
+  const _RingPainter({
+    required this.progress,
+    required this.track,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 6;
+    final trackPaint = Paint()
+      ..color = track
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round;
+    final fillPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(center, radius, trackPaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -1.5708,
+      6.2832 * progress,
+      false,
+      fillPaint,
     );
   }
 
   @override
-  bool shouldRebuild(covariant _StagePillsHeader oldDelegate) {
-    if (oldDelegate.focusedId != focusedId) return true;
-    if (oldDelegate.stages.length != stages.length) return true;
-    for (var i = 0; i < stages.length; i++) {
-      final next = stages[i].$2;
-      final previous = oldDelegate.stages[i].$2;
-      if (next.length != previous.length) return true;
-      for (var j = 0; j < next.length; j++) {
-        if (next[j].status != previous[j].status) return true;
-      }
-    }
-    return false;
+  bool shouldRepaint(covariant _RingPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }
 
-class _StagePill extends StatefulWidget {
-  final ChapterStage stage;
-  final List<_ChapterView> chapters;
-  final bool focused;
+class _RoundMapButton extends StatefulWidget {
+  final double size;
+  final Color fill;
+  final Color border;
+  final Color shadow;
+  final double borderWidth;
+  final double depth;
   final VoidCallback onTap;
+  final Widget child;
 
-  const _StagePill({
-    required this.stage,
-    required this.chapters,
-    required this.focused,
+  const _RoundMapButton({
+    required this.size,
+    required this.fill,
+    required this.border,
+    required this.shadow,
+    required this.borderWidth,
+    required this.depth,
     required this.onTap,
+    required this.child,
   });
 
   @override
-  State<_StagePill> createState() => _StagePillState();
+  State<_RoundMapButton> createState() => _RoundMapButtonState();
 }
 
-class _StagePillState extends State<_StagePill> {
-  bool _pressed = false;
+class _RoundMapButtonState extends State<_RoundMapButton> {
+  var _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final sink = _pressed ? widget.depth : 0.0;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: widget.depth),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.easeOut,
+          width: widget.size,
+          height: widget.size,
+          transform: Matrix4.translationValues(0, sink, 0),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: widget.fill,
+            shape: BoxShape.circle,
+            border: Border.all(color: widget.border, width: widget.borderWidth),
+            boxShadow: [
+              BoxShadow(
+                color: widget.shadow,
+                offset: Offset(0, widget.depth - sink),
+              ),
+            ],
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+class _LevelCard extends StatelessWidget {
+  final _ChapterView view;
+  final _MapTone tone;
+  final VoidCallback onStart;
+
+  const _LevelCard({
+    required this.view,
+    required this.tone,
+    required this.onStart,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final mood = _stageMood(widget.chapters);
-    final mastered = widget.chapters
-        .where((view) => view.status == _ChapterStatus.mastered)
-        .length;
-    final detail = switch (mood) {
-      _StageMood.mastered => '$mastered/${widget.chapters.length} 已通',
-      _StageMood.active => '$mastered/${widget.chapters.length} 进行',
-      _StageMood.pending => '$mastered/${widget.chapters.length} 未学',
-    };
-    final (
-      Color fill,
-      Color border,
-      Color titleColor,
-      Color detailColor,
-    ) = widget.focused
-        ? (
-            scheme.secondaryContainer,
-            AppColors.border,
-            scheme.onSecondaryContainer,
-            scheme.secondary,
-          )
-        : switch (mood) {
-            _StageMood.pending => (
-              AppColors.unseenBg,
-              AppColors.unseenBorder,
-              scheme.outline,
-              scheme.outline,
+    final line = view.chapter.summary.split('。').first.trim();
+    final mastered = view.status == _ChapterStatus.mastered;
+    return TactileCard(
+      color: scheme.surfaceContainerLowest,
+      shadowColor: tone.nodeShadow.withValues(alpha: 0.55),
+      depth: 5,
+      radius: 24,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Flexible(
+                child: Pill(
+                  label: '第 ${view.index} 关 · 核心口诀',
+                  icon: Icons.local_fire_department,
+                  background: tone.node.withValues(alpha: 0.18),
+                  foreground: tone.nodeShadow,
+                  border: tone.node.withValues(alpha: 0.35),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '已掌握 ${view.counts.mastered}/${view.counts.total}',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            view.chapter.title,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: tone.node.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: tone.node.withValues(alpha: 0.45)),
             ),
-            _ => (
-              AppColors.card,
-              AppColors.border.withValues(alpha: 0.45),
-              scheme.primary,
-              scheme.secondary,
+            child: Text(
+              line,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.primary),
             ),
-          };
-    const depth = 3.0;
+          ),
+          const SizedBox(height: 14),
+          _StartButton(
+            label: mastered ? '复习这一章' : '开始闯关',
+            fill: tone.node,
+            shadow: tone.nodeShadow,
+            onTap: onStart,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StartButton extends StatefulWidget {
+  final String label;
+  final Color fill;
+  final Color shadow;
+  final VoidCallback onTap;
+
+  const _StartButton({
+    required this.label,
+    required this.fill,
+    required this.shadow,
+    required this.onTap,
+  });
+
+  @override
+  State<_StartButton> createState() => _StartButtonState();
+}
+
+class _StartButtonState extends State<_StartButton> {
+  var _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    const depth = 5.0;
     final sink = _pressed ? depth : 0.0;
     return Semantics(
       button: true,
-      selected: widget.focused,
-      label: '${widget.stage.pill}，$detail',
+      label: widget.label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _pressed = true),
@@ -556,397 +1016,36 @@ class _StagePillState extends State<_StagePill> {
         child: Padding(
           padding: const EdgeInsets.only(bottom: depth),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            curve: Curves.easeOut,
+            duration: const Duration(milliseconds: 100),
             transform: Matrix4.translationValues(0, sink, 0),
-            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-            decoration: ShapeDecoration(
-              color: fill,
-              shape: StadiumBorder(side: BorderSide(color: border, width: 2)),
-              shadows: [
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            decoration: BoxDecoration(
+              color: widget.fill,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: widget.shadow, width: 2),
+              boxShadow: [
                 BoxShadow(
-                  color: widget.focused ? AppColors.shadow : border,
+                  color: widget.shadow,
                   offset: Offset(0, depth - sink),
                 ),
               ],
             ),
-            child: Column(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  widget.stage.pill,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelMedium?.copyWith(color: titleColor),
-                ),
-                Text(
-                  detail,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: detailColor),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StageSection extends StatelessWidget {
-  final int index;
-  final ChapterStage stage;
-  final List<_ChapterView> chapters;
-  final bool expanded;
-  final VoidCallback onToggle;
-  final ValueChanged<Chapter> onOpen;
-
-  const _StageSection({
-    super.key,
-    required this.index,
-    required this.stage,
-    required this.chapters,
-    required this.expanded,
-    required this.onToggle,
-    required this.onOpen,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final mood = _stageMood(chapters);
-    final motion = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
-    final (Color fill, Color border) = switch (mood) {
-      _StageMood.mastered => (
-        Color.alphaBlend(
-          scheme.secondaryContainer.withValues(alpha: 0.45),
-          AppColors.card,
-        ),
-        AppColors.masteredBorder.withValues(alpha: 0.55),
-      ),
-      _StageMood.active => (AppColors.card, AppColors.border),
-      _StageMood.pending => (AppColors.unseenBg, AppColors.unseenBorder),
-    };
-    final mastered = chapters
-        .where((view) => view.status == _ChapterStatus.mastered)
-        .length;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: border, width: 2),
-        ),
-        child: Column(
-          children: [
-            Semantics(
-              button: true,
-              expanded: expanded,
-              label: '${stage.title}，$mastered/${chapters.length}',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onToggle,
-                child: Row(
-                  children: [
-                    _StageIndexBadge(index: index, mood: mood),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${stage.title}（$mastered/${chapters.length}）',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: mood == _StageMood.pending
-                                  ? scheme.onSurfaceVariant
-                                  : scheme.primary,
-                            ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    _StageStatusPill(mood: mood),
-                    const SizedBox(width: 6),
-                    AnimatedRotation(
-                      turns: expanded ? 0.5 : 0,
-                      duration: motion,
-                      curve: Curves.easeOutBack,
-                      child: Container(
-                        width: 26,
-                        height: 26,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.card,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.border.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.expand_more,
-                          size: 16,
-                          color: scheme.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            AnimatedSize(
-              duration: motion,
-              curve: Curves.easeInOut,
-              alignment: Alignment.topCenter,
-              child: expanded
-                  ? Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < chapters.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 8),
-                            _ChapterTile(
-                              view: chapters[i],
-                              onTap: () => onOpen(chapters[i].chapter),
-                            ),
-                          ],
-                        ],
-                      ),
-                    )
-                  : const SizedBox(width: double.infinity),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StageIndexBadge extends StatelessWidget {
-  final int index;
-  final _StageMood mood;
-
-  const _StageIndexBadge({required this.index, required this.mood});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    const labels = ['一', '二', '三'];
-    final (Color fill, Color foreground) = switch (mood) {
-      _StageMood.mastered => (scheme.secondary, scheme.onSecondary),
-      _StageMood.active => (AppColors.cheese, scheme.primary),
-      _StageMood.pending => (AppColors.unseenBorder, AppColors.card),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: ShapeDecoration(
-        color: fill,
-        shape: const StadiumBorder(
-          side: BorderSide(color: AppColors.border, width: 1),
-        ),
-      ),
-      child: Text(
-        '阶段${labels[index]}',
-        style: Theme.of(
-          context,
-        ).textTheme.labelSmall?.copyWith(color: foreground),
-      ),
-    );
-  }
-}
-
-class _StageStatusPill extends StatelessWidget {
-  final _StageMood mood;
-
-  const _StageStatusPill({required this.mood});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (
-      String label,
-      Color fill,
-      Color foreground,
-      IconData? icon,
-    ) = switch (mood) {
-      _StageMood.mastered => (
-        '已全通',
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
-        Icons.check,
-      ),
-      _StageMood.active => (
-        '进行中',
-        AppColors.learningBg,
-        AppColors.learningText,
-        null,
-      ),
-      _StageMood.pending => ('未开始', AppColors.unseenBg, scheme.outline, null),
-    };
-    return Pill(
-      label: label,
-      icon: icon,
-      background: fill,
-      foreground: foreground,
-      border: AppColors.border.withValues(alpha: 0.25),
-    );
-  }
-}
-
-class _ChapterTile extends StatelessWidget {
-  final _ChapterView view;
-  final VoidCallback onTap;
-
-  const _ChapterTile({required this.view, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final muted = view.status == _ChapterStatus.notStarted;
-    final current = view.status == _ChapterStatus.current;
-    final (
-      Color circle,
-      Color badgeBg,
-      Color badgeFg,
-      String badge,
-      IconData? badgeIcon,
-    ) = switch (view.status) {
-      _ChapterStatus.mastered => (
-        scheme.secondaryContainer,
-        scheme.secondary,
-        scheme.onSecondary,
-        '已掌握 ${view.counts.mastered}/${view.counts.total}',
-        Icons.check,
-      ),
-      _ChapterStatus.current => (
-        AppColors.cheese,
-        scheme.primary,
-        scheme.onPrimary,
-        view.counts.mastered == 0
-            ? '学习中'
-            : '学习中 ${view.counts.mastered}/${view.counts.total}',
-        null,
-      ),
-      _ChapterStatus.learning => (
-        scheme.surfaceContainerHigh,
-        AppColors.learningBg,
-        AppColors.learningText,
-        '学习中 ${view.counts.mastered}/${view.counts.total}',
-        null,
-      ),
-      _ChapterStatus.notStarted => (
-        AppColors.unseenBg,
-        AppColors.unseenBg,
-        scheme.outline,
-        '未开始',
-        null,
-      ),
-    };
-    final line = view.chapter.summary.split('\n').first.trim();
-    return TactileCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(12),
-      radius: 18,
-      depth: current ? 4 : 3,
-      color: muted ? AppColors.unseenBg : AppColors.card,
-      borderColor: current
-          ? AppColors.honey
-          : muted
-          ? AppColors.unseenBorder
-          : AppColors.border,
-      shadowColor: muted
-          ? AppColors.unseenShadow.withValues(alpha: 0.35)
-          : AppColors.border,
-      borderWidth: current ? 2.5 : 2,
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: circle,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: muted ? AppColors.unseenBorder : AppColors.border,
-                width: 1.5,
-              ),
-            ),
-            child: Text(
-              view.index.toString().padLeft(2, '0'),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: muted ? scheme.outline : scheme.primary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      view.chapter.title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: muted ? scheme.onSurfaceVariant : scheme.primary,
-                      ),
-                    ),
-                    Pill(
-                      label: badge,
-                      icon: badgeIcon,
-                      background: badgeBg,
-                      foreground: badgeFg,
-                      border: muted
-                          ? AppColors.unseenBorder
-                          : AppColors.border.withValues(alpha: 0.25),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '口诀：「$line」',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: muted ? scheme.outline : scheme.onSurfaceVariant,
+                  widget.label,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    letterSpacing: 1,
                   ),
                 ),
+                const SizedBox(width: 6),
+                const Icon(Icons.bolt, color: Colors.white, size: 20),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Container(
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: current ? AppColors.cheese : scheme.surfaceContainer,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: current
-                    ? AppColors.border
-                    : AppColors.border.withValues(alpha: 0.35),
-              ),
-            ),
-            child: Icon(
-              current ? Icons.play_arrow_rounded : Icons.chevron_right,
-              size: 18,
-              color: muted ? scheme.outline : scheme.primary,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -989,3 +1088,128 @@ _StageMood _stageMood(List<_ChapterView> chapters) {
   }
   return _StageMood.pending;
 }
+
+String _stageLabel(ChapterStage stage) {
+  return switch (stage.id) {
+    'symbols' => '阶段一',
+    'casting' => '阶段二',
+    'reading' => '阶段三',
+    _ => stage.pill,
+  };
+}
+
+_MapTone _toneFor(Chapter chapter) {
+  final index = Chapters.all.indexWhere((item) => item.id == chapter.id);
+  return _chapterTones[index.clamp(0, _chapterTones.length - 1)];
+}
+
+class _MapTone {
+  final Color wash;
+  final Color banner;
+  final Color onBanner;
+  final Color node;
+  final Color nodeShadow;
+
+  const _MapTone({
+    required this.wash,
+    required this.banner,
+    required this.onBanner,
+    required this.node,
+    required this.nodeShadow,
+  });
+}
+
+/// 十三章各有一色：同阶段相邻，跨阶段跳开。
+const _chapterTones = [
+  _MapTone(
+    wash: Color(0xFFE7F6EA),
+    banner: Color(0xFF58CC02),
+    onBanner: Colors.white,
+    node: Color(0xFF58CC02),
+    nodeShadow: Color(0xFF3D8C00),
+  ),
+  _MapTone(
+    wash: Color(0xFFE4F4F2),
+    banner: Color(0xFF1CB0A6),
+    onBanner: Colors.white,
+    node: Color(0xFF1CB0A6),
+    nodeShadow: Color(0xFF147A73),
+  ),
+  _MapTone(
+    wash: Color(0xFFE8F3E4),
+    banner: Color(0xFF7AC70C),
+    onBanner: Colors.white,
+    node: Color(0xFF7AC70C),
+    nodeShadow: Color(0xFF538605),
+  ),
+  _MapTone(
+    wash: Color(0xFFE3F1EC),
+    banner: Color(0xFF2E8B6E),
+    onBanner: Colors.white,
+    node: Color(0xFF2E8B6E),
+    nodeShadow: Color(0xFF1E5E4A),
+  ),
+  _MapTone(
+    wash: Color(0xFFE6F0E8),
+    banner: Color(0xFF4B7A4E),
+    onBanner: Colors.white,
+    node: Color(0xFF4B7A4E),
+    nodeShadow: Color(0xFF335536),
+  ),
+  _MapTone(
+    wash: Color(0xFFFFF4DC),
+    banner: Color(0xFFFFC200),
+    onBanner: Color(0xFF5C3A00),
+    node: Color(0xFFFFC200),
+    nodeShadow: Color(0xFFD98200),
+  ),
+  _MapTone(
+    wash: Color(0xFFFFF0E0),
+    banner: Color(0xFFFF9600),
+    onBanner: Colors.white,
+    node: Color(0xFFFF9600),
+    nodeShadow: Color(0xFFA85400),
+  ),
+  _MapTone(
+    wash: Color(0xFFFFECE6),
+    banner: Color(0xFFFA7315),
+    onBanner: Colors.white,
+    node: Color(0xFFFA7315),
+    nodeShadow: Color(0xFFB04E08),
+  ),
+  _MapTone(
+    wash: Color(0xFFFBEAF3),
+    banner: Color(0xFFCE82FF),
+    onBanner: Colors.white,
+    node: Color(0xFFCE82FF),
+    nodeShadow: Color(0xFF9B4FD4),
+  ),
+  _MapTone(
+    wash: Color(0xFFE8EEFB),
+    banner: Color(0xFF1CB0F6),
+    onBanner: Colors.white,
+    node: Color(0xFF1CB0F6),
+    nodeShadow: Color(0xFF0E78B0),
+  ),
+  _MapTone(
+    wash: Color(0xFFE6F2FB),
+    banner: Color(0xFF2B70C9),
+    onBanner: Colors.white,
+    node: Color(0xFF2B70C9),
+    nodeShadow: Color(0xFF1B4C8A),
+  ),
+  _MapTone(
+    wash: Color(0xFFFBEDE4),
+    banner: Color(0xFFC45C26),
+    onBanner: Colors.white,
+    node: Color(0xFFC45C26),
+    nodeShadow: Color(0xFF8A3B14),
+  ),
+  _MapTone(
+    wash: Color(0xFFF4E8F6),
+    banner: Color(0xFF7B4B94),
+    onBanner: Colors.white,
+    node: Color(0xFF7B4B94),
+    nodeShadow: Color(0xFF542F66),
+  ),
+];
