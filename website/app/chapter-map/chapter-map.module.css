@@ -1,0 +1,116 @@
+/* 关卡地图专用动画。颜色走内联样式，因为每章的主题色是运行时决定的。 */
+
+.page {
+  transition: background-color 450ms ease;
+  background-image: radial-gradient(rgba(123, 78, 45, 0.08) 1.6px, transparent 1.6px);
+  background-size: 22px 22px;
+}
+
+/* 3D 按钮：底部实色阴影，按下时整颗往下沉。阴影色由 --node-shadow 传入。 */
+.node {
+  box-shadow: 0 7px 0 var(--node-shadow);
+  transition:
+    transform 100ms ease,
+    box-shadow 100ms ease;
+}
+
+.node:active {
+  transform: translateY(6px);
+  box-shadow: 0 1px 0 var(--node-shadow);
+}
+
+.node:focus-visible {
+  outline: 3px solid var(--node-shadow);
+  outline-offset: 4px;
+}
+
+.bubble {
+  transform: translateX(-50%);
+  animation: bubbleBounce 1.6s ease-in-out infinite;
+}
+
+.mascot {
+  animation: mascotBob 2.8s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.mascotShadow {
+  animation: shadowPulse 2.8s ease-in-out infinite;
+}
+
+.popover {
+  animation: popIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.toast {
+  transform: translateX(-50%);
+  animation: toastIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes bubbleBounce {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, -6px);
+  }
+}
+
+@keyframes mascotBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}
+
+@keyframes shadowPulse {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scaleX(0.82);
+    opacity: 0.14;
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble,
+  .mascot,
+  .mascotShadow,
+  .popover,
+  .toast {
+    animation: none;
+  }
+
+  .page {
+    transition: none;
+  }
+}
