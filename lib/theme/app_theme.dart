@@ -56,6 +56,19 @@ class AppColors {
   static const mapStageGreen = Color(0xFFD8E8D4);
   static const mapLocked = Color(0xFFE5E5E5);
   static const mapLockedShadow = Color(0xFFAFAFAF);
+
+  /// 关卡地图的阶段色：每个阶段一种饱和色，从色板里调深调亮。
+  /// 面色用在横幅和节点上，压在面色上的字用 ink（对比度都在 6.8 以上），
+  /// edge 是立体投影和进度环。和官网 website/app/design/tokens.css 的 stage-* 一致。
+  static const stageSymbols = Color(0xFF8CD04F); // 符号基础 · 抹茶
+  static const stageSymbolsEdge = Color(0xFF5C9632);
+  static const stageSymbolsInk = Color(0xFF1E3510);
+  static const stageCasting = Color(0xFFF5C24A); // 起卦装盘 · 蜂蜜
+  static const stageCastingEdge = Color(0xFFB9851A);
+  static const stageCastingInk = Color(0xFF3D2A00);
+  static const stageReading = Color(0xFFE39A6B); // 断卦实战 · 赭石
+  static const stageReadingEdge = Color(0xFFA8582F);
+  static const stageReadingInk = Color(0xFF3B1A06);
 }
 
 /// 五行标签配色：背景、文字、描边。

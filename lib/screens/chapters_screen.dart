@@ -167,71 +167,64 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
         chapters.where((view) => view.chapter.id == _focusedId).firstOrNull ??
         chapters.first;
     final tone = _toneFor(focused.chapter);
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final colorDuration = reduce
-        ? Duration.zero
-        : const Duration(milliseconds: 280);
     var pathIndex = 0;
+    // 背景用 App 统一的浅绿圆点（外层 AppBackground），颜色只放在横幅和节点上。
     return SafeArea(
       bottom: false,
-      child: AnimatedContainer(
-        duration: colorDuration,
-        color: tone.wash,
-        child: Column(
-          children: [
-            _MapHeader(streak: streak, counts: itemCounts, tone: tone),
-            _UnitBar(
-              stage: ChapterStages.ofChapter(focused.chapter.id)!,
-              chapter: focused,
-              tone: tone,
-            ),
-            Expanded(
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _onScroll,
-                child: SingleChildScrollView(
-                  key: _viewportKey,
-                  controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                  child: Column(
-                    children: [
-                      for (var s = 0; s < ChapterStages.all.length; s++) ...[
-                        if (s > 0) const SizedBox(height: 8),
-                        _StageBanner(
-                          stage: ChapterStages.all[s],
-                          chapters: byStage[ChapterStages.all[s].id]!,
-                          tone: _toneFor(
-                            byStage[ChapterStages.all[s].id]!.first.chapter,
-                          ),
-                          onAction: () {
-                            final views = byStage[ChapterStages.all[s].id]!;
-                            final target = views.firstWhere(
-                              (view) => view.status != _ChapterStatus.mastered,
-                              orElse: () => views.first,
-                            );
-                            _select(target);
-                            _scrollTo(target.chapter.id);
-                          },
+      child: Column(
+        children: [
+          _MapHeader(streak: streak, counts: itemCounts, tone: tone),
+          _UnitBar(
+            stage: ChapterStages.ofChapter(focused.chapter.id)!,
+            chapter: focused,
+            tone: tone,
+          ),
+          Expanded(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: SingleChildScrollView(
+                key: _viewportKey,
+                controller: _scrollController,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                child: Column(
+                  children: [
+                    for (var s = 0; s < ChapterStages.all.length; s++) ...[
+                      if (s > 0) const SizedBox(height: 8),
+                      _StageBanner(
+                        stage: ChapterStages.all[s],
+                        chapters: byStage[ChapterStages.all[s].id]!,
+                        tone: _toneFor(
+                          byStage[ChapterStages.all[s].id]!.first.chapter,
                         ),
-                        const SizedBox(height: 20),
-                        for (final view in byStage[ChapterStages.all[s].id]!)
-                          _PathStop(
-                            view: view,
-                            pathIndex: pathIndex++,
-                            selected: view.chapter.id == _selectedId,
-                            focused: view.chapter.id == _focusedId,
-                            tone: _toneFor(view.chapter),
-                            nodeKey: _nodeKeys[view.chapter.id],
-                            onSelect: () => _select(view),
-                            onStart: () => _open(view.chapter),
-                          ),
-                      ],
+                        onAction: () {
+                          final views = byStage[ChapterStages.all[s].id]!;
+                          final target = views.firstWhere(
+                            (view) => view.status != _ChapterStatus.mastered,
+                            orElse: () => views.first,
+                          );
+                          _select(target);
+                          _scrollTo(target.chapter.id);
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      for (final view in byStage[ChapterStages.all[s].id]!)
+                        _PathStop(
+                          view: view,
+                          pathIndex: pathIndex++,
+                          selected: view.chapter.id == _selectedId,
+                          focused: view.chapter.id == _focusedId,
+                          tone: _toneFor(view.chapter),
+                          nodeKey: _nodeKeys[view.chapter.id],
+                          onSelect: () => _select(view),
+                          onStart: () => _open(view.chapter),
+                        ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -271,20 +264,19 @@ class _MapHeader extends StatelessWidget {
         children: [
           Text(
             '关卡地图',
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(color: scheme.primary),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: scheme.primary),
           ),
           const Spacer(),
           _StatChip(
             icon: Icons.local_fire_department,
-            iconColor: streak > 0 ? tone.node : scheme.outline,
+            iconColor: streak > 0 ? AppColors.mapOrange : scheme.outline,
             label: '$streak',
           ),
           const SizedBox(width: 8),
           _StatChip(
             icon: Icons.star_rounded,
-            iconColor: tone.node,
+            iconColor: AppColors.honey,
             label: '${counts.mastered}/${counts.total}',
           ),
         ],
@@ -336,18 +328,16 @@ class _UnitBar extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     chapter.chapter.title,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleLarge?.copyWith(color: tone.onBanner),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(color: tone.onBanner),
                   ),
                 ],
               ),
             ),
             Text(
               '${chapter.index.toString().padLeft(2, '0')} / ${Chapters.all.length}',
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(color: tone.onBanner),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: tone.onBanner),
             ),
           ],
         ),
@@ -390,9 +380,8 @@ class _StatChip extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: scheme.primary),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: scheme.primary),
           ),
         ],
       ),
@@ -477,7 +466,7 @@ class _StageBanner extends StatelessWidget {
                   icon: badgeIcon,
                   background: mood == _StageMood.pending
                       ? scheme.outline.withValues(alpha: 0.15)
-                      : tone.nodeShadow,
+                      : tone.onBanner,
                   foreground: mood == _StageMood.pending
                       ? scheme.outline
                       : Colors.white,
@@ -485,16 +474,14 @@ class _StageBanner extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   '${_stageLabel(stage)} · ${stage.title}',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.headlineSmall?.copyWith(color: titleColor),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(color: titleColor),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '$first · $last（$mastered/${chapters.length}）',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: titleColor.withValues(alpha: 0.8),
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: titleColor.withValues(alpha: 0.8)),
                 ),
               ],
             ),
@@ -668,10 +655,8 @@ class _Node extends StatelessWidget {
         : scheme.surfaceContainerLowest;
     final labelColor = selected && view.status != _ChapterStatus.mastered
         ? tone.onBanner
-        : view.status == _ChapterStatus.mastered
-        ? tone.nodeShadow
-        : focused
-        ? tone.nodeShadow
+        : view.status == _ChapterStatus.mastered || focused
+        ? tone.onBanner
         : scheme.onSurfaceVariant;
     return Column(
       children: [
@@ -691,9 +676,8 @@ class _Node extends StatelessWidget {
               ),
               child: Text(
                 '从这里继续',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(color: scheme.primary),
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: scheme.primary),
               ),
             ),
           ),
@@ -706,7 +690,7 @@ class _Node extends StatelessWidget {
                 ? 0
                 : view.counts.mastered / view.counts.total,
             showRing: current,
-            color: tone.node,
+            color: tone.nodeShadow,
             child: _RoundMapButton(
               size: size,
               fill: fill,
@@ -743,16 +727,14 @@ class _Node extends StatelessWidget {
             children: [
               Text(
                 view.index.toString().padLeft(2, '0'),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: labelColor),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: labelColor),
               ),
               const SizedBox(width: 4),
               Text(
                 view.chapter.title,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(color: labelColor),
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: labelColor),
               ),
             ],
           ),
@@ -936,7 +918,7 @@ class _LevelCard extends StatelessWidget {
                   label: '第 ${view.index} 关 · 核心口诀',
                   icon: Icons.local_fire_department,
                   background: tone.node.withValues(alpha: 0.18),
-                  foreground: tone.nodeShadow,
+                  foreground: tone.onBanner,
                   border: tone.node.withValues(alpha: 0.35),
                 ),
               ),
@@ -962,9 +944,8 @@ class _LevelCard extends StatelessWidget {
             ),
             child: Text(
               line,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: scheme.primary),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.primary),
             ),
           ),
           const SizedBox(height: 14),
@@ -972,6 +953,7 @@ class _LevelCard extends StatelessWidget {
             label: mastered ? '复习这一章' : '开始闯关',
             fill: tone.node,
             shadow: tone.nodeShadow,
+            foreground: tone.onBanner,
             onTap: onStart,
           ),
         ],
@@ -984,12 +966,14 @@ class _StartButton extends StatefulWidget {
   final String label;
   final Color fill;
   final Color shadow;
+  final Color foreground;
   final VoidCallback onTap;
 
   const _StartButton({
     required this.label,
     required this.fill,
     required this.shadow,
+    required this.foreground,
     required this.onTap,
   });
 
@@ -1035,13 +1019,11 @@ class _StartButtonState extends State<_StartButton> {
               children: [
                 Text(
                   widget.label,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
-                    letterSpacing: 1,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: widget.foreground, letterSpacing: 1),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.bolt, color: Colors.white, size: 20),
+                Icon(Icons.bolt, color: widget.foreground, size: 20),
               ],
             ),
           ),
@@ -1098,20 +1080,25 @@ String _stageLabel(ChapterStage stage) {
   };
 }
 
+/// 每个阶段一种颜色：往下滑进新阶段时横幅和节点一起换色。
 _MapTone _toneFor(Chapter chapter) {
-  final index = Chapters.all.indexWhere((item) => item.id == chapter.id);
-  return _chapterTones[index.clamp(0, _chapterTones.length - 1)];
+  return switch (ChapterStages.ofChapter(chapter.id)?.id) {
+    'casting' => _castingTone,
+    'reading' => _readingTone,
+    _ => _symbolsTone,
+  };
 }
 
 class _MapTone {
-  final Color wash;
+  /// 吸顶横幅和进行中阶段横幅的面色。
   final Color banner;
+
+  /// 压在 banner / node 上的文字和图标，深色，对比度 ≥ 6.8。
   final Color onBanner;
   final Color node;
   final Color nodeShadow;
 
   const _MapTone({
-    required this.wash,
     required this.banner,
     required this.onBanner,
     required this.node,
@@ -1119,97 +1106,23 @@ class _MapTone {
   });
 }
 
-/// 十三章各有一色：同阶段相邻，跨阶段跳开。
-const _chapterTones = [
-  _MapTone(
-    wash: Color(0xFFE7F6EA),
-    banner: Color(0xFF58CC02),
-    onBanner: Colors.white,
-    node: Color(0xFF58CC02),
-    nodeShadow: Color(0xFF3D8C00),
-  ),
-  _MapTone(
-    wash: Color(0xFFE4F4F2),
-    banner: Color(0xFF1CB0A6),
-    onBanner: Colors.white,
-    node: Color(0xFF1CB0A6),
-    nodeShadow: Color(0xFF147A73),
-  ),
-  _MapTone(
-    wash: Color(0xFFE8F3E4),
-    banner: Color(0xFF7AC70C),
-    onBanner: Colors.white,
-    node: Color(0xFF7AC70C),
-    nodeShadow: Color(0xFF538605),
-  ),
-  _MapTone(
-    wash: Color(0xFFE3F1EC),
-    banner: Color(0xFF2E8B6E),
-    onBanner: Colors.white,
-    node: Color(0xFF2E8B6E),
-    nodeShadow: Color(0xFF1E5E4A),
-  ),
-  _MapTone(
-    wash: Color(0xFFE6F0E8),
-    banner: Color(0xFF4B7A4E),
-    onBanner: Colors.white,
-    node: Color(0xFF4B7A4E),
-    nodeShadow: Color(0xFF335536),
-  ),
-  _MapTone(
-    wash: Color(0xFFFFF4DC),
-    banner: Color(0xFFFFC200),
-    onBanner: Color(0xFF5C3A00),
-    node: Color(0xFFFFC200),
-    nodeShadow: Color(0xFFD98200),
-  ),
-  _MapTone(
-    wash: Color(0xFFFFF0E0),
-    banner: Color(0xFFFF9600),
-    onBanner: Colors.white,
-    node: Color(0xFFFF9600),
-    nodeShadow: Color(0xFFA85400),
-  ),
-  _MapTone(
-    wash: Color(0xFFFFECE6),
-    banner: Color(0xFFFA7315),
-    onBanner: Colors.white,
-    node: Color(0xFFFA7315),
-    nodeShadow: Color(0xFFB04E08),
-  ),
-  _MapTone(
-    wash: Color(0xFFFBEAF3),
-    banner: Color(0xFFCE82FF),
-    onBanner: Colors.white,
-    node: Color(0xFFCE82FF),
-    nodeShadow: Color(0xFF9B4FD4),
-  ),
-  _MapTone(
-    wash: Color(0xFFE8EEFB),
-    banner: Color(0xFF1CB0F6),
-    onBanner: Colors.white,
-    node: Color(0xFF1CB0F6),
-    nodeShadow: Color(0xFF0E78B0),
-  ),
-  _MapTone(
-    wash: Color(0xFFE6F2FB),
-    banner: Color(0xFF2B70C9),
-    onBanner: Colors.white,
-    node: Color(0xFF2B70C9),
-    nodeShadow: Color(0xFF1B4C8A),
-  ),
-  _MapTone(
-    wash: Color(0xFFFBEDE4),
-    banner: Color(0xFFC45C26),
-    onBanner: Colors.white,
-    node: Color(0xFFC45C26),
-    nodeShadow: Color(0xFF8A3B14),
-  ),
-  _MapTone(
-    wash: Color(0xFFF4E8F6),
-    banner: Color(0xFF7B4B94),
-    onBanner: Colors.white,
-    node: Color(0xFF7B4B94),
-    nodeShadow: Color(0xFF542F66),
-  ),
-];
+const _symbolsTone = _MapTone(
+  banner: AppColors.stageSymbols,
+  onBanner: AppColors.stageSymbolsInk,
+  node: AppColors.stageSymbols,
+  nodeShadow: AppColors.stageSymbolsEdge,
+);
+
+const _castingTone = _MapTone(
+  banner: AppColors.stageCasting,
+  onBanner: AppColors.stageCastingInk,
+  node: AppColors.stageCasting,
+  nodeShadow: AppColors.stageCastingEdge,
+);
+
+const _readingTone = _MapTone(
+  banner: AppColors.stageReading,
+  onBanner: AppColors.stageReadingInk,
+  node: AppColors.stageReading,
+  nodeShadow: AppColors.stageReadingEdge,
+);
