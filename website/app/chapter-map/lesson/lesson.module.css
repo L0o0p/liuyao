@@ -1,25 +1,4 @@
-/* 做题页和完成页共用的动画。 */
-
-/* 3D 按钮：颜色通过 --face / --edge 传入，按下时下沉。 */
-.tactile {
-  background-color: var(--face);
-  box-shadow: 0 4px 0 var(--edge);
-  transition:
-    transform 90ms ease,
-    box-shadow 90ms ease,
-    background-color 150ms ease,
-    border-color 150ms ease;
-}
-
-.tactile:not(:disabled):active {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 var(--edge);
-}
-
-.tactile:focus-visible {
-  outline: 3px solid #1cb0f6;
-  outline-offset: 3px;
-}
+/* 做题页和完成页共用的动画。颜色和立体按钮来自 app/design/tokens.css。 */
 
 .progressFill {
   transition: width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);

@@ -1,0 +1,158 @@
+/*
+ * 爻爻爻设计主题（官网 demo 页面用）。
+ *
+ * 色板和 App 的 lib/theme/app_theme.dart 对齐：
+ *   - Material 色板 = App 的 ColorScheme（_scheme）
+ *   - map-*        = App 的 AppColors.map*（关卡地图）
+ *   - feedback-*   = 做题页的对错反馈（官网 demo 自己的，App 里对应 AppColors.correct / wrong）
+ *
+ * 用法：这些 token 会生成 Tailwind 类，例如 bg-surface、text-primary、border-outline-variant/60、
+ * fill-map-gold。组件里不要再写死颜色值，改颜色只改这里。
+ *
+ * 立体按钮和卡片的「厚度」用 edge 投影：
+ *   shadow-edge-md shadow-primary-container   → 0 5px 0 的棕色实色投影
+ *   tactile tactile-edge-secondary tactile-depth-5  → 按下会下沉的按钮
+ */
+
+@theme {
+  /* ---- Material 色板（App 的 ColorScheme） ---- */
+  --color-primary: #603718;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #7b4e2d;
+  --color-on-primary-container: #ffc39b;
+  --color-primary-fixed: #ffdcc6;
+  --color-primary-fixed-dim: #f6ba91;
+  --color-on-primary-fixed: #301400;
+  --color-on-primary-fixed-variant: #663d1d;
+
+  --color-secondary: #4b6548;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #cdebc5;
+  --color-on-secondary-container: #516b4d;
+  --color-secondary-fixed: #cdebc5;
+  --color-secondary-fixed-dim: #b1cfab;
+  --color-on-secondary-fixed: #082009;
+  --color-on-secondary-fixed-variant: #344d31;
+
+  --color-tertiary: #533e00;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #705400;
+  --color-on-tertiary-container: #fbc84a;
+  --color-tertiary-fixed: #ffdf9b;
+  --color-tertiary-fixed-dim: #f1c042;
+  --color-on-tertiary-fixed: #251a00;
+  --color-on-tertiary-fixed-variant: #5a4300;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  --color-surface: #fdf9ee;
+  --color-on-surface: #1c1c15;
+  --color-on-surface-variant: #51443c;
+  --color-surface-dim: #dddacf;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f7f3e8;
+  --color-surface-container: #f1eee3;
+  --color-surface-container-high: #ece8dd;
+  --color-surface-container-highest: #e6e2d8;
+  --color-outline: #83746b;
+  --color-outline-variant: #d6c3b8;
+
+  /* 卡片和弹出提示的奶油白（AppColors.card） */
+  --color-card: #fffdf7;
+  /* 铜钱图标的芝士黄（AppColors.cheese） */
+  --color-cheese: #fecb4d;
+
+  /* 按钮投影，比 primary-container 深一档（AppColors.shadow） */
+  --color-primary-edge: #5c381e;
+  /* 金色主按钮的投影 */
+  --color-tertiary-edge: #9a7000;
+
+  /* ---- 关卡地图（AppColors.map*） ---- */
+  --color-map-gold: #ffc200;
+  --color-map-gold-edge: #d98200;
+  --color-map-orange: #ff9600;
+  --color-map-orange-edge: #cb6800;
+  --color-map-orange-deep: #a85400;
+  --color-map-stage-done: #d8e8d4;
+  --color-map-stage-current: #fbc84a;
+  --color-map-locked: #e5e5e5;
+  --color-map-locked-edge: #afafaf;
+  --color-map-due: #1cb0f6;
+  --color-map-ping: #34d399;
+
+  /* ---- 做题反馈 ---- */
+  --color-feedback-correct: #58cc02;
+  --color-feedback-correct-edge: #58a700;
+  --color-feedback-correct-bg: #d7ffb8;
+  --color-feedback-correct-border: #a5ed6e;
+  --color-feedback-wrong: #ff4b4b;
+  --color-feedback-wrong-edge: #ea2b2b;
+  --color-feedback-wrong-bg: #ffdfe0;
+  --color-feedback-wrong-border: #ffb2b2;
+  --color-feedback-select: #1cb0f6;
+  --color-feedback-select-edge: #1899d6;
+  --color-feedback-select-bg: #ddf4ff;
+  --color-feedback-select-border: #84d8ff;
+  /* 做题页的中性色：选项描边、未选中文字 */
+  --color-quiz-border: #e5e5e5;
+  --color-quiz-ink: #3c3c3c;
+  --color-quiz-muted: #afafaf;
+  --color-quiz-subtle: #777777;
+
+  /* ---- 立体投影：颜色默认饼干色，配 shadow-<color> 换色 ---- */
+  --shadow-edge-xs: 0 2px 0 #d6c3b8;
+  --shadow-edge-sm: 0 3px 0 #d6c3b8;
+  --shadow-edge: 0 4px 0 #d6c3b8;
+  --shadow-edge-md: 0 5px 0 #d6c3b8;
+  --shadow-edge-lg: 0 7px 0 #d6c3b8;
+  /* 饼干卡：实色底边 + 一层很淡的远投影 */
+  --shadow-biscuit: 0 4px 0 #d6c3b8, 0 8px 16px rgb(96 55 24 / 0.06);
+  /* 底部导航往上投的软阴影 */
+  --shadow-dock: 0 -4px 16px rgb(123 78 45 / 0.1);
+
+  /* 角色的投影（drop-shadow 跟着透明 PNG / canvas 的轮廓走） */
+  --drop-shadow-mascot: 0 4px 6px rgb(96 55 24 / 0.18);
+  --drop-shadow-hero: 0 10px 16px rgb(96 55 24 / 0.18);
+}
+
+/* 奶油底 + 饼干色圆点，App 页面的底纹 */
+@utility bg-paper-dots {
+  background-color: var(--color-surface);
+  background-image: radial-gradient(var(--color-outline-variant) 1.1px, transparent 1.1px);
+  background-size: 18px 18px;
+}
+
+/*
+ * 按下会下沉的立体按钮。面色用 bg-*，投影色用 tactile-edge-*，厚度用 tactile-depth-*（px）。
+ * 禁用时不会下沉，但保留厚度（做题页答完后选项仍然是立体的）；要压平就用 tactile-depth-0。
+ * 例：<button class="tactile bg-map-orange tactile-edge-map-orange-deep tactile-depth-5">
+ */
+@utility tactile {
+  box-shadow: 0 var(--tactile-depth, 4px) 0 var(--tactile-edge, var(--color-outline-variant));
+  transition:
+    transform 110ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 110ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+
+  &:not(:disabled):active {
+    transform: translateY(calc(var(--tactile-depth, 4px) - 1px));
+    box-shadow: 0 1px 0 var(--tactile-edge, var(--color-outline-variant));
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--color-primary-container);
+    outline-offset: 3px;
+  }
+}
+
+@utility tactile-edge-* {
+  --tactile-edge: --value(--color-*);
+}
+
+@utility tactile-depth-* {
+  --tactile-depth: calc(--value(integer) * 1px);
+}

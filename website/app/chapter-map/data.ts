@@ -1,5 +1,5 @@
-// 关卡地图的演示数据。章节顺序、阶段划分和配色与 App 的 lib/data/chapters.dart、
-// lib/screens/chapters_screen.dart 保持一致；进度是写死的示例。
+// 关卡地图的演示数据。章节顺序和阶段划分与 App 的 lib/data/chapters.dart 一致；
+// 进度是写死的示例。配色在 app/design/tokens.css。
 
 export type NodeKind =
   | "star"
@@ -20,39 +20,14 @@ export type PathNode = {
   kind: NodeKind;
 };
 
-export type Tone = {
-  wash: string;
-  banner: string;
-  onBanner: string;
-  node: string;
-  nodeShadow: string;
-};
-
 export type Chapter = {
   id: string;
   title: string;
   summary: string;
   stage: string;
   stageTitle: string;
-  tone: Tone;
   nodes: PathNode[];
 };
-
-const tones: Tone[] = [
-  { wash: "#E7F6EA", banner: "#58CC02", onBanner: "#FFFFFF", node: "#58CC02", nodeShadow: "#3D8C00" },
-  { wash: "#E4F4F2", banner: "#1CB0A6", onBanner: "#FFFFFF", node: "#1CB0A6", nodeShadow: "#147A73" },
-  { wash: "#E8F3E4", banner: "#7AC70C", onBanner: "#FFFFFF", node: "#7AC70C", nodeShadow: "#538605" },
-  { wash: "#E3F1EC", banner: "#2E8B6E", onBanner: "#FFFFFF", node: "#2E8B6E", nodeShadow: "#1E5E4A" },
-  { wash: "#E6F0E8", banner: "#4B7A4E", onBanner: "#FFFFFF", node: "#4B7A4E", nodeShadow: "#335536" },
-  { wash: "#FFF4DC", banner: "#FFC200", onBanner: "#5C3A00", node: "#FFC200", nodeShadow: "#D98200" },
-  { wash: "#FFF0E0", banner: "#FF9600", onBanner: "#FFFFFF", node: "#FF9600", nodeShadow: "#A85400" },
-  { wash: "#FFECE6", banner: "#FA7315", onBanner: "#FFFFFF", node: "#FA7315", nodeShadow: "#B04E08" },
-  { wash: "#FBEAF3", banner: "#CE82FF", onBanner: "#FFFFFF", node: "#CE82FF", nodeShadow: "#9B4FD4" },
-  { wash: "#E8EEFB", banner: "#1CB0F6", onBanner: "#FFFFFF", node: "#1CB0F6", nodeShadow: "#0E78B0" },
-  { wash: "#E6F2FB", banner: "#2B70C9", onBanner: "#FFFFFF", node: "#2B70C9", nodeShadow: "#1B4C8A" },
-  { wash: "#FBEDE4", banner: "#C45C26", onBanner: "#FFFFFF", node: "#C45C26", nodeShadow: "#8A3B14" },
-  { wash: "#F4E8F6", banner: "#7B4B94", onBanner: "#FFFFFF", node: "#7B4B94", nodeShadow: "#542F66" },
-];
 
 type LessonSpec = [title: string, kind: NodeKind];
 
@@ -240,12 +215,11 @@ const specs: {
   },
 ];
 
-export const chapters: Chapter[] = specs.map((spec, i) => ({
+export const chapters: Chapter[] = specs.map((spec) => ({
   id: spec.id,
   title: spec.title,
   summary: spec.summary,
   ...stages[spec.stage],
-  tone: tones[i % tones.length],
   nodes: buildNodes(spec.id, spec.lessons),
 }));
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BubbleTail, tactile, type TactileTone } from "../../design/ui";
 import { chapters, progress } from "../data";
 import { CheckCircleIcon, CloseIcon, FlameIcon, XCircleIcon } from "../icons";
 import styles from "./lesson.module.css";
@@ -9,7 +10,6 @@ import { BASE_XP, PERFECT_BONUS_XP, lessonQuestions, type Question } from "./que
 
 const chapter = chapters[progress.chapterIndex];
 const lesson = chapter.nodes[progress.nodeIndex];
-const tone = chapter.tone;
 const byId = new Map(lessonQuestions.map((q) => [q.id, q]));
 
 type Checked = { correct: boolean } | null;
@@ -92,13 +92,13 @@ export default function Lesson() {
   }, [checked, question, check, next, exitOpen]);
 
   return (
-    <div className="flex h-[100dvh] select-none flex-col bg-[#fffdf7] text-[#3c3c3c]">
+    <div className="flex h-[100dvh] select-none flex-col bg-card text-quiz-ink">
       <header className="mx-auto flex w-full max-w-xl items-center gap-4 px-4 pb-2 pt-5">
         <button
           type="button"
           aria-label="退出这一课"
           onClick={() => setExitOpen(true)}
-          className="rounded-lg p-1 text-[#AFAFAF] transition-colors hover:text-[#777]"
+          className="rounded-lg p-1 text-quiz-muted transition-colors hover:text-quiz-subtle"
         >
           <CloseIcon size={26} />
         </button>
@@ -106,14 +106,14 @@ export default function Lesson() {
           {combo >= 2 && (
             <p
               key={combo}
-              className={`${styles.comboIn} absolute -top-6 left-0 flex items-center gap-1 text-[13px] font-extrabold text-[#FF9600]`}
+              className={`${styles.comboIn} absolute -top-6 left-0 flex items-center gap-1 text-[13px] font-extrabold text-map-orange`}
             >
               <FlameIcon size={15} />
               连对 {combo} 题
             </p>
           )}
           <div
-            className="h-4 overflow-hidden rounded-full bg-[#E5E5E5]"
+            className="h-4 overflow-hidden rounded-full bg-quiz-border"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={total}
@@ -121,8 +121,8 @@ export default function Lesson() {
             aria-label="本课进度"
           >
             <div
-              className={`${styles.progressFill} relative h-full rounded-full`}
-              style={{ width: `${Math.max(solved / total, 0.04) * 100}%`, backgroundColor: tone.node }}
+              className={`${styles.progressFill} relative h-full rounded-full bg-feedback-correct`}
+              style={{ width: `${Math.max(solved / total, 0.04) * 100}%` }}
             >
               <span className="absolute inset-x-2 top-[3px] h-[4px] rounded-full bg-white/30" />
             </div>
@@ -132,18 +132,18 @@ export default function Lesson() {
 
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col overflow-y-auto px-4 pb-6 pt-6">
         <div key={`${question.id}-${cursor}`} className={styles.questionIn}>
-          <p className="text-[13px] font-extrabold tracking-[0.12em]" style={{ color: tone.nodeShadow }}>
+          <p className="text-[13px] font-extrabold tracking-[0.12em] text-feedback-correct-edge">
             {missed.has(question.id) && cursor >= total ? "再试一次 · " : ""}
             {question.kind}
           </p>
-          <h1 className="mt-1 text-[24px] font-extrabold leading-tight text-[#3c3c3c]">选择正确的答案</h1>
+          <h1 className="mt-1 text-[24px] font-extrabold leading-tight">选择正确的答案</h1>
 
           <div className="mt-6 flex items-end gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- 13KB 的小图，直接用 img */}
             <img src="/coinny-poster.png" alt="" width={96} height={96} className="shrink-0" />
-            <div className="relative mb-6 rounded-2xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-[20px] font-bold leading-snug">
+            <div className="relative mb-6 rounded-2xl border-2 border-quiz-border bg-white px-4 py-3 text-[20px] font-bold leading-snug">
               {question.prompt}
-              <span className="absolute -left-[9px] bottom-4 h-4 w-4 rotate-45 border-b-2 border-l-2 border-[#E5E5E5] bg-white" />
+              <BubbleTail side="left" />
             </div>
           </div>
 
@@ -185,12 +185,13 @@ function optionState(option: string, answer: string, selected: string | null, ch
   return "faded";
 }
 
-const optionColors: Record<OptionState, { border: string; face: string; text: string }> = {
-  idle: { border: "#E5E5E5", face: "#FFFFFF", text: "#3C3C3C" },
-  selected: { border: "#84D8FF", face: "#DDF4FF", text: "#1899D6" },
-  right: { border: "#A5ED6E", face: "#D7FFB8", text: "#58A700" },
-  wrong: { border: "#FFB2B2", face: "#FFDFE0", text: "#EA2B2B" },
-  faded: { border: "#E5E5E5", face: "#FFFFFF", text: "#AFAFAF" },
+/** 选项的立体样式：面色、描边、投影、文字，来自 tokens.css 的 feedback-* / quiz-*。 */
+const optionLook: Record<OptionState, string> = {
+  idle: "bg-white border-quiz-border text-quiz-ink tactile-edge-quiz-border",
+  selected: "bg-feedback-select-bg border-feedback-select-border text-feedback-select-edge tactile-edge-feedback-select-border",
+  right: "bg-feedback-correct-bg border-feedback-correct-border text-feedback-correct-edge tactile-edge-feedback-correct-border",
+  wrong: "bg-feedback-wrong-bg border-feedback-wrong-border text-feedback-wrong-edge tactile-edge-feedback-wrong-border",
+  faded: "bg-white border-quiz-border text-quiz-muted tactile-edge-quiz-border",
 };
 
 function OptionButton({
@@ -204,7 +205,6 @@ function OptionButton({
   disabled: boolean;
   onClick: () => void;
 }) {
-  const c = optionColors[state];
   const anim = state === "right" ? styles.pop : state === "wrong" ? styles.shake : "";
   return (
     <button
@@ -213,8 +213,7 @@ function OptionButton({
       aria-checked={state === "selected" || state === "wrong" || state === "right"}
       disabled={disabled}
       onClick={onClick}
-      className={`${styles.tactile} ${anim} flex min-h-[60px] w-full items-center justify-center rounded-2xl border-2 px-4 py-3 text-[20px] font-extrabold disabled:cursor-default`}
-      style={{ "--face": c.face, "--edge": c.border, borderColor: c.border, color: c.text } as CSSProperties}
+      className={`tactile tactile-depth-4 ${optionLook[state]} ${anim} flex min-h-[60px] w-full items-center justify-center rounded-2xl border-2 px-4 py-3 text-[20px] font-extrabold disabled:cursor-default`}
     >
       {label}
     </button>
@@ -238,15 +237,9 @@ function Footer({
 
   if (!checked) {
     return (
-      <footer className={`border-t-2 border-[#E5E5E5] ${pad}`}>
+      <footer className={`border-t-2 border-quiz-border ${pad}`}>
         <div className="mx-auto max-w-xl">
-          <ActionButton
-            label="检查"
-            disabled={!canCheck}
-            face={tone.node}
-            edge={tone.nodeShadow}
-            onClick={onCheck}
-          />
+          <ActionButton label="检查" tone={canCheck ? "correct" : "disabled"} onClick={onCheck} />
         </div>
       </footer>
     );
@@ -255,13 +248,12 @@ function Footer({
   const ok = checked.correct;
   return (
     <footer
-      className={`${styles.sheetUp} ${pad}`}
-      style={{ backgroundColor: ok ? "#D7FFB8" : "#FFDFE0" }}
+      className={`${styles.sheetUp} ${pad} ${ok ? "bg-feedback-correct-bg" : "bg-feedback-wrong-bg"}`}
       role="status"
       aria-live="polite"
     >
       <div className="mx-auto max-w-xl">
-        <div className="flex items-start gap-3" style={{ color: ok ? "#58A700" : "#EA2B2B" }}>
+        <div className={`flex items-start gap-3 ${ok ? "text-feedback-correct-edge" : "text-feedback-wrong-edge"}`}>
           <span className="mt-0.5 shrink-0">{ok ? <CheckCircleIcon size={32} /> : <XCircleIcon size={32} />}</span>
           <div className="min-w-0">
             <p className="text-[22px] font-extrabold leading-tight">{ok ? pickPraise(question.id) : "正确答案："}</p>
@@ -270,13 +262,7 @@ function Footer({
           </div>
         </div>
         <div className="mt-4">
-          <ActionButton
-            label={ok ? "继续" : "知道了"}
-            face={ok ? "#58CC02" : "#FF4B4B"}
-            edge={ok ? "#58A700" : "#EA2B2B"}
-            onClick={onNext}
-            autoFocus
-          />
+          <ActionButton label={ok ? "继续" : "知道了"} tone={ok ? "correct" : "wrong"} onClick={onNext} autoFocus />
         </div>
       </div>
     </footer>
@@ -294,27 +280,23 @@ function pickPraise(id: string) {
 
 function ActionButton({
   label,
-  face,
-  edge,
-  disabled,
+  tone,
   onClick,
   autoFocus,
 }: {
   label: string;
-  face: string;
-  edge: string;
-  disabled?: boolean;
+  tone: TactileTone;
   onClick: () => void;
   autoFocus?: boolean;
 }) {
+  const disabled = tone === "disabled";
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
       autoFocus={autoFocus}
-      className={`${styles.tactile} w-full rounded-2xl py-3.5 text-[17px] font-extrabold tracking-[0.08em] text-white disabled:cursor-not-allowed disabled:text-[#AFAFAF] disabled:shadow-none`}
-      style={{ "--face": disabled ? "#E5E5E5" : face, "--edge": edge } as CSSProperties}
+      className={tactile(tone, 4, "w-full rounded-2xl py-3.5 text-[17px] font-extrabold tracking-[0.08em] disabled:cursor-not-allowed")}
     >
       {label}
     </button>
@@ -334,18 +316,18 @@ function ExitSheet({ onStay, onLeave }: { onStay: () => void; onLeave: () => voi
         <div className="mx-auto max-w-xl text-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- 13KB 的小图，直接用 img */}
           <img src="/coinny-poster.png" alt="" width={96} height={96} className="mx-auto" />
-          <p id="exit-title" className="mt-2 text-[20px] font-extrabold text-[#3c3c3c]">
+          <p id="exit-title" className="mt-2 text-[20px] font-extrabold">
             等等，先别走！
           </p>
-          <p className="mt-1 text-[15px] font-semibold text-[#777]">
+          <p className="mt-1 text-[15px] font-semibold text-quiz-subtle">
             现在退出，「{chapter.title} · {lesson.title}」这一课的进度不会保存。
           </p>
           <div className="mt-5 space-y-3">
-            <ActionButton label="继续学习" face="#1CB0F6" edge="#1899D6" onClick={onStay} autoFocus />
+            <ActionButton label="继续学习" tone="select" onClick={onStay} autoFocus />
             <button
               type="button"
               onClick={onLeave}
-              className="w-full rounded-2xl py-3 text-[16px] font-extrabold tracking-[0.08em] text-[#EA2B2B] hover:bg-[#FFDFE0]/50"
+              className="w-full rounded-2xl py-3 text-[16px] font-extrabold tracking-[0.08em] text-feedback-wrong-edge hover:bg-feedback-wrong-bg/50"
             >
               退出
             </button>

@@ -146,38 +146,10 @@ export const UserIcon = (p: IconProps) => (
 /** 方孔铜钱，顶栏的课程标识。 */
 export const CoinIcon = ({ size = 24 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="10" fill="#FECB4D" stroke="#1c1c15" strokeWidth={2} />
-    <rect x="9" y="9" width="6" height="6" rx="1" fill="#fff" stroke="#1c1c15" strokeWidth={1.8} />
+    <circle cx="12" cy="12" r="10" strokeWidth={2} className="fill-cheese stroke-on-surface" />
+    <rect x="9" y="9" width="6" height="6" rx="1" strokeWidth={1.8} className="fill-white stroke-on-surface" />
   </svg>
 );
-
-/** 宝箱节点。开启后箱盖抬起、露出铜钱。 */
-export function ChestArt({ open, locked }: { open: boolean; locked: boolean }) {
-  const wood = locked ? "#c9c3b8" : "#C98A3D";
-  const woodDark = locked ? "#a39d92" : "#8A5A22";
-  const band = locked ? "#e5e2db" : "#F6D7B0";
-  return (
-    <svg width="76" height="68" viewBox="0 0 76 68" aria-hidden="true">
-      <ellipse cx="38" cy="63" rx="30" ry="4" fill="#000" opacity={0.12} />
-      <rect x="8" y="30" width="60" height="30" rx="5" fill={wood} stroke={woodDark} strokeWidth={3} />
-      <rect x="8" y="40" width="60" height="6" fill={woodDark} opacity={0.35} />
-      {open ? (
-        <>
-          <circle cx="30" cy="30" r="7" fill="#FECB4D" stroke="#1c1c15" strokeWidth={2} />
-          <rect x="28" y="28" width="4" height="4" fill="#fff" stroke="#1c1c15" strokeWidth={1.3} />
-          <circle cx="45" cy="28" r="7" fill="#FECB4D" stroke="#1c1c15" strokeWidth={2} />
-          <rect x="43" y="26" width="4" height="4" fill="#fff" stroke="#1c1c15" strokeWidth={1.3} />
-          <path d="M8 22 L14 6 H62 L68 22 Z" fill={wood} stroke={woodDark} strokeWidth={3} strokeLinejoin="round" transform="rotate(-14 8 22)" />
-        </>
-      ) : (
-        <path d="M8 30 V20 a8 8 0 0 1 8-8 H60 a8 8 0 0 1 8 8 V30 Z" fill={wood} stroke={woodDark} strokeWidth={3} strokeLinejoin="round" />
-      )}
-      <rect x="16" y={open ? 30 : 12} width="7" height={open ? 30 : 48} fill={band} opacity={0.9} />
-      <rect x="53" y={open ? 30 : 12} width="7" height={open ? 30 : 48} fill={band} opacity={0.9} />
-      <circle cx="38" cy="32" r="6" fill={band} stroke={woodDark} strokeWidth={2.5} />
-    </svg>
-  );
-}
 
 export const CloseIcon = (p: IconProps) => (
   <Svg {...p} strokeWidth={3}>
@@ -212,14 +184,14 @@ export const TimerIcon = (p: IconProps) => (
 export const CheckCircleIcon = (p: IconProps) => (
   <Svg {...p} strokeWidth={3}>
     <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
-    <path d="m7.5 12.5 3 3 6-6.5" stroke="#fff" />
+    <path d="m7.5 12.5 3 3 6-6.5" className="stroke-white" />
   </Svg>
 );
 
 export const XCircleIcon = (p: IconProps) => (
   <Svg {...p} strokeWidth={3}>
     <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
-    <path d="m15 9-6 6M9 9l6 6" stroke="#fff" />
+    <path d="m15 9-6 6M9 9l6 6" className="stroke-white" />
   </Svg>
 );
 
@@ -227,5 +199,30 @@ export const ArrowRightIcon = (p: IconProps) => (
   <Svg {...p} strokeWidth={3}>
     <path d="M5 12h14" />
     <path d="m12 5 7 7-7 7" />
+  </Svg>
+);
+
+export const PlayIcon = (p: IconProps) => (
+  <Svg {...p} fill="currentColor" strokeWidth={2}>
+    <path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z" />
+  </Svg>
+);
+
+export const ChestIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 10a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v1H3z" fill="currentColor" fillOpacity={0.25} />
+    <rect x="3" y="11" width="18" height="9" rx="2" />
+    <path d="M10 11v3h4v-3" />
+  </Svg>
+);
+
+export const LightbulbIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path
+      d="M15 14c.2-1 .7-1.7 1.5-2.5A5 5 0 1 0 7.5 11.5c.8.8 1.3 1.5 1.5 2.5"
+      fill="currentColor"
+      fillOpacity={0.25}
+    />
+    <path d="M9 18h6M10 22h4" />
   </Svg>
 );

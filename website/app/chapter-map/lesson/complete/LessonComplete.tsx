@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { biscuitCard, Chip, tactile, type ChipTone } from "../../../design/ui";
 import { CoinnyFileProvider, CoinnyRive } from "../../CoinnyRive";
 import { chapters, progress } from "../../data";
 import {
@@ -20,28 +21,6 @@ import styles from "../lesson.module.css";
 const chapter = chapters[progress.chapterIndex];
 const lesson = chapter.nodes[progress.nodeIndex];
 
-/** App 的奶油 / 抹茶 / 饼干色板，和 docs/ui/*.html 用的是同一套。 */
-const c = {
-  surface: "#FDF9EE",
-  card: "#FFFFFF",
-  cardEdge: "#D6C3B8",
-  primary: "#603718",
-  onVariant: "#51443C",
-  secondary: "#4B6548",
-  secondaryFixed: "#CDEBC5",
-  secondaryFixedDim: "#B1CFAB",
-  onSecondaryFixed: "#082009",
-  tertiaryFixed: "#FFDF9B",
-  tertiaryFixedDim: "#F1C042",
-  tertiaryContainer: "#705400",
-  onTertiaryFixed: "#251A00",
-  primaryFixed: "#FFDCC6",
-  primaryFixedDim: "#F6BA91",
-  onPrimaryFixedVariant: "#663D1D",
-  errorContainer: "#FFDAD6",
-  platform: "#ECE8DD",
-};
-
 type Piece = {
   /** 落点相对 Coinny 中心的偏移（px）。 */
   x: number;
@@ -49,6 +28,7 @@ type Piece = {
   shape: "dot" | "pill" | "chip";
   w: number;
   h: number;
+  /** 背景色类名，来自 tokens.css */
   color: string;
   rot: number;
   opacity?: number;
@@ -56,20 +36,20 @@ type Piece = {
 
 // 一圈彩片均匀散在 Coinny 四周，中间留空给角色。位置写死，服务端和客户端渲染一致。
 const pieces: Piece[] = [
-  { x: -150, y: -140, shape: "dot", w: 12, h: 12, color: c.tertiaryFixedDim, rot: 0 },
-  { x: -82, y: -158, shape: "pill", w: 16, h: 7, color: c.secondaryFixed, rot: 20 },
-  { x: 36, y: -162, shape: "dot", w: 7, h: 7, color: c.secondaryFixedDim, rot: 0 },
-  { x: 108, y: -150, shape: "chip", w: 9, h: 14, color: c.primaryFixed, rot: 40 },
-  { x: 168, y: -104, shape: "dot", w: 10, h: 10, color: c.errorContainer, rot: 0 },
-  { x: -182, y: -66, shape: "chip", w: 8, h: 14, color: c.tertiaryFixed, rot: -30 },
-  { x: 178, y: -24, shape: "pill", w: 18, h: 8, color: c.primaryFixedDim, rot: 35, opacity: 0.8 },
-  { x: -158, y: 26, shape: "pill", w: 16, h: 7, color: c.secondary, rot: 15, opacity: 0.35 },
-  { x: 152, y: 64, shape: "dot", w: 9, h: 9, color: c.tertiaryFixedDim, rot: 0 },
-  { x: -178, y: 112, shape: "dot", w: 8, h: 8, color: c.primaryFixedDim, rot: 0 },
-  { x: -104, y: 150, shape: "chip", w: 10, h: 10, color: c.tertiaryFixed, rot: 45 },
-  { x: -34, y: 172, shape: "pill", w: 14, h: 6, color: c.errorContainer, rot: -10 },
-  { x: 118, y: 140, shape: "pill", w: 16, h: 8, color: c.secondaryFixedDim, rot: -20 },
-  { x: 180, y: 150, shape: "chip", w: 8, h: 13, color: c.primaryFixed, rot: 25 },
+  { x: -150, y: -140, shape: "dot", w: 12, h: 12, color: "bg-tertiary-fixed-dim", rot: 0 },
+  { x: -82, y: -158, shape: "pill", w: 16, h: 7, color: "bg-secondary-fixed", rot: 20 },
+  { x: 36, y: -162, shape: "dot", w: 7, h: 7, color: "bg-secondary-fixed-dim", rot: 0 },
+  { x: 108, y: -150, shape: "chip", w: 9, h: 14, color: "bg-primary-fixed", rot: 40 },
+  { x: 168, y: -104, shape: "dot", w: 10, h: 10, color: "bg-error-container", rot: 0 },
+  { x: -182, y: -66, shape: "chip", w: 8, h: 14, color: "bg-tertiary-fixed", rot: -30 },
+  { x: 178, y: -24, shape: "pill", w: 18, h: 8, color: "bg-primary-fixed-dim", rot: 35, opacity: 0.8 },
+  { x: -158, y: 26, shape: "pill", w: 16, h: 7, color: "bg-secondary", rot: 15, opacity: 0.35 },
+  { x: 152, y: 64, shape: "dot", w: 9, h: 9, color: "bg-tertiary-fixed-dim", rot: 0 },
+  { x: -178, y: 112, shape: "dot", w: 8, h: 8, color: "bg-primary-fixed-dim", rot: 0 },
+  { x: -104, y: 150, shape: "chip", w: 10, h: 10, color: "bg-tertiary-fixed", rot: 45 },
+  { x: -34, y: 172, shape: "pill", w: 14, h: 6, color: "bg-error-container", rot: -10 },
+  { x: 118, y: 140, shape: "pill", w: 16, h: 8, color: "bg-secondary-fixed-dim", rot: -20 },
+  { x: 180, y: 150, shape: "chip", w: 8, h: 13, color: "bg-primary-fixed", rot: 25 },
 ];
 
 export default function LessonComplete({
@@ -110,10 +90,7 @@ export default function LessonComplete({
 
   return (
     <CoinnyFileProvider>
-      <div
-        className="relative flex min-h-[100dvh] select-none flex-col overflow-hidden"
-        style={{ backgroundColor: c.surface, color: c.primary }}
-      >
+      <div className="relative flex min-h-[100dvh] select-none flex-col overflow-hidden bg-surface text-primary">
         <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col px-5 pt-[max(20px,env(safe-area-inset-top))]">
           {/* 角色、标题和成绩卡作为一组，在按钮上方的空间里垂直居中 */}
           <div className="flex flex-1 flex-col justify-center">
@@ -127,8 +104,8 @@ export default function LessonComplete({
                 {perfect ? "完美通关！" : "课程完成！"}
               </h1>
               <p
-                className={`${styles.rise} mx-auto mt-1.5 max-w-[300px] text-[15px] font-semibold leading-relaxed`}
-                style={{ color: c.onVariant, animationDelay: "700ms" }}
+                className={`${styles.rise} mx-auto mt-1.5 max-w-[300px] text-[15px] font-semibold leading-relaxed text-on-surface-variant`}
+                style={{ animationDelay: "700ms" }}
               >
                 {perfect
                   ? `${total} 道题全部一次答对，${lesson.title}记得很牢。`
@@ -140,35 +117,32 @@ export default function LessonComplete({
               <StatCard
                 delay={900}
                 icon={<BoltIcon size={16} />}
-                iconColor={c.tertiaryContainer}
+                iconClass="text-tertiary-container"
                 label="经验"
                 value={`+${xpShown}`}
-                valueColor={c.primary}
+                valueClass="text-primary"
                 chip={perfect ? "含满分 +5" : "完成本课"}
-                chipBg={c.tertiaryFixed}
-                chipText={c.onTertiaryFixed}
+                chipTone="honey"
               />
               <StatCard
                 delay={1050}
                 icon={<TargetIcon size={16} />}
-                iconColor={c.secondary}
+                iconClass="text-secondary"
                 label="正确率"
                 value={`${accShown}%`}
-                valueColor={c.secondary}
+                valueClass="text-secondary"
                 chip={accuracyChip(accuracy)}
-                chipBg={c.secondaryFixed}
-                chipText={c.onSecondaryFixed}
+                chipTone="mint"
               />
               <StatCard
                 delay={1200}
                 icon={<TimerIcon size={16} />}
-                iconColor={c.primary}
+                iconClass="text-primary"
                 label="用时"
                 value={formatTime(secShown)}
-                valueColor={c.primary}
+                valueClass="text-primary"
                 chip={speedChip(seconds / total)}
-                chipBg={c.primaryFixed}
-                chipText={c.onPrimaryFixedVariant}
+                chipTone="apricot"
               />
             </div>
 
@@ -183,14 +157,7 @@ export default function LessonComplete({
               autoFocus
               disabled={claimed}
               onClick={() => setClaimed(true)}
-              className={`${styles.tactile} flex w-full items-center justify-center gap-2 rounded-full py-4 text-[17px] font-extrabold`}
-              style={
-                {
-                  "--face": c.tertiaryFixedDim,
-                  "--edge": "#9A7000",
-                  color: c.onTertiaryFixed,
-                } as CSSProperties
-              }
+              className={tactile("honey", 5, "flex w-full items-center justify-center gap-2 rounded-full border-0 py-4 text-[17px] font-extrabold")}
             >
               {claimed ? (
                 <>
@@ -209,8 +176,7 @@ export default function LessonComplete({
               <Link
                 href="/chapter-map/lesson"
                 replace
-                className="flex items-center justify-center gap-1 rounded-full py-2.5 text-[14px] font-bold transition-colors hover:text-[#603718] active:scale-95"
-                style={{ color: c.onVariant }}
+                className="flex items-center justify-center gap-1 rounded-full py-2.5 text-[14px] font-bold text-on-surface-variant transition-colors hover:text-primary active:scale-95"
               >
                 <ReviewIcon size={17} />
                 再练一遍这一课
@@ -235,14 +201,13 @@ function Hero({ lessonTitle }: { lessonTitle: string }) {
             style={{ "--x": `${p.x}px`, "--y": `${p.y}px`, "--delay": `${150 + (i % 5) * 40}ms` } as CSSProperties}
           >
             <span
-              className={`${styles.drift} block`}
+              className={`${styles.drift} block ${p.color}`}
               style={
                 {
                   width: p.w,
                   height: p.h,
                   marginLeft: -p.w / 2,
                   marginTop: -p.h / 2,
-                  backgroundColor: p.color,
                   opacity: p.opacity ?? 0.9,
                   borderRadius: p.shape === "dot" ? "50%" : p.shape === "pill" ? 999 : 3,
                   "--rot": `${p.rot}deg`,
@@ -259,14 +224,9 @@ function Hero({ lessonTitle }: { lessonTitle: string }) {
 
       {/* 本课完成的小药丸，弹进来后有一道光扫过 */}
       <div
-        className={`${styles.pillIn} relative z-10 flex items-center gap-1.5 overflow-hidden rounded-full px-4 py-1.5 text-[13px] font-bold tracking-wide`}
-        style={{
-          backgroundColor: c.tertiaryFixed,
-          color: c.onTertiaryFixed,
-          boxShadow: "0 3px 0 rgba(112,84,0,0.25)",
-        }}
+        className={`${styles.pillIn} relative z-10 flex items-center gap-1.5 overflow-hidden rounded-full bg-tertiary-fixed px-4 py-1.5 text-[13px] font-bold tracking-wide text-on-tertiary-fixed shadow-edge-sm shadow-tertiary-container/25`}
       >
-        <span style={{ color: c.tertiaryContainer }}>
+        <span className="text-tertiary-container">
           <StarIcon size={15} />
         </span>
         {lessonTitle} 已完成
@@ -277,26 +237,22 @@ function Hero({ lessonTitle }: { lessonTitle: string }) {
       <div className="relative mt-3 flex h-[220px] w-[220px] items-center justify-center">
         <div
           aria-hidden="true"
-          className={`${styles.glow} absolute h-60 w-60 rounded-full blur-2xl`}
-          style={{
-            background: `linear-gradient(to top right, ${c.secondaryFixed}66, ${c.tertiaryFixed}4D, ${c.primaryFixed}33)`,
-          }}
+          className={`${styles.glow} absolute h-60 w-60 rounded-full bg-linear-to-tr from-secondary-fixed/40 via-tertiary-fixed/30 to-primary-fixed/20 blur-2xl`}
         />
         <div
           aria-hidden="true"
-          className="absolute bottom-2 h-7 w-36 rounded-full blur-[2px]"
-          style={{ backgroundColor: `${c.platform}CC` }}
+          className="absolute bottom-2 h-7 w-36 rounded-full bg-surface-container-high/80 blur-[2px]"
         />
-        <div className={`${styles.hero} relative`} style={{ filter: "drop-shadow(0 10px 16px rgba(96,55,24,0.18))" }}>
+        <div className={`${styles.hero} relative drop-shadow-hero`}>
           <CoinnyRive size={200} autoReplay />
         </div>
         <Badge className="-right-1 top-1" delay={950} size={30}>
-          <span style={{ color: c.tertiaryFixedDim }}>
+          <span className="text-tertiary-fixed-dim">
             <StarIcon size={18} />
           </span>
         </Badge>
         <Badge className="-left-2 top-14" delay={1100} size={26}>
-          <span style={{ color: c.secondary }}>
+          <span className="text-secondary">
             <FlameIcon size={15} />
           </span>
         </Badge>
@@ -323,12 +279,11 @@ function Badge({
       style={{ "--delay": `${delay}ms` } as CSSProperties}
     >
       <div
-        className={`${styles.bob} flex items-center justify-center rounded-full bg-white`}
+        className={`${styles.bob} flex items-center justify-center rounded-full bg-white shadow-edge-sm shadow-primary-container/15`}
         style={
           {
             width: size,
             height: size,
-            boxShadow: "0 3px 0 rgba(123,78,45,0.15)",
             "--delay": `${delay}ms`,
           } as CSSProperties
         }
@@ -342,46 +297,33 @@ function Badge({
 function StatCard({
   delay,
   icon,
-  iconColor,
+  iconClass,
   label,
   value,
-  valueColor,
+  valueClass,
   chip,
-  chipBg,
-  chipText,
+  chipTone,
 }: {
   delay: number;
   icon: ReactNode;
-  iconColor: string;
+  iconClass: string;
   label: string;
   value: string;
-  valueColor: string;
+  valueClass: string;
   chip: string;
-  chipBg: string;
-  chipText: string;
+  chipTone: ChipTone;
 }) {
   return (
     <div
-      className={`${styles.rise} flex flex-col items-center rounded-2xl px-1.5 py-3`}
-      style={{
-        backgroundColor: c.card,
-        boxShadow: `0 4px 0 ${c.cardEdge}, 0 8px 16px rgba(96,55,24,0.06)`,
-        animationDelay: `${delay}ms`,
-      }}
+      className={`${styles.rise} ${biscuitCard} flex flex-col items-center px-1.5 py-3`}
+      style={{ animationDelay: `${delay}ms` }}
     >
-      <div className="flex items-center gap-1 text-[12px] font-bold" style={{ color: c.onVariant }}>
-        <span style={{ color: iconColor }}>{icon}</span>
+      <div className="flex items-center gap-1 text-[12px] font-bold text-on-surface-variant">
+        <span className={iconClass}>{icon}</span>
         {label}
       </div>
-      <p className="my-1.5 text-[22px] font-extrabold leading-tight tabular-nums" style={{ color: valueColor }}>
-        {value}
-      </p>
-      <span
-        className="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold leading-tight"
-        style={{ backgroundColor: chipBg, color: chipText }}
-      >
-        {chip}
-      </span>
+      <p className={`my-1.5 text-[22px] font-extrabold leading-tight tabular-nums ${valueClass}`}>{value}</p>
+      <Chip tone={chipTone}>{chip}</Chip>
     </div>
   );
 }
