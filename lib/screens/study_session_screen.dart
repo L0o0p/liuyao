@@ -14,6 +14,7 @@ import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/flip_card.dart';
 import '../widgets/group_intro_card.dart';
+import '../widgets/session_celebration.dart';
 import '../widgets/tactile.dart';
 import '../widgets/teaching_card.dart';
 import 'chapter_tables_screen.dart';
@@ -61,6 +62,12 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
   /// 当前这道题作答前在查表页停留的总时长，评分时从答题用时里扣掉。
   Duration _lookupTime = Duration.zero;
 
+  /// 从题目加载好开始计时，做完时显示在正反馈页上。
+  final Stopwatch _clock = Stopwatch();
+
+  /// 做完最后一题后有值，页面换成正反馈页。
+  SessionResult? _result;
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +99,9 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
         _answered = 0;
         _loading = false;
       });
+      _clock
+        ..reset()
+        ..start();
       _schedulePrepare();
     } catch (error) {
       if (!mounted) return;
@@ -199,22 +209,7 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
     }
     if (!mounted) return;
     if (!hasMore) {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('本次练完了'),
-          content: const Text('这批知识点已经过了一遍。'),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('返回'),
-            ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      Navigator.of(context).pop();
+      await _finish();
       return;
     }
     setState(() {
@@ -222,6 +217,23 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
       _index += 1;
     });
     _schedulePrepare();
+  }
+
+  /// 做完最后一题：停表、算连续学习天数，换成正反馈页。
+  /// 中途在「休息一下」里退出不算做完，不显示正反馈。
+  Future<void> _finish() async {
+    _clock.stop();
+    final cards = await StorageService.loadCards();
+    if (!mounted) return;
+    setState(() {
+      _result = SessionResult(
+        title: widget.title,
+        total: _questions.length,
+        missed: _missedKeys.length,
+        elapsed: _clock.elapsed,
+        streakDays: SrsScheduler.studyStreakDays(cards.values, DateTime.now()),
+      );
+    });
   }
 
   Chapter? get _currentChapter {
@@ -247,6 +259,15 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final result = _result;
+    if (result != null) {
+      return Scaffold(
+        body: SessionCelebration(
+          result: result,
+          onDone: () => Navigator.of(context).pop(),
+        ),
+      );
+    }
     final chapter = _currentChapter;
     final scheme = Theme.of(context).colorScheme;
     final showProgress = !_loading && _error == null && _questions.isNotEmpty;

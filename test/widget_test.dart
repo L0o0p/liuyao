@@ -236,9 +236,61 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, '相'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
-    expect(find.text('本次练完了'), findsOneWidget);
+    expect(find.text('本次练完了！'), findsOneWidget);
+    expect(find.text('答错的 1 题很快会再考你，再记一遍就好。'), findsOneWidget);
+    expect(find.text('判断旺相 已完成'), findsOneWidget);
     expect(find.text('3/2'), findsNothing);
     expect(find.text('2/3'), findsNothing);
+    // 等入场动画跑完，成绩卡的数字滚到最终值。
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('还要再练'), findsOneWidget);
+  });
+
+  testWidgets('全部一次答对时显示完美通关，点继续回到上一页', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => StudySessionScreen(
+                      title: '判断旺相',
+                      loadItemKeys: () async => ['wangxiang:旺'],
+                    ),
+                  ),
+                ),
+                child: const Text('开始练习'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('开始练习'));
+    await settle(tester);
+    await tester.tap(find.text('记住了，开始答题'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ElevatedButton, '旺'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(find.text('完美通关！'), findsOneWidget);
+    expect(find.text('1 题全部一次答对，记得很牢。'), findsOneWidget);
+    expect(find.text('已连续学习 1 天'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('一次全对'), findsOneWidget);
+    await tester.tap(find.text('继续'));
+    // 返回的页面切换动画比 settle 的 250ms 长；正反馈页有循环动画，不能用 pumpAndSettle。
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('开始练习'), findsOneWidget);
+    expect(find.text('完美通关！'), findsNothing);
   });
 
   testWidgets('摇卦方法用铜钱图解，装爻从下往上', (WidgetTester tester) async {

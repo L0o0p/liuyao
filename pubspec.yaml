@@ -66,6 +66,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    # Coinny 站立姿势，从 rive/coinny-celebrate.riv 的 celebrate 第一帧导出（720px）。
+    - assets/images/coinny.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:
