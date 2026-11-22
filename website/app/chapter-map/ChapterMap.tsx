@@ -247,7 +247,7 @@ function StatsBar({ onTap }: { onTap: (text: string) => void }) {
     {
       key: "course",
       icon: <CoinIcon size={26} />,
-      value: "六爻",
+      value: "爻爻爻",
       color: "#603718",
       tip: `六爻入门速记 · 共 ${chapters.length} 章`,
     },

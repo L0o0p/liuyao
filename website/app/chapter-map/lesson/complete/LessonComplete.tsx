@@ -1,29 +1,75 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CoinnyFileProvider, CoinnyRive } from "../../CoinnyRive";
 import { chapters, progress } from "../../data";
-import { BoltIcon, ShareIcon, TargetIcon, TimerIcon } from "../../icons";
+import {
+  ArrowRightIcon,
+  BoltIcon,
+  CheckIcon,
+  FlameIcon,
+  ReviewIcon,
+  StarIcon,
+  TargetIcon,
+  TimerIcon,
+} from "../../icons";
 import styles from "../lesson.module.css";
 
 const chapter = chapters[progress.chapterIndex];
 const lesson = chapter.nodes[progress.nodeIndex];
-const tone = chapter.tone;
 
-// 彩纸位置写死，服务端和客户端渲染一致，不会水合报错。
-const confetti = [
-  { left: 6, size: 12, color: "#FFC800", delay: 0.1, dur: 2.8, spin: 300 },
-  { left: 14, size: 8, color: "#1CB0F6", delay: 1.2, dur: 3.1, spin: -260 },
-  { left: 23, size: 10, color: tone.node, delay: 0.6, dur: 2.5, spin: 420 },
-  { left: 31, size: 7, color: "#FF9600", delay: 1.8, dur: 3.3, spin: -380 },
-  { left: 42, size: 11, color: "#FFC800", delay: 0.3, dur: 2.9, spin: 330 },
-  { left: 52, size: 8, color: "#CE82FF", delay: 1.5, dur: 2.6, spin: -300 },
-  { left: 61, size: 12, color: "#1CB0F6", delay: 0.9, dur: 3.2, spin: 360 },
-  { left: 70, size: 7, color: "#FFC800", delay: 2.1, dur: 2.7, spin: -420 },
-  { left: 78, size: 10, color: tone.node, delay: 0.2, dur: 3, spin: 280 },
-  { left: 86, size: 9, color: "#FF9600", delay: 1.1, dur: 2.5, spin: -340 },
-  { left: 93, size: 12, color: "#FFC800", delay: 1.7, dur: 3.4, spin: 390 },
+/** App 的奶油 / 抹茶 / 饼干色板，和 docs/ui/*.html 用的是同一套。 */
+const c = {
+  surface: "#FDF9EE",
+  card: "#FFFFFF",
+  cardEdge: "#D6C3B8",
+  primary: "#603718",
+  onVariant: "#51443C",
+  secondary: "#4B6548",
+  secondaryFixed: "#CDEBC5",
+  secondaryFixedDim: "#B1CFAB",
+  onSecondaryFixed: "#082009",
+  tertiaryFixed: "#FFDF9B",
+  tertiaryFixedDim: "#F1C042",
+  tertiaryContainer: "#705400",
+  onTertiaryFixed: "#251A00",
+  primaryFixed: "#FFDCC6",
+  primaryFixedDim: "#F6BA91",
+  onPrimaryFixedVariant: "#663D1D",
+  errorContainer: "#FFDAD6",
+  platform: "#ECE8DD",
+};
+
+type Piece = {
+  /** 落点相对 Coinny 中心的偏移（px）。 */
+  x: number;
+  y: number;
+  shape: "dot" | "pill" | "chip";
+  w: number;
+  h: number;
+  color: string;
+  rot: number;
+  opacity?: number;
+};
+
+// 一圈彩片均匀散在 Coinny 四周，中间留空给角色。位置写死，服务端和客户端渲染一致。
+const pieces: Piece[] = [
+  { x: -150, y: -140, shape: "dot", w: 12, h: 12, color: c.tertiaryFixedDim, rot: 0 },
+  { x: -82, y: -158, shape: "pill", w: 16, h: 7, color: c.secondaryFixed, rot: 20 },
+  { x: 36, y: -162, shape: "dot", w: 7, h: 7, color: c.secondaryFixedDim, rot: 0 },
+  { x: 108, y: -150, shape: "chip", w: 9, h: 14, color: c.primaryFixed, rot: 40 },
+  { x: 168, y: -104, shape: "dot", w: 10, h: 10, color: c.errorContainer, rot: 0 },
+  { x: -182, y: -66, shape: "chip", w: 8, h: 14, color: c.tertiaryFixed, rot: -30 },
+  { x: 178, y: -24, shape: "pill", w: 18, h: 8, color: c.primaryFixedDim, rot: 35, opacity: 0.8 },
+  { x: -158, y: 26, shape: "pill", w: 16, h: 7, color: c.secondary, rot: 15, opacity: 0.35 },
+  { x: 152, y: 64, shape: "dot", w: 9, h: 9, color: c.tertiaryFixedDim, rot: 0 },
+  { x: -178, y: 112, shape: "dot", w: 8, h: 8, color: c.primaryFixedDim, rot: 0 },
+  { x: -104, y: 150, shape: "chip", w: 10, h: 10, color: c.tertiaryFixed, rot: 45 },
+  { x: -34, y: 172, shape: "pill", w: 14, h: 6, color: c.errorContainer, rot: -10 },
+  { x: 118, y: 140, shape: "pill", w: 16, h: 8, color: c.secondaryFixedDim, rot: -20 },
+  { x: 180, y: 150, shape: "chip", w: 8, h: 13, color: c.primaryFixed, rot: 25 },
 ];
 
 export default function LessonComplete({
@@ -40,207 +86,317 @@ export default function LessonComplete({
   total: number;
 }) {
   const router = useRouter();
-  const [toast, setToast] = useState<string | null>(null);
+  const [claimed, setClaimed] = useState(false);
   const perfect = fixed === 0;
 
-  const xpShown = useCountUp(xp, 900, 900);
-  const accShown = useCountUp(accuracy, 900, 1050);
-  const secShown = useCountUp(seconds, 900, 1200);
+  const xpShown = useCountUp(xp, 900, 1000);
+  const accShown = useCountUp(accuracy, 900, 1150);
+  const secShown = useCountUp(seconds, 900, 1300);
 
-  const claim = () => router.push("/chapter-map");
+  useEffect(() => {
+    if (!claimed) return;
+    // 先让按钮变成「已领取」停一下，再回地图。
+    const t = window.setTimeout(() => router.push("/chapter-map"), 650);
+    return () => window.clearTimeout(t);
+  }, [claimed, router]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter") router.push("/chapter-map");
+      if (e.key === "Enter") setClaimed(true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2000);
-    return () => window.clearTimeout(t);
-  }, [toast]);
-
-  const share = async () => {
-    const text = `我在「六爻入门速记」完成了「${chapter.title} · ${lesson.title}」，正确率 ${accuracy}%，用时 ${formatTime(seconds)}。`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "六爻入门速记", text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      setToast("已复制，可以粘贴给朋友");
-    } catch (err) {
-      // 用户取消分享不算错误。
-      if (err instanceof Error && err.name !== "AbortError") setToast("分享失败，请稍后再试");
-    }
-  };
+  }, []);
 
   return (
     <CoinnyFileProvider>
-      <div className="relative flex min-h-[100dvh] select-none flex-col overflow-hidden bg-[#fffdf7] text-[#3c3c3c]">
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5">
-          {/* 斜着的彩带 + Coinny，对应多邻国完成页的贴纸横幅 */}
-          <section className="relative h-[330px] shrink-0" aria-hidden="true">
-            <div
-              className={`${styles.band} absolute -left-1/4 -right-1/4 top-[70px] h-[190px]`}
-              style={{
-                backgroundColor: `${tone.node}40`,
-                clipPath:
-                  "polygon(0 10%, 38% 10%, 41% 0, 43% 9%, 100% 9%, 100% 90%, 62% 90%, 59% 100%, 57% 91%, 0 91%)",
-              }}
-            >
-              <div className="absolute inset-x-0 top-[38%] h-[24%]" style={{ backgroundColor: `${tone.node}26` }} />
+      <div
+        className="relative flex min-h-[100dvh] select-none flex-col overflow-hidden"
+        style={{ backgroundColor: c.surface, color: c.primary }}
+      >
+        <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col px-5 pt-[max(20px,env(safe-area-inset-top))]">
+          {/* 角色、标题和成绩卡作为一组，在按钮上方的空间里垂直居中 */}
+          <div className="flex flex-1 flex-col justify-center">
+            <Hero lessonTitle={`${chapter.title} · ${lesson.title}`} />
+
+            <div className="mt-1 text-center">
+              <h1
+                className={`${styles.title} text-[30px] font-extrabold leading-tight tracking-tight`}
+                style={{ animationDelay: "550ms" }}
+              >
+                {perfect ? "完美通关！" : "课程完成！"}
+              </h1>
+              <p
+                className={`${styles.rise} mx-auto mt-1.5 max-w-[300px] text-[15px] font-semibold leading-relaxed`}
+                style={{ color: c.onVariant, animationDelay: "700ms" }}
+              >
+                {perfect
+                  ? `${total} 道题全部一次答对，${lesson.title}记得很牢。`
+                  : `你改正了 ${fixed} 道错题，下次见到它们就不怕了。`}
+              </p>
             </div>
-            {confetti.map((c, i) => (
-              <span
-                key={i}
-                className={styles.confetti}
-                style={
-                  {
-                    left: `${c.left}%`,
-                    width: c.size,
-                    height: c.size,
-                    backgroundColor: c.color,
-                    "--delay": `${c.delay}s`,
-                    "--dur": `${c.dur}s`,
-                    "--spin": `${c.spin}deg`,
-                    "--fall": "560px",
-                  } as CSSProperties
-                }
+
+            <div className="mt-6 grid grid-cols-3 gap-2.5">
+              <StatCard
+                delay={900}
+                icon={<BoltIcon size={16} />}
+                iconColor={c.tertiaryContainer}
+                label="经验"
+                value={`+${xpShown}`}
+                valueColor={c.primary}
+                chip={perfect ? "含满分 +5" : "完成本课"}
+                chipBg={c.tertiaryFixed}
+                chipText={c.onTertiaryFixed}
               />
-            ))}
-            <div className={`${styles.hero} absolute left-1/2 top-[40px] -ml-[120px]`}>
-              <div className="absolute inset-6 rounded-full bg-white/70 blur-2xl" />
-              <div className="relative">
-                <CoinnyRive size={240} autoReplay />
-              </div>
+              <StatCard
+                delay={1050}
+                icon={<TargetIcon size={16} />}
+                iconColor={c.secondary}
+                label="正确率"
+                value={`${accShown}%`}
+                valueColor={c.secondary}
+                chip={accuracyChip(accuracy)}
+                chipBg={c.secondaryFixed}
+                chipText={c.onSecondaryFixed}
+              />
+              <StatCard
+                delay={1200}
+                icon={<TimerIcon size={16} />}
+                iconColor={c.primary}
+                label="用时"
+                value={formatTime(secShown)}
+                valueColor={c.primary}
+                chip={speedChip(seconds / total)}
+                chipBg={c.primaryFixed}
+                chipText={c.onPrimaryFixedVariant}
+              />
             </div>
-          </section>
 
-          <div className="text-center">
-            <h1
-              className={`${styles.title} text-[34px] font-extrabold leading-tight text-[#CC7A00]`}
-              style={{ animationDelay: "450ms" }}
-            >
-              {perfect ? "完美通关！" : "课程完成！"}
-            </h1>
-            <p
-              className={`${styles.rise} mx-auto mt-2 max-w-[300px] text-[17px] font-semibold leading-snug text-[#51443c]`}
-              style={{ animationDelay: "650ms" }}
-            >
-              {perfect
-                ? `${total} 道题全部一次答对，${lesson.title}记得很牢。`
-                : `你改正了 ${fixed} 道错题，下次见到它们就不怕了。`}
-            </p>
           </div>
-
-          <div className="mt-7 grid grid-cols-3 gap-3">
-            <StatCard
-              label="总经验"
-              color="#FFC800"
-              labelColor="#5C3A00"
-              valueColor="#D98200"
-              icon={<BoltIcon size={22} />}
-              value={String(xpShown)}
-              delay={800}
-            />
-            <StatCard
-              label="正确率"
-              color={tone.node}
-              labelColor="#FFFFFF"
-              valueColor={tone.nodeShadow}
-              icon={<TargetIcon size={22} />}
-              value={`${accShown}%`}
-              delay={950}
-            />
-            <StatCard
-              label="用时"
-              color="#1CB0F6"
-              labelColor="#FFFFFF"
-              valueColor="#1899D6"
-              icon={<TimerIcon size={22} />}
-              value={formatTime(secShown)}
-              delay={1100}
-            />
-          </div>
-
-          <div className="flex-1" />
 
           <div
-            className={`${styles.rise} flex gap-3 pb-[max(24px,env(safe-area-inset-bottom))] pt-8`}
-            style={{ animationDelay: "1300ms" }}
+            className={`${styles.rise} flex flex-col gap-2 pb-[max(20px,env(safe-area-inset-bottom))] pt-6`}
+            style={{ animationDelay: "1400ms" }}
           >
             <button
               type="button"
-              aria-label="分享成绩"
-              onClick={share}
-              className={`${styles.tactile} flex w-[58px] shrink-0 items-center justify-center rounded-2xl border-2 border-[#E5E5E5] text-[#1CB0F6]`}
-              style={{ "--face": "#FFFFFF", "--edge": "#E5E5E5" } as CSSProperties}
-            >
-              <ShareIcon size={24} />
-            </button>
-            <button
-              type="button"
-              onClick={claim}
               autoFocus
-              className={`${styles.tactile} flex-1 rounded-2xl py-3.5 text-[17px] font-extrabold tracking-[0.12em] text-white`}
-              style={{ "--face": tone.node, "--edge": tone.nodeShadow } as CSSProperties}
+              disabled={claimed}
+              onClick={() => setClaimed(true)}
+              className={`${styles.tactile} flex w-full items-center justify-center gap-2 rounded-full py-4 text-[17px] font-extrabold`}
+              style={
+                {
+                  "--face": c.tertiaryFixedDim,
+                  "--edge": "#9A7000",
+                  color: c.onTertiaryFixed,
+                } as CSSProperties
+              }
             >
-              领取 {xp} 经验
+              {claimed ? (
+                <>
+                  <CheckIcon size={20} />
+                  已领取 +{xp} 经验
+                </>
+              ) : (
+                <>
+                  领取 {xp} 经验
+                  <ArrowRightIcon size={20} />
+                </>
+              )}
             </button>
+            {/* 有错题时才给「再练一遍」，全对时不打扰。 */}
+            {!perfect && (
+              <Link
+                href="/chapter-map/lesson"
+                replace
+                className="flex items-center justify-center gap-1 rounded-full py-2.5 text-[14px] font-bold transition-colors hover:text-[#603718] active:scale-95"
+                style={{ color: c.onVariant }}
+              >
+                <ReviewIcon size={17} />
+                再练一遍这一课
+              </Link>
+            )}
           </div>
         </div>
-
-        {toast && (
-          <div
-            role="status"
-            className="fixed left-1/2 top-5 z-50 -translate-x-1/2 rounded-2xl border-2 border-[#7b4e2d] bg-[#fffdf7] px-4 py-2.5 text-[14px] font-bold text-[#603718] shadow-[0_4px_0_#7b4e2d]"
-          >
-            {toast}
-          </div>
-        )}
       </div>
     </CoinnyFileProvider>
   );
 }
 
-function StatCard({
-  label,
-  color,
-  labelColor,
-  valueColor,
-  icon,
-  value,
+function Hero({ lessonTitle }: { lessonTitle: string }) {
+  return (
+    <section className="relative flex flex-col items-center pt-2">
+      {/* 彩片层 */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-[-20px] inset-y-0">
+        {pieces.map((p, i) => (
+          <span
+            key={i}
+            className={styles.burst}
+            style={{ "--x": `${p.x}px`, "--y": `${p.y}px`, "--delay": `${150 + (i % 5) * 40}ms` } as CSSProperties}
+          >
+            <span
+              className={`${styles.drift} block`}
+              style={
+                {
+                  width: p.w,
+                  height: p.h,
+                  marginLeft: -p.w / 2,
+                  marginTop: -p.h / 2,
+                  backgroundColor: p.color,
+                  opacity: p.opacity ?? 0.9,
+                  borderRadius: p.shape === "dot" ? "50%" : p.shape === "pill" ? 999 : 3,
+                  "--rot": `${p.rot}deg`,
+                  "--dur": `${3.4 + (i % 4) * 0.55}s`,
+                  "--delay": `${(i % 6) * 180}ms`,
+                  "--float": `${i % 2 ? -9 : -6}px`,
+                  "--sway": `${i % 3 ? 16 : -12}deg`,
+                } as CSSProperties
+              }
+            />
+          </span>
+        ))}
+      </div>
+
+      {/* 本课完成的小药丸，弹进来后有一道光扫过 */}
+      <div
+        className={`${styles.pillIn} relative z-10 flex items-center gap-1.5 overflow-hidden rounded-full px-4 py-1.5 text-[13px] font-bold tracking-wide`}
+        style={{
+          backgroundColor: c.tertiaryFixed,
+          color: c.onTertiaryFixed,
+          boxShadow: "0 3px 0 rgba(112,84,0,0.25)",
+        }}
+      >
+        <span style={{ color: c.tertiaryContainer }}>
+          <StarIcon size={15} />
+        </span>
+        {lessonTitle} 已完成
+        <span className={styles.shimmer} aria-hidden="true" />
+      </div>
+
+      {/* Coinny 舞台：光晕 + 底座 + 两侧小徽章 */}
+      <div className="relative mt-3 flex h-[220px] w-[220px] items-center justify-center">
+        <div
+          aria-hidden="true"
+          className={`${styles.glow} absolute h-60 w-60 rounded-full blur-2xl`}
+          style={{
+            background: `linear-gradient(to top right, ${c.secondaryFixed}66, ${c.tertiaryFixed}4D, ${c.primaryFixed}33)`,
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute bottom-2 h-7 w-36 rounded-full blur-[2px]"
+          style={{ backgroundColor: `${c.platform}CC` }}
+        />
+        <div className={`${styles.hero} relative`} style={{ filter: "drop-shadow(0 10px 16px rgba(96,55,24,0.18))" }}>
+          <CoinnyRive size={200} autoReplay />
+        </div>
+        <Badge className="-right-1 top-1" delay={950} size={30}>
+          <span style={{ color: c.tertiaryFixedDim }}>
+            <StarIcon size={18} />
+          </span>
+        </Badge>
+        <Badge className="-left-2 top-14" delay={1100} size={26}>
+          <span style={{ color: c.secondary }}>
+            <FlameIcon size={15} />
+          </span>
+        </Badge>
+      </div>
+    </section>
+  );
+}
+
+function Badge({
+  className,
   delay,
+  size,
+  children,
 }: {
-  label: string;
-  color: string;
-  labelColor: string;
-  valueColor: string;
-  icon: ReactNode;
-  value: string;
+  className: string;
   delay: number;
+  size: number;
+  children: ReactNode;
 }) {
   return (
     <div
-      className={`${styles.rise} overflow-hidden rounded-2xl border-2`}
-      style={{ borderColor: color, backgroundColor: color, animationDelay: `${delay}ms` }}
+      aria-hidden="true"
+      className={`${styles.badgeIn} absolute z-10 ${className}`}
+      style={{ "--delay": `${delay}ms` } as CSSProperties}
     >
-      <p className="py-1 text-center text-[12px] font-extrabold tracking-[0.12em]" style={{ color: labelColor }}>
-        {label}
-      </p>
       <div
-        className="flex items-center justify-center gap-1.5 rounded-[14px] bg-white py-3.5 text-[20px] font-extrabold tabular-nums"
-        style={{ color: valueColor }}
+        className={`${styles.bob} flex items-center justify-center rounded-full bg-white`}
+        style={
+          {
+            width: size,
+            height: size,
+            boxShadow: "0 3px 0 rgba(123,78,45,0.15)",
+            "--delay": `${delay}ms`,
+          } as CSSProperties
+        }
       >
-        {icon}
-        {value}
+        {children}
       </div>
     </div>
   );
+}
+
+function StatCard({
+  delay,
+  icon,
+  iconColor,
+  label,
+  value,
+  valueColor,
+  chip,
+  chipBg,
+  chipText,
+}: {
+  delay: number;
+  icon: ReactNode;
+  iconColor: string;
+  label: string;
+  value: string;
+  valueColor: string;
+  chip: string;
+  chipBg: string;
+  chipText: string;
+}) {
+  return (
+    <div
+      className={`${styles.rise} flex flex-col items-center rounded-2xl px-1.5 py-3`}
+      style={{
+        backgroundColor: c.card,
+        boxShadow: `0 4px 0 ${c.cardEdge}, 0 8px 16px rgba(96,55,24,0.06)`,
+        animationDelay: `${delay}ms`,
+      }}
+    >
+      <div className="flex items-center gap-1 text-[12px] font-bold" style={{ color: c.onVariant }}>
+        <span style={{ color: iconColor }}>{icon}</span>
+        {label}
+      </div>
+      <p className="my-1.5 text-[22px] font-extrabold leading-tight tabular-nums" style={{ color: valueColor }}>
+        {value}
+      </p>
+      <span
+        className="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold leading-tight"
+        style={{ backgroundColor: chipBg, color: chipText }}
+      >
+        {chip}
+      </span>
+    </div>
+  );
+}
+
+function accuracyChip(acc: number) {
+  if (acc === 100) return "一次全对";
+  if (acc >= 80) return "状态不错";
+  if (acc >= 50) return "还要再练";
+  return "多看几遍表";
+}
+
+function speedChip(secondsPerQuestion: number) {
+  if (secondsPerQuestion <= 10) return "反应很快";
+  if (secondsPerQuestion <= 20) return "节奏稳定";
+  return "慢慢来也行";
 }
 
 function formatTime(total: number) {

@@ -222,3 +222,10 @@ export const XCircleIcon = (p: IconProps) => (
     <path d="m15 9-6 6M9 9l6 6" stroke="#fff" />
   </Svg>
 );
+
+export const ArrowRightIcon = (p: IconProps) => (
+  <Svg {...p} strokeWidth={3}>
+    <path d="M5 12h14" />
+    <path d="m12 5 7 7-7 7" />
+  </Svg>
+);

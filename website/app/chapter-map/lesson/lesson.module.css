@@ -46,10 +46,6 @@
 }
 
 /* 完成页 */
-.band {
-  animation: bandIn 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
 .hero {
   animation: heroIn 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms both;
 }
@@ -60,13 +56,6 @@
 
 .rise {
   animation: rise 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.confetti {
-  position: absolute;
-  top: -24px;
-  border-radius: 3px;
-  animation: confettiFall var(--dur, 2.6s) linear var(--delay, 0s) infinite;
 }
 
 @keyframes questionIn {
@@ -131,17 +120,6 @@
   }
 }
 
-@keyframes bandIn {
-  from {
-    opacity: 0;
-    transform: rotate(-9deg) scaleX(0.6);
-  }
-  to {
-    opacity: 1;
-    transform: rotate(-9deg) scaleX(1);
-  }
-}
-
 @keyframes heroIn {
   from {
     opacity: 0;
@@ -175,17 +153,118 @@
   }
 }
 
-@keyframes confettiFall {
+/* 完成页上半部分：彩片从 Coinny 身后炸开落位，之后各自轻轻漂浮。
+   外层负责炸开（位移），内层负责漂浮（上下 + 摆动），两段 transform 互不覆盖。 */
+.burst {
+  position: absolute;
+  left: 50%;
+  top: var(--origin-y, 59%);
+  animation: burst 900ms cubic-bezier(0.2, 0.9, 0.3, 1.25) var(--delay, 0ms) both;
+}
+
+.drift {
+  animation: drift var(--dur, 4s) ease-in-out calc(var(--delay, 0ms) + 900ms) infinite;
+}
+
+.glow {
+  animation: glow 3.6s ease-in-out infinite;
+}
+
+.pillIn {
+  animation: pillIn 600ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms both;
+}
+
+.shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: shimmer 2.8s ease-in-out 900ms infinite;
+}
+
+.badgeIn {
+  animation: badgeIn 500ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--delay, 0ms) both;
+}
+
+.bob {
+  animation: bob 2.6s ease-in-out calc(var(--delay, 0ms) + 500ms) infinite;
+}
+
+@keyframes burst {
   0% {
-    transform: translateY(0) rotate(0deg);
     opacity: 0;
+    transform: translate(0, 0) scale(0.2);
   }
-  10% {
+  20% {
     opacity: 1;
   }
   100% {
-    transform: translateY(var(--fall, 420px)) rotate(var(--spin, 360deg));
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) scale(1);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translateY(var(--float, -8px)) rotate(calc(var(--rot, 0deg) + var(--sway, 14deg)));
+  }
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes pillIn {
+  from {
     opacity: 0;
+    transform: translateY(-14px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  45%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes badgeIn {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-30deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(8deg);
   }
 }
 
@@ -195,18 +274,27 @@
   .shake,
   .pop,
   .comboIn,
-  .band,
   .hero,
   .title,
   .rise {
     animation: none;
   }
 
-  .band {
-    transform: rotate(-9deg);
+  .burst,
+  .drift,
+  .glow,
+  .pillIn,
+  .shimmer,
+  .badgeIn,
+  .bob {
+    animation: none;
   }
 
-  .confetti {
+  .burst {
+    transform: translate(var(--x), var(--y));
+  }
+
+  .shimmer {
     display: none;
   }
 
