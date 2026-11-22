@@ -83,6 +83,23 @@
   --color-map-due: #1cb0f6;
   --color-map-ping: #34d399;
 
+  /*
+   * ---- 关卡地图的阶段色：每个阶段一种饱和色，从 App 色板里调深调亮 ----
+   * face 节点和横幅的面色，edge 立体投影和进度环，ink 压在 face 上的文字（对比度 ≥ 6:1），soft 浅底。
+   */
+  --color-stage-symbols: #8cd04f; /* 符号基础 · 抹茶 */
+  --color-stage-symbols-edge: #5c9632;
+  --color-stage-symbols-ink: #1e3510;
+  --color-stage-symbols-soft: #e7f6dc;
+  --color-stage-casting: #f5c24a; /* 起卦装盘 · 蜂蜜 */
+  --color-stage-casting-edge: #b9851a;
+  --color-stage-casting-ink: #3d2a00;
+  --color-stage-casting-soft: #fff1cf;
+  --color-stage-reading: #e39a6b; /* 断卦实战 · 赭石 */
+  --color-stage-reading-edge: #a8582f;
+  --color-stage-reading-ink: #3b1a06;
+  --color-stage-reading-soft: #fbe6d8;
+
   /* ---- 做题反馈 ---- */
   --color-feedback-correct: #58cc02;
   --color-feedback-correct-edge: #58a700;

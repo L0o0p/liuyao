@@ -24,6 +24,7 @@ import {
   type NodeKind,
   type NodeStatus,
   type PathNode,
+  type StageId,
 } from "./data";
 import {
   ArrowDownIcon,
@@ -60,6 +61,55 @@ const kindIcon: Record<Exclude<NodeKind, "chest">, ComponentType<{ size?: number
   pencil: PencilIcon,
   review: ReviewIcon,
   trophy: TrophyIcon,
+};
+
+/**
+ * 每个阶段一种饱和色（tokens.css 的 stage-*）。横幅、学完的节点、当前节点都用它，
+ * 往下滑进新阶段时颜色跟着换。类名写全，Tailwind 才扫描得到。
+ */
+const stageLook: Record<
+  StageId,
+  {
+    banner: string;
+    divider: string;
+    done: string;
+    current: string;
+    ring: string;
+    pulse: string;
+    ink: string;
+    bubble: string;
+  }
+> = {
+  symbols: {
+    banner: "bg-stage-symbols text-stage-symbols-ink shadow-stage-symbols-edge",
+    divider: "border-stage-symbols-edge/30",
+    done: "bg-stage-symbols border-stage-symbols-edge text-stage-symbols-ink tactile-edge-stage-symbols-edge tactile-depth-6",
+    current: "bg-stage-symbols border-white text-stage-symbols-ink tactile-edge-stage-symbols-edge tactile-depth-7",
+    ring: "stroke-stage-symbols-edge",
+    pulse: "bg-stage-symbols/40",
+    ink: "text-stage-symbols-ink",
+    bubble: "border-stage-symbols-edge text-stage-symbols-ink",
+  },
+  casting: {
+    banner: "bg-stage-casting text-stage-casting-ink shadow-stage-casting-edge",
+    divider: "border-stage-casting-edge/30",
+    done: "bg-stage-casting border-stage-casting-edge text-stage-casting-ink tactile-edge-stage-casting-edge tactile-depth-6",
+    current: "bg-stage-casting border-white text-stage-casting-ink tactile-edge-stage-casting-edge tactile-depth-7",
+    ring: "stroke-stage-casting-edge",
+    pulse: "bg-stage-casting/40",
+    ink: "text-stage-casting-ink",
+    bubble: "border-stage-casting-edge text-stage-casting-ink",
+  },
+  reading: {
+    banner: "bg-stage-reading text-stage-reading-ink shadow-stage-reading-edge",
+    divider: "border-stage-reading-edge/30",
+    done: "bg-stage-reading border-stage-reading-edge text-stage-reading-ink tactile-edge-stage-reading-edge tactile-depth-6",
+    current: "bg-stage-reading border-white text-stage-reading-ink tactile-edge-stage-reading-edge tactile-depth-7",
+    ring: "stroke-stage-reading-edge",
+    pulse: "bg-stage-reading/40",
+    ink: "text-stage-reading-ink",
+    bubble: "border-stage-reading-edge text-stage-reading-ink",
+  },
 };
 
 const coinnyLines = [
@@ -168,15 +218,23 @@ export default function ChapterMap() {
 
   return (
     <div className="bg-paper-dots min-h-screen select-none text-primary [-webkit-tap-highlight-color:transparent]">
-      <TopBar
-        ref={headerRef}
-        onTap={showToast}
-        onBook={() => showToast(`演示页面：这里会打开「${chapters[activeChapter].title}」对照表`)}
-      />
+      {/* 顶栏和当前章节横幅一起吸顶；横幅跟着滑到的章节换标题和阶段色 */}
+      <div ref={headerRef as Ref<HTMLDivElement>} className="sticky top-0 z-40">
+        <TopBar onTap={showToast} />
+        <div className="bg-surface/95 px-4 pb-3 pt-1 backdrop-blur-md">
+          <div className="mx-auto max-w-md">
+            <UnitBanner
+              chapter={chapters[activeChapter]}
+              index={activeChapter}
+              onBook={() => showToast(`演示页面：这里会打开「${chapters[activeChapter].title}」对照表`)}
+            />
+          </div>
+        </div>
+      </div>
 
       <div className="relative mx-auto w-full max-w-md">
         <CoinnyFileProvider>
-          <main className="px-4 pb-44 pt-4">
+          <main className="px-4 pb-44">
             {chapters.map((ch, ci) => (
               <section
                 key={ch.id}
@@ -184,9 +242,8 @@ export default function ChapterMap() {
                   sectionRefs.current[ci] = el;
                 }}
               >
-                {(ci === 0 || chapters[ci - 1].stage !== ch.stage) && <StageHeading chapter={ch} first={ci === 0} />}
-                <ChapterBanner chapter={ch} index={ci} onTap={showToast} />
-                <div className="relative pb-4 pt-6">
+                <ChapterDivider chapter={ch} index={ci} />
+                <div className="relative pb-2">
                   {ch.nodes.map((node, ni) => {
                     const status = nodeStatus(ci, ni);
                     const look: NodeLook =
@@ -258,25 +315,14 @@ export default function ChapterMap() {
   );
 }
 
-function TopBar({
-  ref,
-  onTap,
-  onBook,
-}: {
-  ref: Ref<HTMLElement>;
-  onTap: (text: string) => void;
-  onBook: () => void;
-}) {
+function TopBar({ onTap }: { onTap: (text: string) => void }) {
   const pills = [
     { key: "streak", icon: <FlameIcon size={15} />, iconClass: "text-map-orange", value: stats.streakDays, tip: `已连续学习 ${stats.streakDays} 天` },
     { key: "mastered", icon: <StarIcon size={15} />, iconClass: "text-tertiary-fixed-dim", value: stats.mastered, tip: `已掌握 ${stats.mastered} 个词条` },
     { key: "due", icon: <BoltIcon size={15} />, iconClass: "text-map-due", value: stats.dueToday, tip: `今天有 ${stats.dueToday} 条到期复习` },
   ];
   return (
-    <header
-      ref={ref}
-      className="sticky top-0 z-40 w-full border-b-2 border-primary-container/15 bg-surface/95 shadow-edge-xs shadow-primary-container/6 backdrop-blur-md"
-    >
+    <header className="w-full bg-surface/95 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
         <button
           type="button"
@@ -299,122 +345,56 @@ function TopBar({
               {p.value}
             </button>
           ))}
-          <button
-            type="button"
-            aria-label="打开对照表"
-            onClick={onBook}
-            className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-surface-container"
-          >
-            <NotebookIcon size={20} />
-          </button>
         </div>
       </div>
     </header>
   );
 }
 
-function StageHeading({ chapter, first }: { chapter: Chapter; first: boolean }) {
+/** 吸顶的当前章节横幅：阶段色面板，左边章节名，右边对照表按钮（多邻国的单元横幅）。 */
+function UnitBanner({ chapter, index, onBook }: { chapter: Chapter; index: number; onBook: () => void }) {
+  const look = stageLook[chapter.stageId];
+  const state = chapterState(index);
   return (
-    <div className={`flex items-center gap-3 px-1 pb-3 ${first ? "pt-1" : "pt-8"}`}>
-      <div className="h-[2px] flex-1 rounded-full bg-outline-variant/60" />
-      <p className="text-[12px] font-extrabold tracking-[0.18em] text-outline">
-        {chapter.stage} · {chapter.stageTitle}
-      </p>
-      <div className="h-[2px] flex-1 rounded-full bg-outline-variant/60" />
+    <div className={`flex overflow-hidden rounded-2xl shadow-edge transition-colors duration-300 ${look.banner}`}>
+      <div className="min-w-0 flex-1 px-4 py-3">
+        <p className="flex items-center gap-1 text-[12px] font-extrabold tracking-[0.12em] opacity-75">
+          {state === "locked" && <LockIcon size={12} />}
+          {chapter.stage} · 第 {index + 1} 章 · 已学 {lessonsDone(index)}/{lessonsOf(chapter).length}
+        </p>
+        <p className="mt-0.5 truncate text-[21px] font-extrabold leading-tight">{chapter.title}</p>
+      </div>
+      <button
+        type="button"
+        aria-label={`查看「${chapter.title}」对照表`}
+        onClick={onBook}
+        className="flex w-16 shrink-0 items-center justify-center border-l-2 border-black/10 transition-colors hover:bg-black/5"
+      >
+        <NotebookIcon size={24} />
+      </button>
     </div>
   );
 }
 
-const bannerLook: Record<ChapterState, { card: string; title: string; button: string }> = {
-  done: {
-    card: "bg-map-stage-done border-secondary shadow-secondary",
-    title: "text-primary",
-    button: "text-secondary border-secondary/40 tactile-edge-secondary",
-  },
-  current: {
-    card: "bg-map-stage-current border-primary-container shadow-primary-container",
-    title: "text-primary",
-    button: "text-primary border-primary-container/40 tactile-edge-primary-container",
-  },
-  locked: {
-    card: "bg-surface-container-highest border-outline-variant opacity-75",
-    title: "text-on-surface-variant",
-    button: "",
-  },
-};
-
-function ChapterBanner({
-  chapter,
-  index,
-  onTap,
-}: {
-  chapter: Chapter;
-  index: number;
-  onTap: (text: string) => void;
-}) {
-  const state = chapterState(index);
-  const look = bannerLook[state];
-
+/** 章节之间的分隔线；进入新阶段时多一行阶段名。第一章的信息已经在吸顶横幅里。 */
+function ChapterDivider({ chapter, index }: { chapter: Chapter; index: number }) {
+  if (index === 0) return <div className="h-6" />;
+  const newStage = chapters[index - 1].stageId !== chapter.stageId;
+  const look = stageLook[chapter.stageId];
   return (
-    <div
-      className={`relative mt-3 flex items-center justify-between overflow-hidden rounded-2xl border-2 p-4 shadow-edge-md ${look.card}`}
-    >
-      <div className="relative z-10 min-w-0">
-        {state === "done" && (
-          <Chip tone="matcha">
-            <CheckIcon size={12} />
-            已通关
-          </Chip>
+    <div className="flex items-center gap-3 px-1 pb-6 pt-10">
+      <div className={`flex-1 border-t-2 ${look.divider}`} />
+      <div className="text-center">
+        {newStage && (
+          <p className={`text-[12px] font-extrabold tracking-[0.18em] ${look.ink} opacity-70`}>
+            {chapter.stage} · {chapter.stageTitle}
+          </p>
         )}
-        {state === "current" && (
-          <Chip tone="ink">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-map-ping opacity-75 motion-reduce:animate-none" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-map-ping" />
-            </span>
-            学习中
-          </Chip>
-        )}
-        {state === "locked" && (
-          <Chip tone="locked">
-            <LockIcon size={12} />
-            学完上一章解锁
-          </Chip>
-        )}
-        <h2 className={`mt-1 text-[18px] font-extrabold tracking-wide ${look.title}`}>
+        <p className="text-[15px] font-extrabold text-on-surface-variant/70">
           第 {index + 1} 章 · {chapter.title}
-        </h2>
-        <p className="mt-0.5 truncate text-[12px] font-semibold text-primary/80">
-          {chapter.stageTitle} · 已学 {lessonsDone(index)}/{lessonsOf(chapter).length} 课
         </p>
       </div>
-
-      {state === "locked" ? (
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface-container text-outline">
-          <LockIcon size={18} />
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() =>
-            onTap(
-              state === "done"
-                ? `演示页面：这里会复习「${chapter.title}」`
-                : `演示页面：这里会打开「${chapter.title}」对照表`,
-            )
-          }
-          className={`tactile tactile-depth-3 relative z-10 flex shrink-0 items-center gap-1 rounded-full border bg-white px-3.5 py-1.5 text-[12px] font-bold ${look.button}`}
-        >
-          {state === "done" ? <ReviewIcon size={15} /> : <NotebookIcon size={15} />}
-          {state === "done" ? "复习" : "对照表"}
-        </button>
-      )}
-
-      {state === "done" && (
-        <span className="pointer-events-none absolute -bottom-5 -right-3 text-secondary opacity-15">
-          <CheckCircleIcon size={96} />
-        </span>
-      )}
+      <div className={`flex-1 border-t-2 ${look.divider}`} />
     </div>
   );
 }
@@ -445,14 +425,28 @@ function PathRow({
   const offset = nodeOffset(chapterIndex, nodeIndex);
   const isCurrent = look === "current";
   return (
-    <div className={`relative flex justify-center ${isCurrent ? "pb-9 pt-6" : "pb-7"} ${open ? "z-30" : "z-10"}`}>
+    <div className={`relative flex justify-center ${isCurrent ? "pb-8 pt-14" : "pb-6"} ${open ? "z-30" : "z-10"}`}>
       <div ref={currentRef} className="relative flex flex-col items-center" style={{ transform: `translateX(${offset}px)` }}>
         {isCurrent && <Mascot side={offset >= 0 ? "left" : "right"} onTap={onMascot} />}
-        <Node node={node} look={look} open={open} onClick={onToggle} />
-        <NodeLabel chapter={chapter} node={node} nodeIndex={nodeIndex} look={look} />
+        {isCurrent && !open && <StartBubble stage={chapter.stageId} />}
+        <Node node={node} look={look} stage={chapter.stageId} open={open} onClick={onToggle} />
         {open && (
           <Popover chapter={chapter} node={node} nodeIndex={nodeIndex} look={look} offset={offset} onToast={onToast} />
         )}
+      </div>
+    </div>
+  );
+}
+
+/** 当前课上方的「开始」气泡，和多邻国一样一眼就能找到下一步点哪。 */
+function StartBubble({ stage }: { stage: StageId }) {
+  return (
+    <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2">
+      <div
+        className={`${styles.startBubble} relative whitespace-nowrap rounded-xl border-2 bg-white px-3 py-1 text-[15px] font-extrabold tracking-wide shadow-edge-xs ${stageLook[stage].bubble}`}
+      >
+        开始
+        <span className="absolute left-1/2 top-full -ml-[6px] -mt-[5px] h-3 w-3 rotate-45 border-b-2 border-r-2 border-inherit bg-white" />
       </div>
     </div>
   );
@@ -462,17 +456,28 @@ function statusLabel(look: NodeLook) {
   return look === "done" ? "已完成" : look === "current" ? "当前" : look === "next" ? "即将解锁" : "未解锁";
 }
 
-/** 节点的立体样式：面色 + 描边 + 投影色 + 厚度。 */
+/** 不跟阶段走的节点样式：奖杯、下一课、锁住、宝箱。学完和当前的节点用 stageLook。 */
 const nodeLook = {
-  done: "bg-secondary-container border-secondary text-secondary tactile-edge-secondary tactile-depth-5",
-  trophyDone: "bg-map-gold border-map-gold-edge text-white tactile-edge-map-gold-edge tactile-depth-5",
-  current: "bg-map-gold border-white text-white tactile-edge-map-gold-edge tactile-depth-7",
+  trophyDone: "bg-map-gold border-map-gold-edge text-white tactile-edge-map-gold-edge tactile-depth-6",
   next: "bg-white border-outline-variant text-primary tactile-edge-outline tactile-depth-3",
   locked: "bg-map-locked border-white/60 text-outline tactile-edge-map-locked-edge tactile-depth-6",
   chestOpen: "bg-map-orange border-white/40 text-white tactile-edge-map-orange-edge tactile-depth-6",
 };
 
-function Node({ node, look, open, onClick }: { node: PathNode; look: NodeLook; open: boolean; onClick: () => void }) {
+function Node({
+  node,
+  look,
+  stage,
+  open,
+  onClick,
+}: {
+  node: PathNode;
+  look: NodeLook;
+  stage: StageId;
+  open: boolean;
+  onClick: () => void;
+}) {
+  const tone = stageLook[stage];
   const common = {
     type: "button" as const,
     "aria-label": `${node.title}（${statusLabel(look)}）`,
@@ -507,7 +512,7 @@ function Node({ node, look, open, onClick }: { node: PathNode; look: NodeLook; o
       <div className="relative flex h-24 w-24 items-center justify-center">
         <span
           aria-hidden="true"
-          className={`${styles.pulseRing} pointer-events-none absolute h-28 w-28 rounded-full bg-map-stage-current/40`}
+          className={`${styles.pulseRing} pointer-events-none absolute h-28 w-28 rounded-full ${tone.pulse}`}
         />
         <svg className="pointer-events-none absolute h-24 w-24 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="50" cy="50" r="44" fill="none" strokeWidth="7" className="stroke-surface-container-highest" />
@@ -520,12 +525,12 @@ function Node({ node, look, open, onClick }: { node: PathNode; look: NodeLook; o
             strokeLinecap="round"
             pathLength={100}
             strokeDasharray={`${progress.lessonRatio * 100} 100`}
-            className="stroke-map-orange"
+            className={tone.ring}
           />
         </svg>
         <button
           {...common}
-          className={`tactile relative flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 ${nodeLook.current}`}
+          className={`tactile relative flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 ${tone.current}`}
         >
           <PlayIcon size={30} />
         </button>
@@ -538,7 +543,7 @@ function Node({ node, look, open, onClick }: { node: PathNode; look: NodeLook; o
     return (
       <button
         {...common}
-        className={`tactile flex h-16 w-16 items-center justify-center rounded-full border-2 ${trophy ? nodeLook.trophyDone : nodeLook.done}`}
+        className={`tactile flex h-16 w-16 items-center justify-center rounded-full border-2 ${trophy ? nodeLook.trophyDone : tone.done}`}
       >
         {trophy ? <TrophyIcon size={28} /> : <CheckIcon size={30} />}
       </button>
@@ -563,37 +568,6 @@ function Node({ node, look, open, onClick }: { node: PathNode; look: NodeLook; o
     <button {...common} className={`tactile flex h-16 w-16 items-center justify-center rounded-full border-2 ${nodeLook.locked}`}>
       {node.kind === "trophy" ? <TrophyIcon size={26} /> : <LockIcon size={24} />}
     </button>
-  );
-}
-
-function NodeLabel({
-  chapter,
-  node,
-  nodeIndex,
-  look,
-}: {
-  chapter: Chapter;
-  node: PathNode;
-  nodeIndex: number;
-  look: NodeLook;
-}) {
-  const isLesson = node.kind !== "chest" && node.kind !== "trophy";
-  const no = isLesson ? String(lessonNumber(chapter, nodeIndex).index).padStart(2, "0") + " " : "";
-  const text =
-    node.kind === "chest" ? (look === "done" ? "铜钱宝箱" : "神秘宝箱") : node.kind === "trophy" ? "本章通关" : node.title;
-
-  const cls =
-    look === "current"
-      ? "mt-2.5 px-3.5 py-1 text-[12px] font-extrabold bg-primary-container text-white shadow-edge-xs shadow-on-primary-fixed"
-      : look === "locked"
-        ? "mt-2 border px-2.5 py-0.5 text-[11px] font-bold bg-surface-container-highest/60 border-outline-variant/40 text-outline"
-        : `mt-2 border px-2.5 py-0.5 text-[11px] font-bold bg-white border-outline-variant/60 shadow-edge-xs ${look === "done" ? "text-secondary" : "text-on-surface-variant"}`;
-
-  return (
-    <span className={`whitespace-nowrap rounded-full ${cls}`}>
-      {no}
-      {text}
-    </span>
   );
 }
 

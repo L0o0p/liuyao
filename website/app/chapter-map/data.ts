@@ -20,10 +20,13 @@ export type PathNode = {
   kind: NodeKind;
 };
 
+export type StageId = "symbols" | "casting" | "reading";
+
 export type Chapter = {
   id: string;
   title: string;
   summary: string;
+  stageId: StageId;
   stage: string;
   stageTitle: string;
   nodes: PathNode[];
@@ -44,17 +47,17 @@ function buildNodes(chapterId: string, lessons: LessonSpec[]): PathNode[] {
   return nodes;
 }
 
-const stages = {
+const stages: Record<StageId, { stage: string; stageTitle: string }> = {
   symbols: { stage: "阶段一", stageTitle: "符号基础" },
   casting: { stage: "阶段二", stageTitle: "起卦装盘" },
   reading: { stage: "阶段三", stageTitle: "断卦实战" },
-} as const;
+};
 
 const specs: {
   id: string;
   title: string;
   summary: string;
-  stage: keyof typeof stages;
+  stage: StageId;
   lessons: LessonSpec[];
 }[] = [
   {
@@ -219,6 +222,7 @@ export const chapters: Chapter[] = specs.map((spec) => ({
   id: spec.id,
   title: spec.title,
   summary: spec.summary,
+  stageId: spec.stage,
   ...stages[spec.stage],
   nodes: buildNodes(spec.id, spec.lessons),
 }));

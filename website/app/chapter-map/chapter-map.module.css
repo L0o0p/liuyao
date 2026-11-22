@@ -5,6 +5,11 @@
   animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
+/* 当前课上方的「开始」气泡，轻轻上下跳 */
+.startBubble {
+  animation: startBob 1.6s ease-in-out infinite;
+}
+
 .popover {
   animation: popIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -26,6 +31,16 @@
   100% {
     transform: scale(1.08);
     opacity: 0;
+  }
+}
+
+@keyframes startBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
   }
 }
 
@@ -53,6 +68,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pulseRing,
+  .startBubble,
   .popover,
   .toast {
     animation: none;
