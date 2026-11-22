@@ -178,3 +178,47 @@ export function ChestArt({ open, locked }: { open: boolean; locked: boolean }) {
     </svg>
   );
 }
+
+export const CloseIcon = (p: IconProps) => (
+  <Svg {...p} strokeWidth={3}>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </Svg>
+);
+
+export const ShareIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3v12" />
+    <path d="m7 8 5-5 5 5" />
+    <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+  </Svg>
+);
+
+export const TargetIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="10" fill="currentColor" fillOpacity={0.2} />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" fill="currentColor" />
+  </Svg>
+);
+
+export const TimerIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="13" r="8" fill="currentColor" fillOpacity={0.2} />
+    <path d="M12 9v4l2.5 2.5" />
+    <path d="M10 2h4" />
+  </Svg>
+);
+
+export const CheckCircleIcon = (p: IconProps) => (
+  <Svg {...p} strokeWidth={3}>
+    <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
+    <path d="m7.5 12.5 3 3 6-6.5" stroke="#fff" />
+  </Svg>
+);
+
+export const XCircleIcon = (p: IconProps) => (
+  <Svg {...p} strokeWidth={3}>
+    <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
+    <path d="m15 9-6 6M9 9l6 6" stroke="#fff" />
+  </Svg>
+);

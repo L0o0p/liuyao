@@ -1,0 +1,216 @@
+/* 做题页和完成页共用的动画。 */
+
+/* 3D 按钮：颜色通过 --face / --edge 传入，按下时下沉。 */
+.tactile {
+  background-color: var(--face);
+  box-shadow: 0 4px 0 var(--edge);
+  transition:
+    transform 90ms ease,
+    box-shadow 90ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.tactile:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--edge);
+}
+
+.tactile:focus-visible {
+  outline: 3px solid #1cb0f6;
+  outline-offset: 3px;
+}
+
+.progressFill {
+  transition: width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.questionIn {
+  animation: questionIn 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sheetUp {
+  animation: sheetUp 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.shake {
+  animation: shake 380ms ease both;
+}
+
+.pop {
+  animation: pop 320ms ease both;
+}
+
+.comboIn {
+  animation: comboIn 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* 完成页 */
+.band {
+  animation: bandIn 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero {
+  animation: heroIn 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms both;
+}
+
+.title {
+  animation: titleIn 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.rise {
+  animation: rise 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.confetti {
+  position: absolute;
+  top: -24px;
+  border-radius: 3px;
+  animation: confettiFall var(--dur, 2.6s) linear var(--delay, 0s) infinite;
+}
+
+@keyframes questionIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes comboIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bandIn {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scaleX(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-9deg) scaleX(1);
+  }
+}
+
+@keyframes heroIn {
+  from {
+    opacity: 0;
+    transform: scale(0.4) translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes titleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--fall, 420px)) rotate(var(--spin, 360deg));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .questionIn,
+  .sheetUp,
+  .shake,
+  .pop,
+  .comboIn,
+  .band,
+  .hero,
+  .title,
+  .rise {
+    animation: none;
+  }
+
+  .band {
+    transform: rotate(-9deg);
+  }
+
+  .confetti {
+    display: none;
+  }
+
+  .progressFill {
+    transition: none;
+  }
+}

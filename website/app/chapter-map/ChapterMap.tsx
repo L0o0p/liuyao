@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -11,6 +11,7 @@ import {
   type Ref,
 } from "react";
 import styles from "./chapter-map.module.css";
+import { CoinnyFileProvider, CoinnyRive } from "./CoinnyRive";
 import {
   chapters,
   lessonNumber,
@@ -160,46 +161,48 @@ export default function ChapterMap() {
           <UnitBanner chapter={chapter} index={activeChapter} onTap={showToast} />
         </header>
 
-        <main className="px-4 pb-40">
-          {chapters.map((ch, ci) => (
-            <section
-              key={ch.id}
-              ref={(el) => {
-                sectionRefs.current[ci] = el;
-              }}
-            >
-              <ChapterDivider chapter={ch} index={ci} />
-              <div className="relative">
-                {ch.nodes.map((node, ni) => {
-                  const status = nodeStatus(ci, ni);
-                  return (
-                    <PathRow
-                      key={node.id}
-                      chapter={ch}
-                      chapterIndex={ci}
-                      node={node}
-                      nodeIndex={ni}
-                      status={status}
-                      open={openNode === node.id}
-                      onToggle={() => setOpenNode((cur) => (cur === node.id ? null : node.id))}
-                      onStart={(text) => {
-                        setOpenNode(null);
-                        showToast(text);
-                      }}
-                      currentRef={status === "current" ? currentNodeRef : undefined}
-                    />
-                  );
-                })}
-                <Mascot
-                  chapterIndex={ci}
-                  isCurrent={ci === progress.chapterIndex}
-                  onTap={() => showToast(coinnyLines[Math.floor(Math.random() * coinnyLines.length)])}
-                />
-              </div>
-            </section>
-          ))}
-          <p className="pt-12 text-center text-[13px] font-bold text-black/30">更多章节整理中</p>
-        </main>
+        <CoinnyFileProvider>
+          <main className="px-4 pb-40">
+            {chapters.map((ch, ci) => (
+              <section
+                key={ch.id}
+                ref={(el) => {
+                  sectionRefs.current[ci] = el;
+                }}
+              >
+                <ChapterDivider chapter={ch} index={ci} />
+                <div className="relative">
+                  {ch.nodes.map((node, ni) => {
+                    const status = nodeStatus(ci, ni);
+                    return (
+                      <PathRow
+                        key={node.id}
+                        chapter={ch}
+                        chapterIndex={ci}
+                        node={node}
+                        nodeIndex={ni}
+                        status={status}
+                        open={openNode === node.id}
+                        onToggle={() => setOpenNode((cur) => (cur === node.id ? null : node.id))}
+                        onStart={(text) => {
+                          setOpenNode(null);
+                          showToast(text);
+                        }}
+                        currentRef={status === "current" ? currentNodeRef : undefined}
+                      />
+                    );
+                  })}
+                  <Mascot
+                    chapterIndex={ci}
+                    isCurrent={ci === progress.chapterIndex}
+                    onTap={() => showToast(coinnyLines[Math.floor(Math.random() * coinnyLines.length)])}
+                  />
+                </div>
+              </section>
+            ))}
+            <p className="pt-12 text-center text-[13px] font-bold text-black/30">更多章节整理中</p>
+          </main>
+        </CoinnyFileProvider>
 
         {openNode && (
           <div className="fixed inset-0 z-20" aria-hidden="true" onClick={() => setOpenNode(null)} />
@@ -528,6 +531,10 @@ function Popover({
 
   const disabled = locked || (node.kind === "chest" && status === "done");
   const bg = locked ? "#F7F7F7" : tone.node;
+  const actionStyle = {
+    backgroundColor: locked ? "#E5E5E5" : "#FFFFFF",
+    color: locked ? "#AFAFAF" : tone.node === "#FFC200" ? "#A86400" : tone.node,
+  };
 
   return (
     <div
@@ -556,20 +563,30 @@ function Popover({
           {title}
         </p>
         <p className="mt-1 text-[14px] font-semibold opacity-90">{detail}</p>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => onStart(`演示页面：这里会进入「${title}」`)}
-          className="mt-3 w-full rounded-xl py-2.5 text-[15px] font-extrabold transition-transform enabled:active:translate-y-1 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: locked ? "#E5E5E5" : "#FFFFFF",
-            color: locked ? "#AFAFAF" : tone.node === "#FFC200" ? "#A86400" : tone.node,
-            boxShadow: locked ? "none" : "0 4px 0 rgba(0,0,0,0.15)",
-            opacity: disabled && !locked ? 0.75 : 1,
-          }}
-        >
-          {action}
-        </button>
+        {isLesson && status === "current" ? (
+          // 只有当前这一课接了真正的做题页，其他节点仍然只弹提示。
+          <Link
+            href="/chapter-map/lesson"
+            className="mt-3 block w-full rounded-xl py-2.5 text-center text-[15px] font-extrabold transition-transform active:translate-y-1"
+            style={{ ...actionStyle, boxShadow: "0 4px 0 rgba(0,0,0,0.15)" }}
+          >
+            {action}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onStart(`演示页面：这里会进入「${title}」`)}
+            className="mt-3 w-full rounded-xl py-2.5 text-[15px] font-extrabold transition-transform enabled:active:translate-y-1 disabled:cursor-not-allowed"
+            style={{
+              ...actionStyle,
+              boxShadow: locked ? "none" : "0 4px 0 rgba(0,0,0,0.15)",
+              opacity: disabled && !locked ? 0.75 : 1,
+            }}
+          >
+            {action}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -584,7 +601,7 @@ function Mascot({
   isCurrent: boolean;
   onTap: () => void;
 }) {
-  // 路径在第 1–3 个节点偏向一侧，Coinny 站在另一侧的空位上，挥手的那只手朝向路径。
+  // 路径在第 1–3 个节点偏向一侧，Coinny 站在另一侧的空位上。
   const pathGoesRight = chapterIndex % 2 === 0;
   const side: CSSProperties = pathGoesRight
     ? { left: "max(0px, calc(50% - 172px))" }
@@ -603,12 +620,8 @@ function Mascot({
         onClick={onTap}
         className="pointer-events-auto relative block w-full"
       >
-        <div className={styles.mascot}>
-          <div style={{ transform: pathGoesRight ? undefined : "scaleX(-1)" }}>
-            <Image src="/coinny.png" alt="" width={120} height={120} loading={isCurrent ? "eager" : "lazy"} />
-          </div>
-        </div>
-        <div className={`${styles.mascotShadow} mx-auto -mt-2 h-3 w-16 rounded-[50%] bg-black`} />
+        <CoinnyRive size={120} autoReplay={isCurrent} />
+        <div className="mx-auto -mt-3 h-3 w-16 rounded-[50%] bg-black opacity-[0.18]" />
       </button>
     </div>
   );
