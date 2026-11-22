@@ -1,0 +1,37 @@
+{
+  "name": "idle",
+  "durationMs": 2800,
+  "loop": true,
+  "fps": 60,
+  "tracks": [
+    {
+      "target": "mascot",
+      "property": "translationY",
+      "keys": [
+        {"timeMs": 0, "value": 0, "easing": "easeInOut"},
+        {"timeMs": 1400, "value": -8, "easing": "easeInOut"},
+        {"timeMs": 2800, "value": 0, "easing": "easeInOut"}
+      ]
+    },
+    {
+      "target": "body",
+      "property": "scale",
+      "keys": [
+        {"timeMs": 0, "x": 1.0, "y": 1.0},
+        {"timeMs": 1400, "x": 1.012, "y": 0.988},
+        {"timeMs": 2800, "x": 1.0, "y": 1.0}
+      ]
+    },
+    {
+      "target": "eye_left",
+      "property": "scaleY",
+      "keys": [
+        {"timeMs": 0, "value": 1.0},
+        {"timeMs": 2240, "value": 1.0},
+        {"timeMs": 2295, "value": 0.12},
+        {"timeMs": 2350, "value": 1.0}
+      ],
+      "notes": "Apply the same keyframes to eye_right so both eyes blink together."
+    }
+  ]
+}

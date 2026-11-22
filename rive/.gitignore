@@ -1,0 +1,17 @@
+# 导入前的备份和重复的导入文件
+backups/
+incoming/
+
+# Rive WASM 运行时：liuyao_mascot_test.html 已经内嵌，不用单独提交
+vendor/*.wasm
+
+# Rive CLI 的过程截图；只保留 README 里引用的几张
+liuyao_mascot_cli/previews/*
+!liuyao_mascot_cli/previews/arm_rig_test_final_mid.png
+!liuyao_mascot_cli/previews/arms_refine_02.png
+!liuyao_mascot_cli/previews/body_rig_test_final_mid.png
+!liuyao_mascot_cli/previews/rig_celebrate_final_end.png
+!liuyao_mascot_cli/previews/rig_celebrate_final_mid.png
+!liuyao_mascot_cli/previews/rig_idle_final2.png
+!liuyao_mascot_cli/previews/rig_surprised_final_end.png
+!liuyao_mascot_cli/previews/rig_surprised_final_mid.png
