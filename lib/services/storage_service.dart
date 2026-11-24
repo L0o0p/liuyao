@@ -75,14 +75,43 @@ class StorageService {
     }
   }
 
+  /// 地图进度跟着卡片一起清空，否则节点亮着、卡片却没了。
   static Future<void> clearAllCards() async {
-    final keys = await LocalStore.instance.keysWithPrefix(LocalStore.srsPrefix);
-    for (final key in keys) {
-      final existing = await LocalStore.instance.get(key);
-      if (existing == null || LocalStore.isDeleted(existing)) continue;
-      await LocalStore.instance.delete(key);
+    for (final prefix in [LocalStore.srsPrefix, LocalStore.lessonPrefix]) {
+      final keys = await LocalStore.instance.keysWithPrefix(prefix);
+      for (final key in keys) {
+        final existing = await LocalStore.instance.get(key);
+        if (existing == null || LocalStore.isDeleted(existing)) continue;
+        await LocalStore.instance.delete(key);
+      }
     }
     _notifyCardsChanged();
+  }
+
+  static String lessonKey(String lessonId) =>
+      '${LocalStore.lessonPrefix}$lessonId';
+
+  /// 已完成节点的 id。
+  static Future<Set<String>> loadCompletedLessons() async {
+    final keys = await LocalStore.instance.keysWithPrefix(
+      LocalStore.lessonPrefix,
+    );
+    final done = <String>{};
+    for (final key in keys) {
+      final data = await LocalStore.instance.get(key);
+      if (data == null || LocalStore.isDeleted(data)) continue;
+      done.add(key.substring(LocalStore.lessonPrefix.length));
+    }
+    return done;
+  }
+
+  /// 已经完成过的节点不改写，保留第一次完成的时间。
+  static Future<void> markLessonCompleted(String lessonId) async {
+    final key = lessonKey(lessonId);
+    final existing = await LocalStore.instance.get(key);
+    if (existing != null && !LocalStore.isDeleted(existing)) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await LocalStore.instance.put(key, {'completedAt': now, 'updatedAt': now});
   }
 
   static String dayStamp(DateTime time) {

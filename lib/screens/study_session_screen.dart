@@ -2,42 +2,76 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../data/atlas_tables.dart';
 import '../data/chapters.dart';
 import '../data/knowledge_catalog.dart';
-import '../data/study_groups.dart';
 import '../data/teaching_notes.dart';
 import '../models/question.dart';
 import '../models/srs_card.dart';
 import '../services/srs_scheduler.dart';
 import '../services/storage_service.dart';
+import '../services/study_queue.dart';
 import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/flip_card.dart';
-import '../widgets/group_intro_card.dart';
+import '../widgets/lesson_intro_card.dart';
 import '../widgets/tactile.dart';
 import '../widgets/teaching_card.dart';
 import 'chapter_tables_screen.dart';
 
-/// 消费一份已经排好的知识点队列。
-/// 本次题数在进入时定下，答错不追加题目，做到最后一题就结束。
+/// 第一题之前先看的引入卡。
+class SessionIntro {
+  final String badge;
+  final String title;
+  final String subtitle;
+  final List<AtlasTable> tables;
+  final String mnemonic;
+
+  const SessionIntro({
+    required this.badge,
+    required this.title,
+    required this.subtitle,
+    required this.tables,
+    required this.mnemonic,
+  });
+}
+
+/// 一次练习的结果。
+class SessionResult {
+  final int answered;
+  final int correct;
+
+  const SessionResult({required this.answered, required this.correct});
+}
+
+/// 消费一个题目队列。章节和今日传入排好的知识点，
+/// 本次题数在进入时定下，答错不追加；课和测验传入 [loadQueue]，答错会在末尾补题。
 class StudySessionScreen extends StatefulWidget {
   final String title;
-  final Future<List<String>> Function() loadItemKeys;
+  final Future<List<String>> Function()? loadItemKeys;
+  final Future<StudyQueue> Function()? loadQueue;
 
   /// 每答完这么多题提示休息。只影响界面，不写进度。
   final int? restEvery;
 
-  /// 本次引入的新组。练到这组第一个知识点前先看小组引入页，
-  /// 组内知识点不再逐条显示教学卡。
-  final StudyGroup? group;
+  final SessionIntro? intro;
+
+  /// 从未评分过的知识点先看教学卡。课里由引入卡代替，不再逐条显示。
+  final bool showTeachingCards;
+
+  /// 做完最后一题时调用。返回的页面替换练习页；返回空则弹出默认的结束提示。
+  final Future<Widget?> Function(SessionResult result)? onFinished;
 
   const StudySessionScreen({
     super.key,
     required this.title,
-    required this.loadItemKeys,
+    this.loadItemKeys,
+    this.loadQueue,
     this.restEvery,
-    this.group,
-  });
+    this.intro,
+    this.showTeachingCards = true,
+    this.onFinished,
+  }) : assert((loadItemKeys == null) != (loadQueue == null));
 
   @override
   State<StudySessionScreen> createState() => _StudySessionScreenState();
@@ -46,14 +80,16 @@ class StudySessionScreen extends StatefulWidget {
 class _StudySessionScreenState extends State<StudySessionScreen> {
   final Map<String, SrsCard> _cards = {};
   final Set<String> _missedKeys = {};
-  List<Question> _questions = [];
-  int _index = 0;
+  StudyQueue? _queue;
+  Question? _question;
   int _answered = 0;
+  int _correct = 0;
+  bool _lastCorrect = false;
   bool _loading = true;
   bool _prepared = false;
   bool _showTeaching = false;
-  bool _showGroupIntro = false;
-  bool _groupIntroSeen = false;
+  bool _introSeen = false;
+  bool _finishing = false;
   String? _error;
   Future<void>? _ready;
   Future<void>? _pendingGrade;
@@ -73,23 +109,30 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
     super.dispose();
   }
 
+  bool get _showIntro => widget.intro != null && !_introSeen;
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final keys = await widget.loadItemKeys();
-      final questions = <Question>[];
-      for (final key in keys) {
-        final question = _questionFor(key);
-        if (question != null) questions.add(question);
+      final StudyQueue queue;
+      final loadQueue = widget.loadQueue;
+      if (loadQueue != null) {
+        queue = await loadQueue();
+      } else {
+        final keys = await widget.loadItemKeys!();
+        queue = FixedStudyQueue([
+          for (final key in keys)
+            if (_questionFor(key) != null) key,
+        ]);
       }
       if (!mounted) return;
       setState(() {
-        _questions = questions;
-        _index = 0;
+        _queue = queue;
         _answered = 0;
+        _correct = 0;
         _loading = false;
       });
       _schedulePrepare();
@@ -103,16 +146,16 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
   }
 
   void _schedulePrepare() {
-    if (_index < 0 || _index >= _questions.length) return;
+    final key = _queue?.currentKey;
+    if (key == null) return;
+    _question = _questionFor(key);
     _prepared = false;
     _showTeaching = false;
-    _showGroupIntro = false;
     _lookupTime = Duration.zero;
-    _ready = _prepareCurrent();
+    _ready = _prepareCurrent(key);
   }
 
-  Future<void> _prepareCurrent() async {
-    final key = _questions[_index].itemKey;
+  Future<void> _prepareCurrent(String key) async {
     if (!_cards.containsKey(key)) {
       final existing = await StorageService.loadCard(key);
       if (existing != null) {
@@ -123,20 +166,21 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
         _cards[key] = created;
       }
     }
-    if (!mounted || _questions[_index].itemKey != key) return;
+    if (!mounted || _queue?.currentKey != key) return;
     final card = _cards[key]!;
-    final inGroup = widget.group?.itemKeys.contains(key) ?? false;
     setState(() {
       _prepared = true;
-      _showGroupIntro = inGroup && !_groupIntroSeen;
-      _showTeaching = !inGroup && card.reps == 0 && card.lastReviewedAt == null;
+      _showTeaching =
+          widget.showTeachingCards &&
+          card.reps == 0 &&
+          card.lastReviewedAt == null;
     });
   }
 
   Future<void> _grade(bool correct, Duration elapsed) async {
     await _ready;
-    if (_index < 0 || _index >= _questions.length) return;
-    final question = _questions[_index];
+    final question = _question;
+    if (question == null) return;
     final now = DateTime.now();
     final current =
         _cards[question.itemKey] ??
@@ -151,6 +195,8 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
       missedInSession: missedInSession,
     );
     if (!correct) _missedKeys.add(question.itemKey);
+    _lastCorrect = correct;
+    if (correct) _correct++;
     _cards[question.itemKey] = updated;
     await StorageService.saveCard(updated);
   }
@@ -166,19 +212,22 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
   }
 
   Future<void> _advance() async {
-    final nextAnswered = _answered + 1;
-    final hasMore = _index < _questions.length - 1;
+    final queue = _queue;
+    if (queue == null || _finishing) return;
+    queue.record(correct: _lastCorrect);
+    final answered = _answered + 1;
+    final hasMore = queue.currentKey != null;
     final restEvery = widget.restEvery;
     if (restEvery != null &&
         restEvery > 0 &&
         hasMore &&
-        nextAnswered % restEvery == 0) {
+        answered % restEvery == 0) {
       final keepGoing = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
           title: const Text('休息一下'),
-          content: Text('已完成 $nextAnswered 题。'),
+          content: Text('已完成 $answered 题。'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -199,48 +248,67 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
     }
     if (!mounted) return;
     if (!hasMore) {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('本次练完了'),
-          content: const Text('这批知识点已经过了一遍。'),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('返回'),
-            ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      Navigator.of(context).pop();
+      _answered = answered;
+      await _finish();
       return;
     }
     setState(() {
-      _answered = nextAnswered;
-      _index += 1;
+      _answered = answered;
     });
     _schedulePrepare();
   }
 
+  Future<void> _finish() async {
+    _finishing = true;
+    final onFinished = widget.onFinished;
+    if (onFinished != null) {
+      final page = await onFinished(
+        SessionResult(answered: _answered, correct: _correct),
+      );
+      if (!mounted) return;
+      if (page != null) {
+        await Navigator.of(
+          context,
+        ).pushReplacement(MaterialPageRoute(builder: (context) => page));
+        return;
+      }
+    }
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('本次练完了'),
+        content: const Text('这批知识点已经过了一遍。'),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('返回'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
   Chapter? get _currentChapter {
     if (_loading || _error != null) return null;
-    if (_index < 0 || _index >= _questions.length) return null;
-    return Chapters.forQuestionType(_questions[_index].questionType);
+    final question = _question;
+    if (question == null || _queue?.currentKey == null) return null;
+    return Chapters.forQuestionType(question.questionType);
   }
 
   /// 压栈打开，不动本页状态，返回时还在原题。
   Future<void> _openTables(Chapter chapter) async {
-    final countsTowardAnswer = !_showTeaching && !_showGroupIntro;
-    final index = _index;
+    final countsTowardAnswer = !_showTeaching && !_showIntro;
+    final position = _queue?.position;
     final openedAt = DateTime.now();
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => ChapterTablesScreen(chapter: chapter),
       ),
     );
-    if (countsTowardAnswer && index == _index) {
+    if (countsTowardAnswer && position == _queue?.position) {
       _lookupTime += DateTime.now().difference(openedAt);
     }
   }
@@ -249,7 +317,12 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
   Widget build(BuildContext context) {
     final chapter = _currentChapter;
     final scheme = Theme.of(context).colorScheme;
-    final showProgress = !_loading && _error == null && _questions.isNotEmpty;
+    final queue = _queue;
+    final showProgress =
+        !_loading && _error == null && queue != null && queue.total > 0;
+    final position = queue == null
+        ? 0
+        : (queue.position < queue.total ? queue.position : queue.total - 1);
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
@@ -266,7 +339,7 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: Text(
-                          '${_index + 1}/${_questions.length}',
+                          '${position + 1}/${queue.total}',
                           style: Theme.of(context).textTheme.labelLarge
                               ?.copyWith(color: scheme.primary),
                         ),
@@ -304,6 +377,15 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
                   ],
                 ),
               ),
+              if (showProgress)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: TactileProgressBar(
+                    value: _answered / queue.total,
+                    color: scheme.secondary,
+                    height: 10,
+                  ),
+                ),
               Expanded(child: _buildBody()),
             ],
           ),
@@ -328,31 +410,35 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
         ),
       );
     }
-    if (_questions.isEmpty) {
+    final queue = _queue;
+    final question = _question;
+    if (queue == null || queue.total == 0 || question == null) {
       return const Center(child: Text('没有要练习的内容'));
     }
-    final question = _questions[_index];
     if (!_prepared) {
       return const Center(child: CircularProgressIndicator());
     }
-    final group = widget.group;
-    if (_showGroupIntro && group != null) {
-      return GroupIntroCard(
-        group: group,
+    final intro = widget.intro;
+    if (_showIntro && intro != null) {
+      return LessonIntroCard(
+        badge: intro.badge,
+        title: intro.title,
+        subtitle: intro.subtitle,
+        tables: intro.tables,
+        mnemonic: intro.mnemonic,
         onContinue: () {
           setState(() {
-            _showGroupIntro = false;
-            _groupIntroSeen = true;
+            _introSeen = true;
           });
         },
       );
     }
     final note = TeachingNotes.forQuestion(question);
     final chapter = Chapters.forQuestionType(question.questionType);
-    final intro = TeachingNotes.forKey(question.itemKey);
-    if (_showTeaching && intro != null) {
+    final teaching = TeachingNotes.forKey(question.itemKey);
+    if (_showTeaching && teaching != null) {
       return TeachingCard(
-        note: intro,
+        note: teaching,
         onContinue: () {
           setState(() {
             _showTeaching = false;
@@ -362,7 +448,7 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
     }
     return SafeArea(
       child: FlipCard(
-        key: ValueKey('$_index:${question.itemKey}:${question.text}'),
+        key: ValueKey('${queue.position}:${question.itemKey}:${question.text}'),
         question: question,
         wrongHint: note == null ? null : '${note.fact}。${note.hint}',
         onLookup: chapter == null ? null : () => _openTables(chapter),

@@ -245,20 +245,41 @@ void main() {
     expect((await StorageService.loadCard('changsheng_stage:死'))!.lapses, 3);
   });
 
-  test('导出版本 4，版本 4 的文件可以导回', () async {
+  test('导出版本 5，带上地图进度，版本 5 的文件可以导回', () async {
     await LocalStore.instance.writeRaw(
       'srs:changsheng_stage:死',
       _card('changsheng_stage:死', 3, 100),
       pending: false,
     );
+    await StorageService.markLessonCompleted('wuxing_sheng');
     final exported = await SyncEngine.instance.exportDocument();
-    expect(exported['schema_version'], 4);
+    expect(exported['schema_version'], 5);
+    expect(
+      (exported['items'] as Map).containsKey('lesson:wuxing_sheng'),
+      isTrue,
+    );
 
     SharedPreferences.setMockInitialValues({});
     await StorageService.initialize();
     final summary = await SyncEngine.instance.importJson(jsonEncode(exported));
-    expect(summary.applied, 1);
+    expect(summary.applied, 2);
     expect((await StorageService.loadCard('changsheng_stage:死'))!.reps, 3);
+    expect(await StorageService.loadCompletedLessons(), {'wuxing_sheng'});
+  });
+
+  test('版本 4 的备份没有地图进度，按卡片推出哪些课算完成', () async {
+    final document = jsonEncode({
+      'schema_version': 4,
+      'exportedAt': 1,
+      'items': {
+        for (final input in ['木', '火', '土', '金', '水'])
+          'srs:wuxing_sheng:$input': _card('wuxing_sheng:$input', 1, 100),
+        'srs:wuxing_ke:木': _card('wuxing_ke:木', 1, 100),
+      },
+    });
+
+    await SyncEngine.instance.importJson(document);
+    expect(await StorageService.loadCompletedLessons(), {'wuxing_sheng'});
   });
 
   test('不支持的 schema_version 会被拒绝', () async {

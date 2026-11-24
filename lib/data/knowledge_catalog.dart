@@ -165,6 +165,8 @@ class KnowledgeCatalog {
     return _byKey['$questionType:$input'];
   }
 
+  static KnowledgeItem? byKey(String itemKey) => _byKey[itemKey];
+
   static StudyModule? module(String id) {
     for (final item in modules) {
       if (item.id == id) return item;

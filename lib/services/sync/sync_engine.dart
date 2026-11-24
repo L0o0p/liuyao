@@ -67,10 +67,10 @@ class SyncEngine {
     return result;
   }
 
-  /// 把复习卡片打成一份可分享的 JSON。
+  /// 把复习卡片和地图进度打成一份可分享的 JSON。
   Future<Map<String, dynamic>> exportDocument() async {
     final items = <String, Map<String, dynamic>>{};
-    for (final prefix in [LocalStore.srsPrefix]) {
+    for (final prefix in [LocalStore.srsPrefix, LocalStore.lessonPrefix]) {
       final keys = await LocalStore.instance.keysWithPrefix(prefix);
       for (final key in keys) {
         final value = await LocalStore.instance.get(key);
@@ -89,6 +89,7 @@ class SyncEngine {
   /// 校验导出文件，再按合并规则写入。不会覆盖本地较新的数据。
   /// 版本 2 的备份（进度和错题）先按启动迁移的规则转成复习卡片；
   /// 版本 2、3 里按日支_爻支记的十二长生卡再并到规则卡上。
+  /// 版本 5 之前没有地图进度，按备份里的卡片推出哪些节点算完成。
   Future<ImportResult> importJson(String raw) async {
     final decoded = jsonDecode(raw);
     if (decoded is! Map) {
@@ -96,7 +97,7 @@ class SyncEngine {
     }
     final document = Map<String, dynamic>.from(decoded);
     final version = document['schema_version'];
-    if (version != 2 && version != 3 && version != 4) {
+    if (version != 2 && version != 3 && version != 4 && version != 5) {
       throw FormatException('不支持的学习数据版本：$version');
     }
     final itemsRaw = document['items'];
@@ -121,14 +122,35 @@ class SyncEngine {
       }
     } else {
       for (final entry in items.entries) {
-        if (!entry.key.startsWith(LocalStore.srsPrefix)) continue;
+        if (!entry.key.startsWith(LocalStore.srsPrefix) &&
+            !(version == 5 && entry.key.startsWith(LocalStore.lessonPrefix))) {
+          continue;
+        }
         final value = entry.value;
         value['updatedAt'] = LocalStore.updatedAtOf(value);
         records[entry.key] = value;
       }
     }
 
-    return _applyIncoming(LocalStore.recordsWithChangShengRules(records));
+    final withRules = LocalStore.recordsWithChangShengRules(records);
+    if (version != 5) {
+      final introduced = <String>{
+        for (final entry in withRules.entries)
+          if (entry.key.startsWith(LocalStore.srsPrefix) &&
+              !LocalStore.isDeleted(entry.value))
+            entry.key.substring(LocalStore.srsPrefix.length),
+      };
+      final lessons = LocalStore.lessonRecordsFromIntroduced(
+        introduced,
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      for (final entry in lessons.entries) {
+        final stored = await LocalStore.instance.get(entry.key);
+        if (stored != null && !LocalStore.isDeleted(stored)) continue;
+        withRules[entry.key] = entry.value;
+      }
+    }
+    return _applyIncoming(withRules);
   }
 
   Future<void> _sync() async {

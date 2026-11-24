@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/knowledge_catalog.dart';
+import '../data/lesson_path.dart';
 import '../models/srs_card.dart';
 import 'srs_scheduler.dart';
 
@@ -15,12 +16,13 @@ class LocalStore {
   static final LocalStore instance = LocalStore();
 
   static const String schemaVersionKey = 'schema_version';
-  static const int currentSchemaVersion = 4;
+  static const int currentSchemaVersion = 5;
   static const String pendingSyncKey = '_pending_sync_keys';
   static const String syncCursorKey = 'sync_cursor';
 
   static const String srsPrefix = 'srs:';
   static const String srsDailyKey = 'srs_daily';
+  static const String lessonPrefix = 'lesson:';
   static const String progressPrefix = 'progress:';
   static const String wrongPrefix = 'wrong:';
   static const String legacyProgressPrefix = 'module_progress_';
@@ -127,7 +129,8 @@ class LocalStore {
 
   /// 把旧进度和错题迁到 srs:{itemKey}，再把旧十二长生卡并到规则卡上。
   /// 版本 2 之前先把 module_progress_* / wrong_questions 收成 progress: 和 wrong:。
-  /// 成功后再删旧键，并写入 schema_version = 4。
+  /// 版本 5 按已有卡片推出地图上哪些节点算完成，只跑这一次。
+  /// 成功后再删旧键，并写入 schema_version = 5。
   Future<void> migrateIfNeeded() async {
     final prefs = await _prefs();
     final version = prefs.getInt(schemaVersionKey) ?? 0;
@@ -139,8 +142,43 @@ class LocalStore {
     if (version < 3) {
       await _migrateToSrs(prefs);
     }
-    await _migrateChangSheng(prefs);
+    if (version < 4) {
+      await _migrateChangSheng(prefs);
+    }
+    if (version < 5) {
+      await _migrateLessons(prefs);
+    }
     await prefs.setInt(schemaVersionKey, currentSchemaVersion);
+  }
+
+  Future<void> _migrateLessons(SharedPreferences prefs) async {
+    final introduced = <String>{};
+    for (final key in prefs.getKeys()) {
+      if (!key.startsWith(srsPrefix)) continue;
+      final map = _readObject(prefs, key);
+      if (map == null || isDeleted(map)) continue;
+      introduced.add(key.substring(srsPrefix.length));
+    }
+    final records = lessonRecordsFromIntroduced(
+      introduced,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    for (final entry in records.entries) {
+      final existing = _readObject(prefs, entry.key);
+      if (existing != null && !isDeleted(existing)) continue;
+      await writeRaw(entry.key, entry.value, pending: true);
+    }
+  }
+
+  /// 已有卡片的知识点推出的节点完成记录。启动迁移和导入旧备份共用。
+  static Map<String, Map<String, dynamic>> lessonRecordsFromIntroduced(
+    Set<String> introduced,
+    int now,
+  ) {
+    return {
+      for (final id in LessonPath.completedFromIntroduced(introduced))
+        '$lessonPrefix$id': {'completedAt': now, 'updatedAt': now},
+    };
   }
 
   /// 旧卡写删除标记并记入待同步，其他设备同步后也会删掉。
