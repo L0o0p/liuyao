@@ -244,7 +244,7 @@ function Hero({ lessonTitle }: { lessonTitle: string }) {
           className="absolute bottom-2 h-7 w-36 rounded-full bg-surface-container-high/80 blur-[2px]"
         />
         <div className={`${styles.hero} relative drop-shadow-hero`}>
-          <CoinnyRive size={200} autoReplay />
+          <CoinnyRive size={200} mood="celebrate" />
         </div>
         <Badge className="-right-1 top-1" delay={950} size={30}>
           <span className="text-tertiary-fixed-dim">

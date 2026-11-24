@@ -756,7 +756,7 @@ function Mascot({ side, onTap }: { side: "left" | "right"; onTap: () => void }) 
         onClick={onTap}
         className="pointer-events-auto relative block drop-shadow-mascot"
       >
-        <CoinnyRive size={104} autoReplay />
+        <CoinnyRive size={104} mood="greet" />
       </button>
     </div>
   );
