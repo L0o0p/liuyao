@@ -13,6 +13,8 @@ import '../theme/app_theme.dart';
 import '../widgets/tactile.dart';
 import 'chapter_detail_screen.dart';
 import 'lesson_flow.dart';
+import 'mine_screen.dart';
+import 'study_session_screen.dart';
 
 /// 课程地图：一条连续路径，单元横幅分段，节点是一课。
 class ChaptersScreen extends StatefulWidget {
@@ -32,7 +34,9 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
 
   Map<String, SrsCard> _cards = {};
   Set<String> _completed = {};
+  List<String> _dueKeys = const [];
   bool _loading = true;
+  bool _busy = false;
   String? _selectedId;
   String? _focusedUnitId;
   var _didScrollToCurrent = false;
@@ -53,13 +57,20 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
   }
 
   Future<void> _load({bool jumpToCurrent = false}) async {
+    final now = DateTime.now();
     final cards = await StorageService.loadCards();
     final completed = await StorageService.loadCompletedLessons();
+    final plan = SrsScheduler.planToday(
+      catalogOrder: [for (final item in KnowledgeCatalog.items) item.itemKey],
+      cards: cards,
+      now: now,
+    );
     if (!mounted) return;
     final current = LessonPath.current(completed);
     setState(() {
       _cards = cards;
       _completed = completed;
+      _dueKeys = plan.dueKeys;
       _loading = false;
       if (jumpToCurrent || _selectedId == null) {
         _selectedId = current?.id ?? LessonPath.lessons.last.id;
@@ -93,6 +104,30 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
   Future<void> _start(Lesson lesson) async {
     await startLesson(context, lesson);
     if (mounted) await _load(jumpToCurrent: true);
+  }
+
+  Future<void> _review() async {
+    if (_busy || _dueKeys.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      final keys = _dueKeys;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) =>
+              StudySessionScreen(title: '复习', loadItemKeys: () async => keys),
+        ),
+      );
+      if (mounted) await _load();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openMine() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => const MineScreen()));
+    if (mounted) await _load();
   }
 
   void _tapNode(Lesson lesson) {
@@ -222,10 +257,6 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
     if (_loading) {
       return const SafeArea(bottom: false, child: SizedBox.expand());
     }
-    final itemCounts = SrsScheduler.count(
-      KnowledgeCatalog.items.map((item) => item.itemKey),
-      _cards,
-    );
     final streak = SrsScheduler.studyStreakDays(_cards.values, DateTime.now());
     final focused =
         LessonPath.unitById(_focusedUnitId ?? '') ?? LessonPath.units.first;
@@ -243,7 +274,13 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
         color: tone.wash,
         child: Column(
           children: [
-            _MapHeader(streak: streak, counts: itemCounts, tone: tone),
+            _MapHeader(
+              streak: streak,
+              dueCount: _dueKeys.length,
+              tone: tone,
+              onReview: _busy ? null : _review,
+              onOpenMine: _openMine,
+            ),
             _UnitBar(
               unit: focused,
               completed: _completed,
@@ -318,20 +355,24 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
 
 class _MapHeader extends StatelessWidget {
   final int streak;
-  final SrsCounts counts;
+  final int dueCount;
   final _MapTone tone;
+  final VoidCallback? onReview;
+  final VoidCallback onOpenMine;
 
   const _MapHeader({
     required this.streak,
-    required this.counts,
+    required this.dueCount,
     required this.tone,
+    required this.onReview,
+    required this.onOpenMine,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
       child: Row(
         children: [
           Text(
@@ -346,11 +387,27 @@ class _MapHeader extends StatelessWidget {
             iconColor: streak > 0 ? tone.node : scheme.outline,
             label: '$streak',
           ),
-          const SizedBox(width: 8),
-          _StatChip(
-            icon: Icons.star_rounded,
-            iconColor: tone.node,
-            label: '${counts.mastered}/${counts.total}',
+          if (dueCount > 0) ...[
+            const SizedBox(width: 8),
+            Semantics(
+              button: true,
+              label: '复习 $dueCount 条',
+              child: InkWell(
+                onTap: onReview,
+                borderRadius: BorderRadius.circular(20),
+                child: _StatChip(
+                  icon: Icons.history,
+                  iconColor: tone.node,
+                  label: '复习 $dueCount',
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(width: 4),
+          RoundIconButton(
+            icon: Icons.person_outline,
+            tooltip: '我的',
+            onPressed: onOpenMine,
           ),
         ],
       ),

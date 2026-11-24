@@ -22,31 +22,31 @@ void main() {
     }
   }
 
-  testWidgets('应用默认打开今日学习，页签是今日、章节、我的', (WidgetTester tester) async {
+  testWidgets('应用默认打开关卡地图，没有底部页签', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    expect(find.text('今日学习'), findsOneWidget);
-    expect(find.text('今日'), findsOneWidget);
-    expect(find.text('章节'), findsOneWidget);
-    expect(find.text('我的'), findsOneWidget);
-    expect(find.text('学习'), findsNothing);
-    expect(find.text('图鉴'), findsNothing);
-    expect(find.text('进度'), findsNothing);
+    expect(find.text('关卡地图'), findsOneWidget);
+    expect(find.text('今日学习'), findsNothing);
+    expect(find.text('今日'), findsNothing);
+    expect(find.text('章节'), findsNothing);
   });
 
-  testWidgets('今日页显示下一课，开始后先看本课引入卡，再逐条做选择题', (WidgetTester tester) async {
+  testWidgets('地图上的当前课，开始后先看本课引入卡，再逐条做选择题', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    expect(find.text('下一课：五行相生'), findsOneWidget);
-    expect(find.text('今天没有到期的复习'), findsOneWidget);
-    await tester.ensureVisible(find.text('开始这一课'));
-    await tester.tap(find.text('开始这一课'));
-    await settle(tester);
-    await settle(tester);
+    final start = find.text('开始');
+    await tester.ensureVisible(start);
+    await tester.pumpAndSettle();
+    await tester.tap(start);
+    await tester.pumpAndSettle();
 
     expect(find.text('第 1 课，共 3 课'), findsOneWidget);
     expect(find.text('五行相生'), findsWidgets);
@@ -61,8 +61,8 @@ void main() {
     expect(find.text('1/10'), findsOneWidget);
   });
 
-  testWidgets('今日页按地图进度显示下一课，只复习到期的卡', (WidgetTester tester) async {
-    final now = DateTime.now();
+  testWidgets('地图顶栏到期复习：有到期时显示复习入口，当前课跟着地图进度', (WidgetTester tester) async {
+    final past = DateTime.now().subtract(const Duration(days: 1));
     SharedPreferences.setMockInitialValues({
       'schema_version': 5,
       'lesson:wuxing_sheng': jsonEncode({'completedAt': 1, 'updatedAt': 1}),
@@ -71,7 +71,35 @@ void main() {
           SrsCard(
             itemKey: key,
             state: SrsState.review,
-            dueAt: now.add(const Duration(days: 1)),
+            dueAt: past,
+            intervalDays: 1,
+            updatedAt: 1,
+          ).toJson(),
+        ),
+    });
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MyApp());
+    await settle(tester);
+
+    expect(find.textContaining('复习 '), findsOneWidget);
+    expect(find.text('第 2 课，共 3 课'), findsOneWidget);
+    expect(find.text('五行相克'), findsWidgets);
+  });
+
+  testWidgets('没有到期复习时，地图顶栏不显示复习入口', (WidgetTester tester) async {
+    final future = DateTime.now().add(const Duration(days: 1));
+    SharedPreferences.setMockInitialValues({
+      'schema_version': 5,
+      'lesson:wuxing_sheng': jsonEncode({'completedAt': 1, 'updatedAt': 1}),
+      for (final key in LessonPath.byId('wuxing_sheng')!.itemKeys)
+        'srs:$key': jsonEncode(
+          SrsCard(
+            itemKey: key,
+            state: SrsState.review,
+            dueAt: future,
             intervalDays: 1,
             updatedAt: 1,
           ).toJson(),
@@ -80,9 +108,7 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    expect(find.text('今天没有到期的复习'), findsOneWidget);
-    expect(find.text('下一课：五行相克'), findsOneWidget);
-    expect(find.text('开始复习'), findsNothing);
+    expect(find.textContaining('复习 '), findsNothing);
   });
 
   testWidgets('打完一课点亮节点，完成页之后地图前进到下一课', (WidgetTester tester) async {
@@ -94,8 +120,6 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    await tester.tap(find.text('章节'));
-    await settle(tester);
     final start = find.text('开始');
     await tester.ensureVisible(start);
     await tester.pumpAndSettle();
@@ -281,9 +305,6 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    await tester.tap(find.text('章节'));
-    await settle(tester);
-
     expect(find.text('关卡地图'), findsOneWidget);
     expect(find.textContaining('符号基础'), findsWidgets);
     expect(find.text('第 1 单元 · 五行生克'), findsOneWidget);
@@ -313,8 +334,6 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    await tester.tap(find.text('章节'));
-    await settle(tester);
     await tester.tap(find.bySemanticsLabel('单元手册'));
     await tester.pumpAndSettle();
 
@@ -331,9 +350,6 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    await tester.tap(find.text('章节'));
-    await settle(tester);
-
     expect(find.text('符号基础 · 第 1 单元'), findsOneWidget);
 
     await tester.drag(
@@ -346,23 +362,27 @@ void main() {
     expect(find.text('符号基础 · 第 1 单元'), findsNothing);
   });
 
-  testWidgets('我的页有连续学习、整体掌握度和导入导出', (WidgetTester tester) async {
+  testWidgets('从地图顶栏进我的页：里程碑、薄弱点、设置，没有词条掌握度', (
+    WidgetTester tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    await tester.tap(find.text('我的'));
+    await tester.tap(find.byIcon(Icons.person_outline));
     await settle(tester);
+    await tester.pumpAndSettle();
 
-    expect(find.text('连续学习 0 天', findRichText: true), findsOneWidget);
+    expect(find.text('里程碑'), findsOneWidget);
+    expect(find.text('薄弱点'), findsOneWidget);
     expect(find.text('学习提醒'), findsOneWidget);
-    expect(find.text('20:00'), findsOneWidget);
+    expect(find.text('整体掌握度'), findsNothing);
+
     await tester.scrollUntilVisible(
       find.text('导出学习数据'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('整体掌握度'), findsOneWidget);
     expect(find.text('导出学习数据'), findsOneWidget);
     expect(find.text('导入学习数据'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -371,5 +391,32 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('清空全部卡片'), findsOneWidget);
+  });
+
+  testWidgets('我的页薄弱点列出答错最多的知识点', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'schema_version': 5,
+      'srs:wuxing_sheng:木': jsonEncode(
+        SrsCard(
+          itemKey: 'wuxing_sheng:木',
+          state: SrsState.learning,
+          dueAt: DateTime.now(),
+          intervalDays: 0,
+          lapses: 3,
+          updatedAt: 1,
+        ).toJson(),
+      ),
+    });
+    await tester.pumpWidget(const MyApp());
+    await settle(tester);
+
+    await tester.tap(find.byIcon(Icons.person_outline));
+    await settle(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('薄弱点'), findsOneWidget);
+    expect(find.textContaining('五行 木 所生的是什么五行？'), findsOneWidget);
+    expect(find.text('错 3 次'), findsOneWidget);
+    expect(find.text('去练这些'), findsOneWidget);
   });
 }
