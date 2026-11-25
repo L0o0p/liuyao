@@ -369,24 +369,19 @@ class _MapHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 去掉没意义的「关卡地图」标题，做成一条细状态条：最该一眼看到、也最能
+    // 激励的连续学习天数放左侧；右侧是到期才出现的复习入口和「我的」。
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+      padding: const EdgeInsets.fromLTRB(16, 4, 10, 2),
       child: Row(
         children: [
-          Text(
-            '关卡地图',
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(color: scheme.primary),
-          ),
-          const Spacer(),
           _StatChip(
             icon: Icons.local_fire_department,
             iconColor: streak > 0 ? tone.node : scheme.outline,
-            label: '$streak',
+            label: streak > 0 ? '$streak 天' : '开始连胜',
           ),
+          const Spacer(),
           if (dueCount > 0) ...[
-            const SizedBox(width: 8),
             Semantics(
               button: true,
               label: '复习 $dueCount 条',
@@ -400,8 +395,8 @@ class _MapHeader extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(width: 8),
           ],
-          const SizedBox(width: 4),
           RoundIconButton(
             icon: Icons.person_outline,
             tooltip: '我的',

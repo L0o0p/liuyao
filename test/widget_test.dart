@@ -30,7 +30,7 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    expect(find.text('关卡地图'), findsOneWidget);
+    expect(find.textContaining('符号基础'), findsWidgets);
     expect(find.text('今日学习'), findsNothing);
     expect(find.text('今日'), findsNothing);
     expect(find.text('章节'), findsNothing);
@@ -308,7 +308,6 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    expect(find.text('关卡地图'), findsOneWidget);
     expect(find.textContaining('符号基础'), findsWidgets);
     expect(find.text('第 1 单元 · 五行生克'), findsOneWidget);
     expect(find.text('第 2 单元 · 天干'), findsOneWidget);
@@ -353,7 +352,7 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await settle(tester);
 
-    expect(find.text('符号基础 · 第 1 单元'), findsOneWidget);
+    expect(find.textContaining('符号基础 · 第 1 单元'), findsOneWidget);
 
     await tester.drag(
       find.byType(SingleChildScrollView),
@@ -362,7 +361,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));
 
-    expect(find.text('符号基础 · 第 1 单元'), findsNothing);
+    expect(find.textContaining('符号基础 · 第 1 单元'), findsNothing);
   });
 
   testWidgets('从地图顶栏进我的页：里程碑、薄弱点、设置，没有词条掌握度', (
