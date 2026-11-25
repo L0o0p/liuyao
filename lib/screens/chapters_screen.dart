@@ -42,6 +42,7 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
   String? _focusedUnitId;
   var _didScrollToCurrent = false;
   var _userScrolling = false;
+  _Jump? _jump;
 
   @override
   void initState() {
@@ -87,6 +88,9 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
         (_) => _scrollTo(_selectedId),
       );
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _updateJump();
+    });
   }
 
   void _scrollTo(String? lessonId) {
@@ -98,6 +102,42 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
       ctx,
       alignment: 0.3,
       duration: reduce ? Duration.zero : const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  /// 当前课在滚动视口里看不见时，返回它在上方还是下方；看得见返回 null。
+  _Jump? _jumpFor(String lessonId) {
+    final viewport = _viewportKey.currentContext?.findRenderObject();
+    final node = _lessonKeys[lessonId]?.currentContext?.findRenderObject();
+    if (viewport is! RenderBox || !viewport.hasSize) return null;
+    if (node is! RenderBox || !node.hasSize) return null;
+    final top = viewport.localToGlobal(Offset.zero).dy;
+    final bottom = top + viewport.size.height;
+    final nodeTop = node.localToGlobal(Offset.zero).dy;
+    final nodeBottom = nodeTop + node.size.height;
+    // 底部留出浮动按钮的高度：节点被按钮挡住也算看不见。
+    if (nodeBottom > top && nodeTop < bottom - 96) return null;
+    return nodeTop < top ? _Jump.up : _Jump.down;
+  }
+
+  void _updateJump() {
+    final current = LessonPath.current(_completed);
+    final next = current == null ? null : _jumpFor(current.id);
+    if (next != _jump) setState(() => _jump = next);
+  }
+
+  void _jumpToCurrent() {
+    final current = LessonPath.current(_completed);
+    final ctx = current == null
+        ? null
+        : _lessonKeys[current.id]?.currentContext;
+    if (ctx == null) return;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    Scrollable.ensureVisible(
+      ctx,
+      alignment: 0.5,
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 420),
       curve: Curves.easeOutCubic,
     );
   }
@@ -215,6 +255,10 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
       _userScrolling = false;
       _syncFocus(haptic: haptic);
     }
+    if (notification is ScrollUpdateNotification ||
+        notification is ScrollEndNotification) {
+      _updateJump();
+    }
     return false;
   }
 
@@ -264,24 +308,36 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
     final tone = _toneFor(focused);
     final current = LessonPath.current(_completed);
     var pathIndex = 0;
-    // 背景不按阶段染色，露出 AppBackground 的浅绿圆点；阶段色只落在横幅和节点上。
-    return SafeArea(
-      bottom: false,
-      child: SizedBox.expand(
-        child: Column(
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // 网点纸跟着滚动一起移动，像在滑一张真的纸。
+        CustomPaint(painter: _PaperPainter(_scrollController)),
+        Column(
           children: [
-            _MapHeader(
-              streak: streak,
-              dueCount: _dueKeys.length,
-              tone: tone,
-              onReview: _busy ? null : _review,
-              onOpenMine: _openMine,
-            ),
-            _UnitBar(
-              unit: focused,
-              completed: _completed,
-              tone: tone,
-              onHandbook: () => _openHandbook(focused),
+            // 和官网一样，顶部（含状态栏）是不带网点的纯色底，单元条连阴影都在这块里。
+            ColoredBox(
+              color: AppColors.page,
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    _MapHeader(
+                      streak: streak,
+                      dueCount: _dueKeys.length,
+                      tone: tone,
+                      onReview: _busy ? null : _review,
+                      onOpenMine: _openMine,
+                    ),
+                    _UnitBar(
+                      unit: focused,
+                      completed: _completed,
+                      tone: tone,
+                      onHandbook: () => _openHandbook(focused),
+                    ),
+                  ],
+                ),
+              ),
             ),
             Expanded(
               child: NotificationListener<ScrollNotification>(
@@ -289,7 +345,7 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
                 child: SingleChildScrollView(
                   key: _viewportKey,
                   controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                   child: Column(
                     children: [
                       for (final stage in ChapterStages.all) ...[
@@ -340,7 +396,13 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
             ),
           ],
         ),
-      ),
+        if (_jump != null)
+          Positioned(
+            right: 16,
+            bottom: 24 + MediaQuery.paddingOf(context).bottom,
+            child: _JumpButton(up: _jump == _Jump.up, onTap: _jumpToCurrent),
+          ),
+      ],
     );
   }
 
@@ -428,7 +490,8 @@ class _UnitBar extends StatelessWidget {
     final done = unit.completedCount(completed);
     final finished = done == unit.lessons.length;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      // 底部留出阴影的 4 点，节点从阴影下面开始，不会卡进阴影里。
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
       child: AnimatedContainer(
         duration: reduce ? Duration.zero : const Duration(milliseconds: 280),
         curve: Curves.easeOut,
@@ -727,7 +790,9 @@ class _UnitDivider extends StatelessWidget {
       child: Container(height: 2, color: tone.node.withValues(alpha: 0.35)),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 24),
+      // 空隙留在分隔线上方，和上一单元的节点隔开。线下面不再留白，
+      // 这样分隔线滚进单元条后面时，节点会贴着单元条，和多邻国一样。
+      padding: const EdgeInsets.fromLTRB(8, 20, 8, 0),
       child: Row(
         children: [
           line,
@@ -1262,6 +1327,75 @@ _MapTone _toneFor(LessonUnit unit) {
   final index = LessonPath.units.indexWhere((u) => u.id == unit.id);
   final element = _elementCycle[(index < 0 ? 0 : index) % _elementCycle.length];
   return _elementTones[element]!;
+}
+
+/// 地图滚动区的网点纸：网点按滚动偏移平移，和内容一起走，像在滑一张真的纸。
+/// 网格和颜色与全局 AppBackground 的 _DotPainter 一致，静止时无缝衔接顶栏区域。
+enum _Jump { up, down }
+
+/// 当前课滑出屏幕时右下角浮出的「回到当前课程」按钮，箭头指向当前课所在方向。
+class _JumpButton extends StatelessWidget {
+  final bool up;
+  final VoidCallback onTap;
+
+  const _JumpButton({required this.up, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: up ? '回到当前课程（向上）' : '回到当前课程（向下）',
+      excludeSemantics: true,
+      child: TactileCard(
+        onTap: onTap,
+        padding: EdgeInsets.zero,
+        radius: 16,
+        depth: 4,
+        color: scheme.surfaceContainerLowest,
+        borderColor: scheme.outlineVariant,
+        shadowColor: scheme.outlineVariant,
+        child: SizedBox(
+          width: 56,
+          height: 56,
+          child: Icon(
+            up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+            size: 26,
+            color: scheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PaperPainter extends CustomPainter {
+  final ScrollController controller;
+
+  _PaperPainter(this.controller) : super(repaint: controller);
+
+  static const _step = 20.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = AppColors.page);
+    final dot = Paint()..color = AppColors.pageDot;
+    final offset = controller.hasClients ? controller.offset : 0.0;
+    final phase = offset % _step;
+    for (
+      var y = _step / 2 - phase - _step;
+      y < size.height + _step;
+      y += _step
+    ) {
+      for (var x = _step / 2; x < size.width; x += _step) {
+        canvas.drawCircle(Offset(x, y), 1.5, dot);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PaperPainter oldDelegate) =>
+      oldDelegate.controller != controller;
 }
 
 class _MapTone {

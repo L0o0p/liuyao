@@ -364,6 +364,33 @@ void main() {
     expect(find.textContaining('符号基础 · 第 1 单元'), findsNothing);
   });
 
+  testWidgets('当前课滑出屏幕时出现回到当前课按钮，点了滚回去', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MyApp());
+    await settle(tester);
+
+    expect(find.bySemanticsLabel(RegExp('回到当前课程')), findsNothing);
+
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -1600),
+    );
+    await tester.pumpAndSettle();
+
+    final upButton = find.bySemanticsLabel('回到当前课程（向上）');
+    expect(upButton, findsOneWidget);
+
+    await tester.tap(upButton);
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel(RegExp('回到当前课程')), findsNothing);
+    expect(find.textContaining('符号基础 · 第 1 单元'), findsOneWidget);
+  });
+
   testWidgets('从地图顶栏进我的页：里程碑、薄弱点、设置，没有词条掌握度', (
     WidgetTester tester,
   ) async {
