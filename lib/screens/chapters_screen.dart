@@ -10,6 +10,7 @@ import '../services/srs_scheduler.dart';
 import '../services/storage_service.dart';
 import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
+import '../widgets/coinny.dart';
 import '../widgets/tactile.dart';
 import 'chapter_detail_screen.dart';
 import 'lesson_flow.dart';
@@ -262,16 +263,11 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
         LessonPath.unitById(_focusedUnitId ?? '') ?? LessonPath.units.first;
     final tone = _toneFor(focused);
     final current = LessonPath.current(_completed);
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final colorDuration = reduce
-        ? Duration.zero
-        : const Duration(milliseconds: 280);
     var pathIndex = 0;
+    // 背景不按阶段染色，露出 AppBackground 的浅绿圆点；阶段色只落在横幅和节点上。
     return SafeArea(
       bottom: false,
-      child: AnimatedContainer(
-        duration: colorDuration,
-        color: tone.wash,
+      child: SizedBox.expand(
         child: Column(
           children: [
             _MapHeader(
@@ -780,24 +776,46 @@ class _PathStop extends StatelessWidget {
   Widget build(BuildContext context) {
     const pattern = [0.0, -1.0, -1.4, -1.0, 0.0, 1.0, 1.4, 1.0];
     final shift = pattern[pathIndex % pattern.length];
+    final node = Align(
+      alignment: Alignment(shift * 0.42, 0),
+      child: KeyedSubtree(
+        key: nodeKey,
+        child: _Node(
+          lesson: lesson,
+          status: status,
+          unitProgress: unitProgress,
+          selected: selected,
+          tone: tone,
+          onTap: onTap,
+        ),
+      ),
+    );
+    // Coinny 站在当前课节点旁、路径的另一侧；站右侧时镜像，让举起的手朝向路径。
+    final coinnyOnLeft = shift >= 0;
     return Padding(
       padding: EdgeInsets.only(bottom: selected ? 12 : 20),
       child: Column(
         children: [
-          Align(
-            alignment: Alignment(shift * 0.42, 0),
-            child: KeyedSubtree(
-              key: nodeKey,
-              child: _Node(
-                lesson: lesson,
-                status: status,
-                unitProgress: unitProgress,
-                selected: selected,
-                tone: tone,
-                onTap: onTap,
-              ),
-            ),
-          ),
+          if (status == _NodeStatus.current)
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                node,
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment(coinnyOnLeft ? -0.98 : 0.98, 0.35),
+                    child: Coinny(
+                      size: 88,
+                      mood: CoinnyMood.greet,
+                      flipped: !coinnyOnLeft,
+                      semanticLabel: 'Coinny 在当前课旁边挥手',
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
+            node,
           if (selected) ...[
             const SizedBox(height: 12),
             _LessonCard(
@@ -1233,22 +1251,25 @@ String _stageLabel(ChapterStage stage) {
   };
 }
 
-_MapTone _toneFor(LessonUnit unit) {
-  final index = Chapters.all.indexWhere(
-    (chapter) => chapter.id == unit.chapterIds.first,
-  );
-  return _chapterTones[index.clamp(0, _chapterTones.length - 1)];
-}
+/// 取色只按阶段，不按章。三个阶段色来自设计系统（tokens.css 的 stage-*，
+/// 和官网 /chapter-map 对齐）：符号基础=抹茶，起卦装盘=蜂蜜，断卦实战=赭石。
+_MapTone _toneFor(LessonUnit unit) =>
+    _stageTones[unit.stage.id] ?? _stageTones['symbols']!;
 
 class _MapTone {
-  final Color wash;
+  /// 横幅和节点的面色（stage face）。
   final Color banner;
+
+  /// 压在面色上的深色文字（stage ink，对比度 ≥ 6:1）。
   final Color onBanner;
+
+  /// 节点面色，同 banner。
   final Color node;
+
+  /// 立体投影和进度环（stage edge）。
   final Color nodeShadow;
 
   const _MapTone({
-    required this.wash,
     required this.banner,
     required this.onBanner,
     required this.node,
@@ -1256,97 +1277,23 @@ class _MapTone {
   });
 }
 
-/// 十三章各有一色：同阶段相邻，跨阶段跳开。单元取它第一章的颜色。
-const _chapterTones = [
-  _MapTone(
-    wash: Color(0xFFE7F6EA),
-    banner: Color(0xFF58CC02),
-    onBanner: Colors.white,
-    node: Color(0xFF58CC02),
-    nodeShadow: Color(0xFF3D8C00),
+const _stageTones = <String, _MapTone>{
+  'symbols': _MapTone(
+    banner: AppColors.stageSymbols,
+    onBanner: AppColors.stageSymbolsInk,
+    node: AppColors.stageSymbols,
+    nodeShadow: AppColors.stageSymbolsEdge,
   ),
-  _MapTone(
-    wash: Color(0xFFE4F4F2),
-    banner: Color(0xFF1CB0A6),
-    onBanner: Colors.white,
-    node: Color(0xFF1CB0A6),
-    nodeShadow: Color(0xFF147A73),
+  'casting': _MapTone(
+    banner: AppColors.stageCasting,
+    onBanner: AppColors.stageCastingInk,
+    node: AppColors.stageCasting,
+    nodeShadow: AppColors.stageCastingEdge,
   ),
-  _MapTone(
-    wash: Color(0xFFE8F3E4),
-    banner: Color(0xFF7AC70C),
-    onBanner: Colors.white,
-    node: Color(0xFF7AC70C),
-    nodeShadow: Color(0xFF538605),
+  'reading': _MapTone(
+    banner: AppColors.stageReading,
+    onBanner: AppColors.stageReadingInk,
+    node: AppColors.stageReading,
+    nodeShadow: AppColors.stageReadingEdge,
   ),
-  _MapTone(
-    wash: Color(0xFFE3F1EC),
-    banner: Color(0xFF2E8B6E),
-    onBanner: Colors.white,
-    node: Color(0xFF2E8B6E),
-    nodeShadow: Color(0xFF1E5E4A),
-  ),
-  _MapTone(
-    wash: Color(0xFFE6F0E8),
-    banner: Color(0xFF4B7A4E),
-    onBanner: Colors.white,
-    node: Color(0xFF4B7A4E),
-    nodeShadow: Color(0xFF335536),
-  ),
-  _MapTone(
-    wash: Color(0xFFFFF4DC),
-    banner: Color(0xFFFFC200),
-    onBanner: Color(0xFF5C3A00),
-    node: Color(0xFFFFC200),
-    nodeShadow: Color(0xFFD98200),
-  ),
-  _MapTone(
-    wash: Color(0xFFFFF0E0),
-    banner: Color(0xFFFF9600),
-    onBanner: Colors.white,
-    node: Color(0xFFFF9600),
-    nodeShadow: Color(0xFFA85400),
-  ),
-  _MapTone(
-    wash: Color(0xFFFFECE6),
-    banner: Color(0xFFFA7315),
-    onBanner: Colors.white,
-    node: Color(0xFFFA7315),
-    nodeShadow: Color(0xFFB04E08),
-  ),
-  _MapTone(
-    wash: Color(0xFFFBEAF3),
-    banner: Color(0xFFCE82FF),
-    onBanner: Colors.white,
-    node: Color(0xFFCE82FF),
-    nodeShadow: Color(0xFF9B4FD4),
-  ),
-  _MapTone(
-    wash: Color(0xFFE8EEFB),
-    banner: Color(0xFF1CB0F6),
-    onBanner: Colors.white,
-    node: Color(0xFF1CB0F6),
-    nodeShadow: Color(0xFF0E78B0),
-  ),
-  _MapTone(
-    wash: Color(0xFFE6F2FB),
-    banner: Color(0xFF2B70C9),
-    onBanner: Colors.white,
-    node: Color(0xFF2B70C9),
-    nodeShadow: Color(0xFF1B4C8A),
-  ),
-  _MapTone(
-    wash: Color(0xFFFBEDE4),
-    banner: Color(0xFFC45C26),
-    onBanner: Colors.white,
-    node: Color(0xFFC45C26),
-    nodeShadow: Color(0xFF8A3B14),
-  ),
-  _MapTone(
-    wash: Color(0xFFF4E8F6),
-    banner: Color(0xFF7B4B94),
-    onBanner: Colors.white,
-    node: Color(0xFF7B4B94),
-    nodeShadow: Color(0xFF542F66),
-  ),
-];
+};

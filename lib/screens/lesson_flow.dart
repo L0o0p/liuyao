@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import '../data/lesson_path.dart';
 import '../services/lesson_run.dart';
 import '../services/storage_service.dart';
-import '../theme/app_theme.dart';
 import '../widgets/atlas_table_view.dart';
+import '../widgets/coinny.dart';
 import '../widgets/tactile.dart';
 import 'study_session_screen.dart';
 
@@ -113,30 +113,18 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final unit = LessonPath.unitOf(widget.lesson);
     final stage = unit.stage;
-    final (
-      IconData icon,
-      Color color,
-      String headline,
-      String subtitle,
-    ) = switch (widget.level) {
+    final (String headline, String subtitle) = switch (widget.level) {
       CompletionLevel.lesson => (
-        Icons.check_rounded,
-        scheme.secondary,
         widget.lesson.isTest ? '测验完成' : '本课完成',
         widget.lesson.title,
       ),
       CompletionLevel.unit => (
-        Icons.emoji_events_rounded,
-        AppColors.cheese,
         '${unit.title} · 学完',
         '这个单元的 ${unit.lessons.length} 课全部完成。',
       ),
       CompletionLevel.stage => (
-        Icons.workspace_premium_rounded,
-        AppColors.cheese,
         '${stage.title}完成',
         _stageNext(stage.id),
       ),
@@ -157,34 +145,12 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
                         const SizedBox(height: 24),
                         SpringEntry(
                           child: Center(
-                            child: Container(
-                              width: widget.level == CompletionLevel.lesson
-                                  ? 96
-                                  : 120,
-                              height: widget.level == CompletionLevel.lesson
-                                  ? 96
-                                  : 120,
-                              decoration: BoxDecoration(
-                                color: color,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.border,
-                                  width: 3,
-                                ),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: AppColors.border,
-                                    offset: Offset(0, 5),
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                                icon,
-                                size: widget.level == CompletionLevel.lesson
-                                    ? 56
-                                    : 68,
-                                color: Colors.white,
-                              ),
+                            child: Coinny(
+                              size: widget.level == CompletionLevel.lesson
+                                  ? 140
+                                  : 160,
+                              mood: CoinnyMood.celebrate,
+                              semanticLabel: 'Coinny 在庆祝',
                             ),
                           ),
                         ),

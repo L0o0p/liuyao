@@ -42,6 +42,7 @@ dependencies:
   flutter_timezone: ^5.1.1
   flutter_localizations:
     sdk: flutter
+  rive: ^0.14.11
 
 dev_dependencies:
   flutter_test:
@@ -66,6 +67,12 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    # Coinny 的 Rive 动画：idle、wave、celebrate，使用方式见 lib/widgets/coinny.dart。
+    - assets/rive/coinny.riv
+    # 动画加载前的占位图，分别对应 celebrate 和 idle 的第一帧。
+    - assets/images/coinny.png
+    - assets/images/coinny_idle.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:
