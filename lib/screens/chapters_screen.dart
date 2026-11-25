@@ -295,16 +295,18 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
                       for (final stage in ChapterStages.all) ...[
                         if (stage != ChapterStages.all.first)
                           const SizedBox(height: 8),
-                        _StageBanner(
-                          stage: stage,
-                          completed: _completed,
-                          current: current,
-                          tone: _toneFor(
-                            LessonPath.unitsOfStage(stage.id).first,
+                        if (_showStageBanner) ...[
+                          _StageBanner(
+                            stage: stage,
+                            completed: _completed,
+                            current: current,
+                            tone: _toneFor(
+                              LessonPath.unitsOfStage(stage.id).first,
+                            ),
+                            onAction: () => _jumpToStage(stage),
                           ),
-                          onAction: () => _jumpToStage(stage),
-                        ),
-                        const SizedBox(height: 12),
+                          const SizedBox(height: 12),
+                        ],
                         for (final unit in LessonPath.unitsOfStage(
                           stage.id,
                         )) ...[
@@ -439,6 +441,8 @@ class _UnitBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: tone.banner,
           borderRadius: BorderRadius.circular(16),
+          // 和阶段牌子（_StageBanner / TactileCard）一样的 2px 描边。
+          border: Border.all(color: tone.nodeShadow, width: 2),
           boxShadow: [
             BoxShadow(color: tone.nodeShadow, offset: const Offset(0, 4)),
           ],
@@ -553,6 +557,10 @@ class _StatChip extends StatelessWidget {
     );
   }
 }
+
+/// 阶段大牌子（图一那种）暂时隐藏，阶段信息只留在吸顶的 _UnitBar 上。
+/// 需要时把它设回 true 就能恢复滚动区里的 _StageBanner。
+final bool _showStageBanner = false;
 
 class _StageBanner extends StatelessWidget {
   final ChapterStage stage;
