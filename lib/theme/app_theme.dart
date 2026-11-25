@@ -14,8 +14,9 @@ class AppColors {
   static const cheese = Color(0xFFFECB4D);
   static const honey = Color(0xFFF1C042);
 
-  static const page = Color(0xFFE5F2E0);
-  static const pageDot = Color(0xFFD3E8CD);
+  /// 背景奶油网点纸，和官网 tokens.css 的 bg-paper-dots 一致（surface + outline-variant）。
+  static const page = Color(0xFFFDF9EE);
+  static const pageDot = Color(0xFFD6C3B8);
 
   /// 卡片的奶油白。
   static const card = Color(0xFFFFFDF7);

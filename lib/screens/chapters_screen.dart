@@ -1251,22 +1251,27 @@ String _stageLabel(ChapterStage stage) {
   };
 }
 
-/// 取色只按阶段，不按章。三个阶段色来自设计系统（tokens.css 的 stage-*，
-/// 和官网 /chapter-map 对齐）：符号基础=抹茶，起卦装盘=蜂蜜，断卦实战=赭石。
-_MapTone _toneFor(LessonUnit unit) =>
-    _stageTones[unit.stage.id] ?? _stageTones['symbols']!;
+/// 每个单元按五行取色，沿相生顺序循环（木→火→土→金→水），让地图不止绿和橘。
+/// 五行色来自设计系统的 WuXingColors（见 app_theme.dart）。
+const _elementCycle = ['木', '火', '土', '金', '水'];
+
+_MapTone _toneFor(LessonUnit unit) {
+  final index = LessonPath.units.indexWhere((u) => u.id == unit.id);
+  final element = _elementCycle[(index < 0 ? 0 : index) % _elementCycle.length];
+  return _elementTones[element]!;
+}
 
 class _MapTone {
-  /// 横幅和节点的面色（stage face）。
+  /// 横幅和节点的面色（五行 border）。
   final Color banner;
 
-  /// 压在面色上的深色文字（stage ink，对比度 ≥ 6:1）。
+  /// 压在面色上的深色文字（五行 foreground，对比度 ≥ 6:1）。
   final Color onBanner;
 
   /// 节点面色，同 banner。
   final Color node;
 
-  /// 立体投影和进度环（stage edge）。
+  /// 立体投影和进度环（五行 foreground）。
   final Color nodeShadow;
 
   const _MapTone({
@@ -1277,23 +1282,13 @@ class _MapTone {
   });
 }
 
-const _stageTones = <String, _MapTone>{
-  'symbols': _MapTone(
-    banner: AppColors.stageSymbols,
-    onBanner: AppColors.stageSymbolsInk,
-    node: AppColors.stageSymbols,
-    nodeShadow: AppColors.stageSymbolsEdge,
-  ),
-  'casting': _MapTone(
-    banner: AppColors.stageCasting,
-    onBanner: AppColors.stageCastingInk,
-    node: AppColors.stageCasting,
-    nodeShadow: AppColors.stageCastingEdge,
-  ),
-  'reading': _MapTone(
-    banner: AppColors.stageReading,
-    onBanner: AppColors.stageReadingInk,
-    node: AppColors.stageReading,
-    nodeShadow: AppColors.stageReadingEdge,
-  ),
+/// 五行标签色铺到地图：border 当面色，foreground 当文字和立体投影。
+final _elementTones = <String, _MapTone>{
+  for (final entry in WuXingColors.byName.entries)
+    entry.key: _MapTone(
+      banner: entry.value.border,
+      onBanner: entry.value.foreground,
+      node: entry.value.border,
+      nodeShadow: entry.value.foreground,
+    ),
 };
