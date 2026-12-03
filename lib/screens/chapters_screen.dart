@@ -844,8 +844,9 @@ class _PathStop extends StatelessWidget {
   Widget build(BuildContext context) {
     const pattern = [0.0, -1.0, -1.4, -1.0, 0.0, 1.0, 1.4, 1.0];
     final shift = pattern[pathIndex % pattern.length];
+    final alignX = shift * 0.42;
     final node = Align(
-      alignment: Alignment(shift * 0.42, 0),
+      alignment: Alignment(alignX, 0),
       child: KeyedSubtree(
         key: nodeKey,
         child: _Node(
@@ -865,22 +866,34 @@ class _PathStop extends StatelessWidget {
       child: Column(
         children: [
           if (status == _NodeStatus.current)
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                node,
-                Positioned.fill(
-                  child: Align(
-                    alignment: Alignment(coinnyOnLeft ? -0.98 : 0.98, 0.35),
-                    child: Coinny(
-                      size: 88,
-                      mood: CoinnyMood.greet,
-                      flipped: !coinnyOnLeft,
-                      semanticLabel: 'Coinny 在当前课旁边挥手',
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // 画板四周约有 13% 留白，120 的画布里角色本体和 96 的进度环差不多高。
+                const coinnySize = 120.0;
+                const ringSize = 96.0;
+                final width = constraints.maxWidth;
+                final nodeCenter = width / 2 + alignX * (width - ringSize) / 2;
+                final left = coinnyOnLeft
+                    ? nodeCenter - ringSize / 2 - coinnySize
+                    : nodeCenter + ringSize / 2;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    node,
+                    Positioned(
+                      left: left,
+                      // 和进度环的中心对齐：进度环贴着这一列的底边。
+                      bottom: ringSize / 2 - coinnySize / 2,
+                      child: Coinny(
+                        size: coinnySize,
+                        mood: CoinnyMood.greet,
+                        flipped: !coinnyOnLeft,
+                        semanticLabel: 'Coinny 在当前课旁边挥手',
+                      ),
                     ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             )
           else
             node,
