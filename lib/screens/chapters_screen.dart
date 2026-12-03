@@ -495,7 +495,7 @@ class _UnitBar extends StatelessWidget {
       child: AnimatedContainer(
         duration: reduce ? Duration.zero : const Duration(milliseconds: 280),
         curve: Curves.easeOut,
-        padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: tone.banner,
           borderRadius: BorderRadius.circular(16),
@@ -505,71 +505,124 @@ class _UnitBar extends StatelessWidget {
             BoxShadow(color: tone.nodeShadow, offset: const Offset(0, 4)),
           ],
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${stage.title} · 第 ${LessonPath.unitNumberInStage(unit)} 单元',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: tone.onBanner.withValues(alpha: 0.85),
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    unit.title,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleLarge?.copyWith(color: tone.onBanner),
-                  ),
-                ],
-              ),
-            ),
-            if (finished)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Icon(Icons.check_circle, color: tone.onBanner, size: 18),
-              ),
-            Text(
-              '$done/${unit.lessons.length}',
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(color: tone.onBanner),
-            ),
-            const SizedBox(width: 8),
-            Semantics(
-              button: true,
-              label: '单元手册',
-              child: InkResponse(
-                onTap: onHandbook,
-                radius: 24,
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: tone.onBanner.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: tone.onBanner.withValues(alpha: 0.5),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.menu_book_rounded,
-                    color: tone.onBanner,
-                    size: 22,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${stage.title} · 第 ${LessonPath.unitNumberInStage(unit)} 单元',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: tone.onBanner.withValues(
+                                      alpha: 0.85,
+                                    ),
+                                    letterSpacing: 0.6,
+                                  ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              unit.title,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(color: tone.onBanner),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (finished)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Icon(
+                            Icons.check_circle,
+                            color: tone.onBanner,
+                            size: 18,
+                          ),
+                        ),
+                      Text(
+                        '$done/${unit.lessons.length}',
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: tone.onBanner),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ),
-          ],
+              Semantics(
+                button: true,
+                label: '单元手册',
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onHandbook,
+                    child: Container(
+                      width: 64,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          left: BorderSide(color: Color(0x1A000000), width: 2),
+                        ),
+                      ),
+                      child: CustomPaint(
+                        size: const Size(24, 24),
+                        painter: _NotebookIconPainter(tone.onBanner),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// 线稿本子，和网页章节横幅右侧的图标同一构图：圆角封面、三行字、左边装订线。
+class _NotebookIconPainter extends CustomPainter {
+  final Color color;
+
+  const _NotebookIconPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 24;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4 * s
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(4 * s, 2 * s, 16 * s, 20 * s),
+        Radius.circular(3 * s),
+      ),
+      paint,
+    );
+    for (final (x1, y1, x2, y2) in const [
+      (9.0, 7.0, 16.0, 7.0),
+      (9.0, 12.0, 16.0, 12.0),
+      (9.0, 17.0, 13.0, 17.0),
+      (2.0, 7.0, 5.0, 7.0),
+      (2.0, 12.0, 5.0, 12.0),
+      (2.0, 17.0, 5.0, 17.0),
+    ]) {
+      canvas.drawLine(Offset(x1 * s, y1 * s), Offset(x2 * s, y2 * s), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotebookIconPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _StatChip extends StatelessWidget {
