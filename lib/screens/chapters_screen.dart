@@ -1486,12 +1486,20 @@ class _MapTone {
 }
 
 /// 五行标签色铺到地图：border 当面色，foreground 当文字和立体投影。
+/// 木的标签色是荧光薄荷绿，铺成整条横幅太扎眼，改用阶段一的抹茶。
 final _elementTones = <String, _MapTone>{
   for (final entry in WuXingColors.byName.entries)
-    entry.key: _MapTone(
-      banner: entry.value.border,
-      onBanner: entry.value.foreground,
-      node: entry.value.border,
-      nodeShadow: entry.value.foreground,
-    ),
+    entry.key: entry.key == '木'
+        ? const _MapTone(
+            banner: AppColors.stageSymbols,
+            onBanner: AppColors.stageSymbolsInk,
+            node: AppColors.stageSymbols,
+            nodeShadow: AppColors.stageSymbolsEdge,
+          )
+        : _MapTone(
+            banner: entry.value.border,
+            onBanner: entry.value.foreground,
+            node: entry.value.border,
+            nodeShadow: entry.value.foreground,
+          ),
 };
