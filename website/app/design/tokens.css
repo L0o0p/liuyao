@@ -100,6 +100,21 @@
   --color-stage-reading-ink: #3b1a06;
   --color-stage-reading-soft: #fbe6d8;
 
+  /* ---- 五行相生图（app/components/wuxing/） ---- */
+  --color-wuxing-paper: #f8f3e3;
+  --color-wuxing-ink: #5b3a1f; /* 圆圈和箭头的描边、浅底上的字 */
+  --color-wuxing-cream: #fbf1dc; /* 图标和深底上的字 */
+  --color-wuxing-arrow: #7bb466;
+  --color-wuxing-ring: #86bc74; /* 中间「相生」的胶囊描边 */
+  --color-wuxing-ke: #e0533f; /* 相克的箭头和胶囊描边 */
+  --color-wuxing-shadow: rgb(91 58 31 / 0.14);
+  --color-wuxing-wood: #6fa95b;
+  --color-wuxing-fire: #ee6a58;
+  --color-wuxing-earth: #f5c24f;
+  --color-wuxing-earth-deep: #e49b35; /* 山尖 */
+  --color-wuxing-metal: #e5dfce;
+  --color-wuxing-water: #6bb5e2;
+
   /* ---- 做题反馈 ---- */
   --color-feedback-correct: #58cc02;
   --color-feedback-correct-edge: #58a700;

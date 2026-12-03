@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/atlas_tables.dart';
 import '../theme/app_theme.dart';
 import 'tactile.dart';
+import 'wu_xing_diagram.dart';
 import 'yao_gua_guide.dart';
 
 /// 一章的口诀卡和全部对照表卡。点选一行会高亮，地支指诀和属性表联动。
@@ -570,6 +571,12 @@ class AtlasTableView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (table.title == '铜钱结果') return const YaoGuaCoinList();
     if (table.title == '装爻顺序') return const YaoGuaOrderList();
+    if (table.title == '五行相生') {
+      return const WuXingDiagram(relation: WuXingRelation.sheng);
+    }
+    if (table.title == '五行相克') {
+      return const WuXingDiagram(relation: WuXingRelation.ke);
+    }
     final scheme = Theme.of(context).colorScheme;
     final columnCount = table.columns.length;
     final headerStyle = Theme.of(

@@ -11,6 +11,7 @@ import 'package:liuyao/screens/study_session_screen.dart';
 import 'package:liuyao/theme/app_theme.dart';
 import 'package:liuyao/widgets/choice_label.dart';
 import 'package:liuyao/widgets/coinny.dart';
+import 'package:liuyao/widgets/wu_xing_diagram.dart';
 import 'package:liuyao/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -339,7 +340,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('单元手册'));
     await tester.pumpAndSettle();
 
-    expect(find.text('生与克'), findsOneWidget);
+    expect(find.byType(WuXingDiagram), findsWidgets);
     expect(find.text('练这一章'), findsOneWidget);
   });
 

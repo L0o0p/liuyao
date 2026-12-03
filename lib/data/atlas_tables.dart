@@ -58,12 +58,19 @@ AtlasChapter wuXingAtlas() {
     title: '五行生克',
     summary: '木生火，火生土，土生金，金生水，水生木。木克土，土克水，水克火，火克金，金克木。',
     tables: [
+      // 这两张表在手册和课前卡里画成五行图（WuXingDiagram），行数据给出题用。
       AtlasTable(
-        title: '生与克',
-        columns: ['五行', '所生', '所克'],
+        title: '五行相生',
+        columns: ['五行', '所生'],
         rows: [
-          for (final name in wuXingSheng.keys)
-            [name, wuXingSheng[name]!, wuXingKe[name]!],
+          for (final entry in wuXingSheng.entries) [entry.key, entry.value],
+        ],
+      ),
+      AtlasTable(
+        title: '五行相克',
+        columns: ['五行', '所克'],
+        rows: [
+          for (final entry in wuXingKe.entries) [entry.key, entry.value],
         ],
       ),
     ],

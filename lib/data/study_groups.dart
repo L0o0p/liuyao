@@ -142,7 +142,7 @@ List<StudyGroup> _buildGroups() {
       chapterId: 'wuxing_shengke',
       types: ['wuxing_sheng'],
       tables: [
-        _pick(_table(wuXing, '生与克'), ['五行', '所生']),
+        _table(wuXing, '五行相生'),
       ],
       mnemonic: '木生火，火生土，土生金，金生水，水生木。',
     ),
@@ -152,7 +152,7 @@ List<StudyGroup> _buildGroups() {
       chapterId: 'wuxing_shengke',
       types: ['wuxing_ke'],
       tables: [
-        _pick(_table(wuXing, '生与克'), ['五行', '所克']),
+        _table(wuXing, '五行相克'),
       ],
       mnemonic: '木克土，土克水，水克火，火克金，金克木。',
     ),
