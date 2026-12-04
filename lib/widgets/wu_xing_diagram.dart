@@ -29,8 +29,7 @@ class WuXingDiagram extends StatelessWidget {
               return Stack(
                 children: [
                   Positioned.fill(child: SvgPicture.string(variant.svg)),
-                  for (final element in _WuXing.values)
-                    _label(element, s),
+                  for (final element in _WuXing.values) _label(element, s),
                   Positioned(
                     left: 386 * s,
                     top: 448 * s,
@@ -92,6 +91,37 @@ const _canvas = 1024.0;
 const _ink = Color(0xFF5B3A1F);
 const _cream = '#FBF1DC';
 const _inkHex = '#5B3A1F';
+
+/// 五行图标用哪一行。和 [WuXingGlyph] 一起给方位盘这类图复用。
+enum WuXingElement { wood, fire, earth, metal, water }
+
+/// 五行图标，和相生相克图里的是同一套。镂空用的是本行底色，要放在同色圆底上。
+class WuXingGlyph extends StatelessWidget {
+  final WuXingElement element;
+
+  const WuXingGlyph(this.element, {super.key});
+
+  static Color faceOf(WuXingElement element) {
+    final rgb = int.parse(_elementOf[element]!.face.substring(1), radix: 16);
+    return Color(0xFF000000 | rgb);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture.string(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+      '${_glyph(_elementOf[element]!)}</svg>',
+    );
+  }
+}
+
+const _elementOf = {
+  WuXingElement.wood: _WuXing.wood,
+  WuXingElement.fire: _WuXing.fire,
+  WuXingElement.earth: _WuXing.earth,
+  WuXingElement.metal: _WuXing.metal,
+  WuXingElement.water: _WuXing.water,
+};
 
 enum _WuXing {
   fire('火', '#EE6A58', Color(0xFFFBF1DC), -90),

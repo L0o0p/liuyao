@@ -134,8 +134,6 @@ List<Chapter> _buildChapters() {
         'gan_yinyang',
         'gan_direction',
         'gan_season',
-        'gan_month',
-        'gan_time',
       ],
     ),
     Chapter(

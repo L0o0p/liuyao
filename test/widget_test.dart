@@ -9,6 +9,7 @@ import 'package:liuyao/models/srs_card.dart';
 import 'package:liuyao/screens/chapter_detail_screen.dart';
 import 'package:liuyao/screens/study_session_screen.dart';
 import 'package:liuyao/theme/app_theme.dart';
+import 'package:liuyao/widgets/atlas_table_view.dart';
 import 'package:liuyao/widgets/choice_label.dart';
 import 'package:liuyao/widgets/coinny.dart';
 import 'package:liuyao/widgets/wu_xing_diagram.dart';
@@ -392,9 +393,7 @@ void main() {
     expect(find.textContaining('符号基础 · 第 1 单元'), findsOneWidget);
   });
 
-  testWidgets('从地图顶栏进我的页：里程碑、薄弱点、设置，没有词条掌握度', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('从地图顶栏进我的页：里程碑、薄弱点、设置，没有词条掌握度', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());
     await settle(tester);
@@ -448,5 +447,65 @@ void main() {
     expect(find.textContaining('五行 木 所生的是什么五行？'), findsOneWidget);
     expect(find.text('错 3 次'), findsOneWidget);
     expect(find.text('去练这些'), findsOneWidget);
+  });
+
+  testWidgets('天干阴阳五行课画成取象图，只包含这一课的干', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final table = LessonPath.byId('tiangan_jia_ding')!.tables.single;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(body: AtlasTableView(table: table)),
+      ),
+    );
+    expect(find.text('阳 (Yang) · 外放、刚强'), findsOneWidget);
+    expect(find.text('参天大树'), findsOneWidget);
+    expect(find.text('灯烛之火'), findsOneWidget);
+    expect(find.text('高山岩石'), findsNothing);
+    expect(find.text('甲'), findsOneWidget);
+  });
+
+  testWidgets('天干方位课画成上南下北的方位盘', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final table = LessonPath.byId('tiangan_direction')!.tables.single;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(body: AtlasTableView(table: table)),
+      ),
+    );
+    expect(find.text('甲乙'), findsOneWidget);
+    expect(find.text('丙丁'), findsOneWidget);
+    expect(find.text('戊己'), findsOneWidget);
+    expect(find.text('庚辛'), findsOneWidget);
+    expect(find.text('壬癸'), findsOneWidget);
+    expect(find.text('王'), findsNothing);
+    expect(find.text('东'), findsOneWidget);
+    expect(find.text('南'), findsOneWidget);
+    expect(find.text('方位'), findsNothing);
+  });
+
+  testWidgets('天干手册在对照表前放完整取象图', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: ChapterDetailScreen(chapter: Chapters.byId('tiangan')!),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('江河湖海'), findsOneWidget);
+    expect(find.text('雨露云雾'), findsOneWidget);
+    expect(find.text('天干属性'), findsOneWidget);
   });
 }

@@ -313,8 +313,6 @@ List<LessonUnit> _buildUnits() {
       ], '戊己中央土，庚辛西方金，壬癸北方水；戊庚壬为阳，己辛癸为阴。'),
       _fromGroup('tiangan_direction'),
       _fromGroup('tiangan_season'),
-      _fromGroup('tiangan_month'),
-      _fromGroup('tiangan_time'),
     ],
   );
 

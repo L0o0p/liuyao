@@ -12,9 +12,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('14 个单元、65 个节点，每条知识点恰好属于一个普通课', () {
+  test('14 个单元、63 个节点，每条知识点恰好属于一个普通课', () {
     expect(LessonPath.units, hasLength(14));
-    expect(LessonPath.lessons, hasLength(65));
+    expect(LessonPath.lessons, hasLength(63));
     final owners = <String, List<String>>{};
     for (final lesson in LessonPath.lessons) {
       for (final key in lesson.itemKeys) {
@@ -86,8 +86,6 @@ void main() {
       '戊己庚辛壬癸 · 五行阴阳',
       '天干方位',
       '天干季节',
-      '天干月份',
-      '天干时辰',
       '天干测验',
     ]);
     final first = tianGan.lessons.first;

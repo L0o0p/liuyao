@@ -120,9 +120,7 @@ class KnowledgeCatalog {
     'zhi_direction': '地支方位',
     'gan_season': '天干季节',
     'zhi_season': '地支季节',
-    'gan_month': '天干月份',
     'zhi_month': '地支月份',
-    'gan_time': '天干时辰',
     'zhi_time': '地支时辰',
     'zhi_hour': '地支时辰钟点',
     'zhi_liuhe': '六合',
@@ -671,25 +669,11 @@ List<KnowledgeItem> _buildItems() {
     pool: seasons,
   );
   addNamed(
-    type: 'gan_month',
-    names: ganNames,
-    answerOf: getGanMonth,
-    textOf: (name) => '$name 对应的月份是？',
-    pool: months,
-  );
-  addNamed(
     type: 'zhi_month',
     names: zhiNames,
     answerOf: getZhiMonth,
     textOf: (name) => '$name 对应的月份是？',
     pool: months,
-  );
-  addNamed(
-    type: 'gan_time',
-    names: ganNames,
-    answerOf: getGanTime,
-    textOf: (name) => '$name 对应的时辰是？',
-    pool: shiChen,
   );
   addNamed(
     type: 'zhi_time',
@@ -1027,7 +1011,6 @@ List<StudyModule> _buildModules() {
         'zhi_direction',
         'gan_season',
         'zhi_season',
-        'gan_month',
         'zhi_month',
       ],
       firstRound: FirstRoundKind.eachItem,
@@ -1038,7 +1021,7 @@ List<StudyModule> _buildModules() {
       subtitle: '时辰与时间段',
       icon: Icons.schedule,
       color: Colors.purple,
-      questionTypes: ['gan_time', 'zhi_time', 'zhi_hour'],
+      questionTypes: ['zhi_time', 'zhi_hour'],
       firstRound: FirstRoundKind.eachItem,
     ),
     StudyModule(
@@ -1065,9 +1048,7 @@ List<StudyModule> _buildModules() {
         'zhi_direction',
         'gan_season',
         'zhi_season',
-        'gan_month',
         'zhi_month',
-        'gan_time',
         'zhi_time',
         'zhi_hour',
         'wuxing_sheng',

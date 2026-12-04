@@ -15,7 +15,6 @@ import 'package:liuyao/data/zhi_relations.dart';
 import 'package:liuyao/models/question.dart';
 import 'package:liuyao/models/wrong_question_record.dart';
 import 'package:liuyao/services/question_reconstructor.dart';
-import 'package:liuyao/services/questions.dart';
 import 'package:liuyao/services/rule_functions.dart';
 
 void main() {
@@ -31,8 +30,6 @@ void main() {
       'gan_yinyang',
       'gan_direction',
       'gan_season',
-      'gan_month',
-      'gan_time',
       'zhi_wuxing',
       'zhi_yinyang',
       'zhi_direction',
@@ -140,10 +137,6 @@ void main() {
     final hour = KnowledgeCatalog.generateQuestion('zhi_hour', '子');
     expect(hour.correctAnswer, '23-1');
     expect(hour.itemKey, 'zhi_hour:子');
-
-    final ganTime = Questions.generateGanTimeQuestion(gan: '甲');
-    expect(ganTime.correctAnswer, '寅时');
-    expect(ganTime.itemKey, 'gan_time:甲');
   });
 
   test('十二长生只有 17 张规则卡：12 个阶段和 5 个五行起点', () {

@@ -45,13 +45,6 @@ class TeachingNotes {
           hint:
               '从甲起阳阴相间。阳：${_same(tianGan, 'yinYang', '阳')}。阴：${_same(tianGan, 'yinYang', '阴')}。',
         );
-      case 'gan_month':
-      case 'gan_time':
-        return TeachingNote(
-          title: KnowledgeCatalog.questionTypeLabel(item.questionType),
-          fact: '${item.input}对应${item.correctAnswer}',
-          hint: '十天干按甲到癸，月份从正月排到十月，时辰从寅时排到子时。',
-        );
       case 'zhi_wuxing':
         return TeachingNote(
           title: '地支五行',

@@ -141,9 +141,7 @@ List<StudyGroup> _buildGroups() {
       title: '五行相生',
       chapterId: 'wuxing_shengke',
       types: ['wuxing_sheng'],
-      tables: [
-        _table(wuXing, '五行相生'),
-      ],
+      tables: [_table(wuXing, '五行相生')],
       mnemonic: '木生火，火生土，土生金，金生水，水生木。',
     ),
     byTypes(
@@ -151,9 +149,7 @@ List<StudyGroup> _buildGroups() {
       title: '五行相克',
       chapterId: 'wuxing_shengke',
       types: ['wuxing_ke'],
-      tables: [
-        _table(wuXing, '五行相克'),
-      ],
+      tables: [_table(wuXing, '五行相克')],
       mnemonic: '木克土，土克水，水克火，火克金，金克木。',
     ),
     ganGroup(
@@ -183,14 +179,6 @@ List<StudyGroup> _buildGroups() {
       'gan_season',
       '季节',
       '甲乙春，丙丁夏，戊己长夏，庚辛秋，壬癸冬。',
-    ),
-    ganGroup('tiangan_month', '天干月份', 'gan_month', '月份', '从甲到癸，依次对应正月到十月。'),
-    ganGroup(
-      'tiangan_time',
-      '天干时辰',
-      'gan_time',
-      '时辰',
-      '甲寅乙卯，丙巳丁午，戊辰己未，庚申辛酉，壬亥癸子。',
     ),
     zhiGroup(
       'dizhi_wuxing',

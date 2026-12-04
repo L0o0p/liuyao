@@ -131,8 +131,8 @@ void main() {
           dueAt: now.add(const Duration(days: 5)),
           intervalDays: 5,
         ),
-      'gan_month:甲': SrsCard(
-        itemKey: 'gan_month:甲',
+      'gan_season:甲': SrsCard(
+        itemKey: 'gan_season:甲',
         state: SrsState.learning,
         dueAt: now,
         intervalDays: 0,
@@ -148,7 +148,7 @@ void main() {
     final seen = _play(run, (_, _) => true);
     expect(seen, hasLength(15));
     expect(seen.toSet(), hasLength(15));
-    expect(seen, contains('gan_month:甲'));
+    expect(seen, contains('gan_season:甲'));
     for (final keys in lessonKeys) {
       expect(seen.where(keys.contains).length, greaterThanOrEqualTo(2));
     }

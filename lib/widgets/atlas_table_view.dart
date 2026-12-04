@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../data/atlas_tables.dart';
 import '../theme/app_theme.dart';
 import 'tactile.dart';
+import 'tian_gan_chart.dart';
+import 'tian_gan_direction_chart.dart';
 import 'wu_xing_diagram.dart';
 import 'yao_gua_guide.dart';
 
@@ -57,6 +59,13 @@ class _AtlasChapterViewState extends State<AtlasChapterView> {
             text: widget.chapter.summary,
           ),
         ),
+        if (widget.chapter.title == '天干') ...[
+          const SizedBox(height: 12),
+          const SpringEntry(
+            delay: Duration(milliseconds: 120),
+            child: TactileCard(child: TianGanYinYangChart()),
+          ),
+        ],
         for (var i = 0; i < tables.length; i++) ...[
           const SizedBox(height: 12),
           SpringEntry(
@@ -550,6 +559,18 @@ class _JointPillState extends State<_JointPill> {
   }
 }
 
+/// 课前卡里的天干表只剩五行和阴阳，换成取象图。手册里的全表仍是对照表。
+bool _isTianGanYinYang(AtlasTable table) {
+  if (table.title != '天干属性' || table.columns.length != 3) return false;
+  return table.columns.toSet().containsAll(['天干', '五行', '阴阳']);
+}
+
+/// 天干方位课只剩天干和方位两列，换成上南下北的方位盘。
+bool _isTianGanDirection(AtlasTable table) {
+  if (table.title != '天干属性' || table.columns.length != 2) return false;
+  return table.columns.toSet().containsAll(['天干', '方位']);
+}
+
 /// 表头是圆角底条，每行是一张小卡片。列多时横向滚动。
 class AtlasTableView extends StatelessWidget {
   final AtlasTable table;
@@ -576,6 +597,14 @@ class AtlasTableView extends StatelessWidget {
     }
     if (table.title == '五行相克') {
       return const WuXingDiagram(relation: WuXingRelation.ke);
+    }
+    if (_isTianGanYinYang(table)) {
+      return TianGanYinYangChart(
+        stems: {for (final row in table.rows) row.first},
+      );
+    }
+    if (_isTianGanDirection(table)) {
+      return const TianGanDirectionChart();
     }
     final scheme = Theme.of(context).colorScheme;
     final columnCount = table.columns.length;
