@@ -74,6 +74,7 @@ flutter:
     # 动画加载前的占位图，分别对应 celebrate 和 idle 的第一帧。
     - assets/images/coinny.png
     - assets/images/coinny_idle.png
+    - assets/六合.jpg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

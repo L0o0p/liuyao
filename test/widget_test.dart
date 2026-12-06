@@ -10,6 +10,7 @@ import 'package:liuyao/screens/chapter_detail_screen.dart';
 import 'package:liuyao/screens/study_session_screen.dart';
 import 'package:liuyao/theme/app_theme.dart';
 import 'package:liuyao/widgets/atlas_table_view.dart';
+import 'package:liuyao/widgets/di_zhi_liuhe_chart.dart';
 import 'package:liuyao/widgets/choice_label.dart';
 import 'package:liuyao/widgets/coinny.dart';
 import 'package:liuyao/widgets/wu_xing_diagram.dart';
@@ -575,6 +576,24 @@ void main() {
     expect(find.text('南'), findsOneWidget);
     expect(find.text('北'), findsOneWidget);
     expect(find.text('月份'), findsNothing);
+  });
+
+  testWidgets('六合课用地支六合图', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final table = LessonPath.byId('liuhe')!.tables.single;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(body: AtlasTableView(table: table)),
+      ),
+    );
+    expect(find.byType(DiZhiLiuHeChart), findsOneWidget);
+    final image = tester.widget<Image>(find.byType(Image));
+    expect((image.image as AssetImage).assetName, DiZhiLiuHeChart.asset);
+    expect(find.text('相合'), findsNothing);
   });
 
   testWidgets('地支时辰和钟点课画成同一只时钟', (WidgetTester tester) async {

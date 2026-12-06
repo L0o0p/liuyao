@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import 'tactile.dart';
 import 'di_zhi_chart.dart';
 import 'di_zhi_direction_chart.dart';
+import 'di_zhi_liuhe_chart.dart';
 import 'di_zhi_month_chart.dart';
 import 'di_zhi_time_chart.dart';
 import 'tian_gan_chart.dart';
@@ -655,6 +656,9 @@ class AtlasTableView extends StatelessWidget {
     }
     if (_isDiZhiClock(table)) {
       return const DiZhiTimeChart();
+    }
+    if (table.title == '六合') {
+      return const DiZhiLiuHeChart();
     }
     final scheme = Theme.of(context).colorScheme;
     final columnCount = table.columns.length;
