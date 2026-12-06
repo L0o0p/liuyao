@@ -29,14 +29,14 @@ class TianGanYinYangChart extends StatelessWidget {
             Expanded(
               child: _PolarityPill(
                 color: Color(0xFFE0923A),
-                label: '阳 (Yang) · 外放、刚强',
+                label: '阳 · 外放、刚强',
               ),
             ),
             SizedBox(width: 8),
             Expanded(
               child: _PolarityPill(
                 color: Color(0xFF7DAA62),
-                label: '阴 (Yin) · 内敛、柔和',
+                label: '阴 · 内敛、柔和',
               ),
             ),
           ],

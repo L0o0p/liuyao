@@ -461,7 +461,8 @@ void main() {
         home: Scaffold(body: AtlasTableView(table: table)),
       ),
     );
-    expect(find.text('阳 (Yang) · 外放、刚强'), findsOneWidget);
+    expect(find.text('阳 · 外放、刚强'), findsOneWidget);
+    expect(find.textContaining('Yang'), findsNothing);
     expect(find.text('参天大树'), findsOneWidget);
     expect(find.text('灯烛之火'), findsOneWidget);
     expect(find.text('高山岩石'), findsNothing);
@@ -507,5 +508,123 @@ void main() {
     expect(find.text('江河湖海'), findsOneWidget);
     expect(find.text('雨露云雾'), findsOneWidget);
     expect(find.text('天干属性'), findsOneWidget);
+  });
+
+  testWidgets('地支阴阳五行课画成取象图，只包含这一课的支', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final table = LessonPath.byId('dizhi_mu_huo')!.tables.single;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(body: AtlasTableView(table: table)),
+      ),
+    );
+    expect(find.text('虎'), findsOneWidget);
+    expect(find.text('马'), findsOneWidget);
+    expect(find.text('猴'), findsNothing);
+    expect(find.text('山林猛虎'), findsNothing);
+    expect(find.text('寅'), findsOneWidget);
+  });
+
+  testWidgets('地支方位课画成上南下北的方位盘', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final table = LessonPath.byId('dizhi_direction')!.tables.single;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(body: AtlasTableView(table: table)),
+      ),
+    );
+    expect(find.text('午'), findsOneWidget);
+    expect(find.text('子'), findsOneWidget);
+    expect(find.text('卯'), findsOneWidget);
+    expect(find.text('酉'), findsOneWidget);
+    expect(find.text('丑寅'), findsOneWidget);
+    expect(find.text('东北'), findsOneWidget);
+    expect(find.text('方位'), findsNothing);
+  });
+
+  testWidgets('地支月份课画成四季方位轮', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final table = LessonPath.byId('dizhi_month')!.tables.single;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(body: AtlasTableView(table: table)),
+      ),
+    );
+    expect(find.text('午'), findsOneWidget);
+    expect(find.text('五月'), findsOneWidget);
+    expect(find.text('寅'), findsOneWidget);
+    expect(find.text('正月'), findsOneWidget);
+    expect(find.text('子'), findsOneWidget);
+    expect(find.text('十一月'), findsOneWidget);
+    expect(find.text('春'), findsOneWidget);
+    expect(find.text('夏'), findsOneWidget);
+    expect(find.text('秋'), findsOneWidget);
+    expect(find.text('冬'), findsOneWidget);
+    expect(find.text('南'), findsOneWidget);
+    expect(find.text('北'), findsOneWidget);
+    expect(find.text('月份'), findsNothing);
+  });
+
+  testWidgets('地支时辰和钟点课画成同一只时钟', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Future<void> pump(String lessonId) async {
+      final table = LessonPath.byId(lessonId)!.tables.single;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(body: AtlasTableView(table: table)),
+        ),
+      );
+    }
+
+    await pump('dizhi_time');
+    expect(find.text('午'), findsOneWidget);
+    expect(find.text('11-13点'), findsOneWidget);
+    expect(find.text('子'), findsOneWidget);
+    expect(find.text('23-1点'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('时辰'), findsNothing);
+
+    await pump('dizhi_hour');
+    expect(find.text('酉'), findsOneWidget);
+    expect(find.text('17-19点'), findsOneWidget);
+    expect(find.text('18'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+    expect(find.text('钟点'), findsNothing);
+  });
+
+  testWidgets('地支手册在对照表前放完整取象图', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: ChapterDetailScreen(chapter: Chapters.byId('dizhi')!),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('龙'), findsOneWidget);
+    expect(find.text('猪'), findsOneWidget);
+    expect(find.text('地支属性'), findsOneWidget);
   });
 }

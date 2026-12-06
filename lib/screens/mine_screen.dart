@@ -14,11 +14,10 @@ import '../services/study_reminder.dart';
 import '../services/study_reminder_plan.dart';
 import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
-import '../widgets/mastery_counts.dart' show InfoNote;
 import '../widgets/tactile.dart';
 import 'study_session_screen.dart';
 
-/// 里程碑（学完的单元和阶段）、薄弱点，以及学习提醒、数据导入导出、清空卡片等设置。
+/// 从地图右上角进入：学完进度、薄弱点、提醒和数据。
 class MineScreen extends StatefulWidget {
   const MineScreen({super.key});
 
@@ -235,7 +234,7 @@ class _MineScreenState extends State<MineScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('清空全部卡片'),
-        content: const Text('确定要清掉全部复习卡片吗？所有知识点都会变成未学。'),
+        content: const Text('复习记录和课程进度都会清掉，知识点变成未学，地图上的课重新锁定。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -260,8 +259,8 @@ class _MineScreenState extends State<MineScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final weak = _weakPoints();
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
@@ -269,7 +268,7 @@ class _MineScreenState extends State<MineScreen> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
                 child: Row(
                   children: [
                     RoundIconButton(
@@ -277,17 +276,11 @@ class _MineScreenState extends State<MineScreen> {
                       tooltip: '返回',
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
-                    Expanded(
-                      child: Text(
-                        '我的',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ),
-                    RoundIconButton(
-                      icon: Icons.refresh,
-                      tooltip: '刷新',
-                      onPressed: _load,
+                    const SizedBox(width: 4),
+                    Text(
+                      '我的',
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(color: scheme.primary),
                     ),
                   ],
                 ),
@@ -296,60 +289,41 @@ class _MineScreenState extends State<MineScreen> {
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : ListView(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          12,
+                          20,
+                          16 + MediaQuery.paddingOf(context).bottom,
+                        ),
                         children: [
                           _MilestonesCard(completed: _completed),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                           _WeakPointsCard(
                             items: weak,
                             onPractice: () =>
                                 _practiceWeak([for (final w in weak) w.key]),
                           ),
-                          const SizedBox(height: 12),
-                          _ReminderCard(
-                            settings: _reminder,
+                          const SizedBox(height: 16),
+                          _SettingsCard(
+                            reminder: _reminder,
                             cards: _cards,
                             studiedToday: _studiedToday,
-                            busy: _reminderBusy,
-                            onEnabled: _setReminderEnabled,
+                            reminderBusy: _reminderBusy,
+                            transferring: _transferring,
+                            onReminderEnabled: _setReminderEnabled,
                             onPickTime: _pickReminderTime,
-                          ),
-                          const SizedBox(height: 12),
-                          _TransferCard(
-                            busy: _transferring,
                             onExport: _exportLearningData,
                             onImport: _importLearningData,
                           ),
-                          const SizedBox(height: 24),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.warning_amber,
-                                size: 16,
-                                color: scheme.outline,
+                          const SizedBox(height: 8),
+                          Center(
+                            child: TextButton(
+                              onPressed: _clearAll,
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.wrong,
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '敏感数据管理区',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: scheme.outline),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          TactileButton(
-                            label: '清空全部卡片',
-                            icon: Icons.delete_forever,
-                            style: TactileButtonStyle.danger,
-                            onPressed: _clearAll,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '此操作将移除本地复习进度，建议提前导出备份',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(color: scheme.outline),
+                              child: const Text('清空全部卡片'),
+                            ),
                           ),
                         ],
                       ),
@@ -410,7 +384,7 @@ class _WeakItem {
   });
 }
 
-/// 里程碑：已学完的课数，以及每个阶段的单元进度和学完徽章。
+/// 学完了多少课，以及三个阶段各走完几个单元。
 class _MilestonesCard extends StatelessWidget {
   final Set<String> completed;
 
@@ -424,32 +398,42 @@ class _MilestonesCard extends StatelessWidget {
         .length;
     final totalLessons = LessonPath.lessons.length;
     final current = LessonPath.current(completed);
-    final currentUnitId = current == null
-        ? null
-        : LessonPath.unitOf(current).id;
     return TactileCard(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionTitle(
-            title: '里程碑',
-            icon: Icons.emoji_events_outlined,
-            trailing: Pill(
-              label: '已学完 $doneLessons/$totalLessons 课',
-              background: scheme.surfaceContainerHigh,
-              foreground: scheme.onSurfaceVariant,
-              border: AppColors.border.withValues(alpha: 0.2),
-            ),
+          Text('里程碑', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$doneLessons',
+                style: Theme.of(
+                  context,
+                ).textTheme.headlineLarge?.copyWith(color: scheme.primary),
+              ),
+              Text(
+                ' / $totalLessons 课',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(color: scheme.outline),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 2),
+          Text(
+            current == null
+                ? '入门路径已经走完'
+                : '下一课 · ${LessonPath.unitOf(current).title}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 16),
           for (final stage in ChapterStages.all) ...[
-            _StageMilestone(
-              stage: stage,
-              completed: completed,
-              currentUnitId: currentUnitId,
-            ),
-            if (stage != ChapterStages.all.last) const SizedBox(height: 14),
+            _StageLine(stage: stage, completed: completed),
+            if (stage != ChapterStages.all.last) const SizedBox(height: 12),
           ],
         ],
       ),
@@ -457,120 +441,64 @@ class _MilestonesCard extends StatelessWidget {
   }
 }
 
-class _StageMilestone extends StatelessWidget {
+class _StageLine extends StatelessWidget {
   final ChapterStage stage;
   final Set<String> completed;
-  final String? currentUnitId;
 
-  const _StageMilestone({
-    required this.stage,
-    required this.completed,
-    required this.currentUnitId,
-  });
+  const _StageLine({required this.stage, required this.completed});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final units = LessonPath.unitsOfStage(stage.id);
-    final doneUnits = units.where((u) => u.isCompleted(completed)).length;
-    final stageDone = doneUnits == units.length;
+    final done = units.where((unit) => unit.isCompleted(completed)).length;
+    final fill = _stageFill(stage.id);
+    final ratio = units.isEmpty ? 0.0 : done / units.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Icon(
-              stageDone ? Icons.check_circle : Icons.flag_outlined,
-              size: 18,
-              color: stageDone ? AppColors.masteredBar : scheme.outline,
+            Expanded(
+              child: Text(
+                stage.title,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
             ),
-            const SizedBox(width: 6),
             Text(
-              stage.title,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const Spacer(),
-            Text(
-              '$doneUnits/${units.length} 单元',
+              '$done/${units.length}',
               style: Theme.of(
                 context,
               ).textTheme.labelMedium?.copyWith(color: scheme.outline),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final unit in units)
-              _UnitBadge(
-                title: unit.title,
-                done: unit.isCompleted(completed),
-                current: unit.id == currentUnitId,
-              ),
-          ],
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: SizedBox(
+            height: 8,
+            child: LinearProgressIndicator(
+              value: ratio,
+              backgroundColor: scheme.surfaceContainerHigh,
+              color: fill,
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-class _UnitBadge extends StatelessWidget {
-  final String title;
-  final bool done;
-  final bool current;
-
-  const _UnitBadge({
-    required this.title,
-    required this.done,
-    required this.current,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final Color bg;
-    final Color fg;
-    final IconData? icon;
-    if (done) {
-      bg = AppColors.masteredBar.withValues(alpha: 0.18);
-      fg = scheme.primary;
-      icon = Icons.check;
-    } else if (current) {
-      bg = scheme.secondaryContainer;
-      fg = scheme.onSecondaryContainer;
-      icon = Icons.play_arrow;
-    } else {
-      bg = scheme.surfaceContainerHigh;
-      fg = scheme.outline;
-      icon = Icons.lock_outline;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: fg),
-          const SizedBox(width: 4),
-          Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: fg),
-          ),
-        ],
-      ),
-    );
-  }
+Color _stageFill(String stageId) {
+  return switch (stageId) {
+    'symbols' => AppColors.stageSymbols,
+    'casting' => AppColors.stageCasting,
+    _ => AppColors.stageReading,
+  };
 }
 
-/// 薄弱点：答错最多的几条知识点，可直接去练。
+/// 答错最多的几条，可直接去练。
 class _WeakPointsCard extends StatelessWidget {
   final List<_WeakItem> items;
   final VoidCallback onPractice;
@@ -580,32 +508,28 @@ class _WeakPointsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TactileCard(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionTitle(title: '薄弱点', icon: Icons.trending_down),
-          const SizedBox(height: 4),
+          Text('薄弱点', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
           if (items.isEmpty)
             Text(
-              '还没有答错记录。做几课后，这里会列出你最常错的知识点。',
+              '还没有答错记录。做几课后，最常错的几条会出现在这里。',
               style: Theme.of(context).textTheme.bodySmall,
             )
           else ...[
-            Text(
-              '你最常答错的知识点，针对性练一练。',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
             for (final item in items) ...[
               _WeakRow(item: item),
-              if (item != items.last) const Divider(height: 18),
+              if (item != items.last) const SizedBox(height: 12),
             ],
             const SizedBox(height: 16),
             TactileButton(
               label: '去练这些',
               icon: Icons.fitness_center,
               trailingIcon: Icons.arrow_forward,
+              large: true,
               onPressed: onPractice,
             ),
           ],
@@ -630,7 +554,14 @@ class _WeakRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(item.text, style: Theme.of(context).textTheme.bodyMedium),
+              Text(
+                item.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
+              ),
               if (item.unitTitle != null) ...[
                 const SizedBox(height: 2),
                 Text(
@@ -644,147 +575,179 @@ class _WeakRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Pill(
-          label: '错 ${item.lapses} 次',
-          icon: Icons.close,
-          background: AppColors.wrong.withValues(alpha: 0.12),
-          foreground: AppColors.wrong,
-          border: AppColors.wrong.withValues(alpha: 0.3),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            '错 ${item.lapses} 次',
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: AppColors.wrong),
+          ),
         ),
       ],
     );
   }
 }
 
-class _ReminderCard extends StatelessWidget {
-  final StudyReminderSettings settings;
+/// 提醒、导出、导入收在一张卡里。
+class _SettingsCard extends StatelessWidget {
+  final StudyReminderSettings reminder;
   final Map<String, SrsCard> cards;
   final bool studiedToday;
-  final bool busy;
-  final ValueChanged<bool> onEnabled;
+  final bool reminderBusy;
+  final bool transferring;
+  final ValueChanged<bool> onReminderEnabled;
   final VoidCallback onPickTime;
-
-  const _ReminderCard({
-    required this.settings,
-    required this.cards,
-    required this.studiedToday,
-    required this.busy,
-    required this.onEnabled,
-    required this.onPickTime,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final now = DateTime.now();
-    final slots = settings.enabled
-        ? previewReminderSlots(
-            cards: cards,
-            studiedToday: studiedToday,
-            settings: settings,
-            now: now,
-          )
-        : const <ReminderSlot>[];
-    return TactileCard(
-      padding: const EdgeInsets.fromLTRB(20, 16, 12, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionTitle(
-            title: '学习提醒',
-            icon: Icons.notifications_outlined,
-            trailing: Switch.adaptive(
-              value: settings.enabled,
-              activeTrackColor: AppColors.masteredBar,
-              onChanged: busy ? null : onEnabled,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '每天到点提醒复习或学一组新的。提醒只登记在这台手机上。',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Text('提醒时间', style: Theme.of(context).textTheme.bodyMedium),
-              const Spacer(),
-              TextButton(
-                onPressed: busy ? null : onPickTime,
-                child: Text(
-                  formatReminderClock(settings.hour, settings.minute),
-                ),
-              ),
-            ],
-          ),
-          if (settings.enabled) ...[
-            const SizedBox(height: 4),
-            InfoNote(
-              text: slots.isEmpty
-                  ? '接下来没有需要提醒的复习。'
-                  : describeReminderSlot(slots.first, now),
-            ),
-          ] else
-            Text(
-              '打开后，系统会询问通知权限。',
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: scheme.outline),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TransferCard extends StatelessWidget {
-  final bool busy;
   final VoidCallback onExport;
   final VoidCallback onImport;
 
-  const _TransferCard({
-    required this.busy,
+  const _SettingsCard({
+    required this.reminder,
+    required this.cards,
+    required this.studiedToday,
+    required this.reminderBusy,
+    required this.transferring,
+    required this.onReminderEnabled,
+    required this.onPickTime,
     required this.onExport,
     required this.onImport,
   });
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final slots = reminder.enabled
+        ? previewReminderSlots(
+            cards: cards,
+            studiedToday: studiedToday,
+            settings: reminder,
+            now: now,
+          )
+        : const <ReminderSlot>[];
+    final status = reminder.enabled
+        ? (slots.isEmpty
+              ? '接下来没有需要提醒的复习。'
+              : describeReminderSlot(slots.first, now))
+        : '到点提醒复习，只登记在这台手机上。';
     return TactileCard(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.zero,
+      clip: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionTitle(title: '学习数据管理', icon: Icons.sync),
-          const SizedBox(height: 8),
-          Text(
-            '可导出到文件，换机时再导入。导入会与本机数据合并，不会覆盖较新的记录。旧版本导出的备份也能导入。',
-            style: Theme.of(context).textTheme.bodySmall,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '学习提醒',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        status,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                Switch.adaptive(
+                  value: reminder.enabled,
+                  activeTrackColor: AppColors.masteredBar,
+                  onChanged: reminderBusy ? null : onReminderEnabled,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TactileButton(
-                  label: '导出学习数据',
-                  icon: Icons.upload_file,
-                  style: TactileButtonStyle.secondary,
-                  onPressed: busy ? null : onExport,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TactileButton(
-                  label: '导入学习数据',
-                  icon: Icons.download_for_offline,
-                  style: TactileButtonStyle.secondary,
-                  onPressed: busy ? null : onImport,
-                ),
-              ),
-            ],
+          _SettingsRow(
+            icon: Icons.schedule,
+            label: '提醒时间',
+            trailing: formatReminderClock(reminder.hour, reminder.minute),
+            onTap: reminderBusy ? null : onPickTime,
+          ),
+          const _Hairline(),
+          _SettingsRow(
+            icon: Icons.upload_outlined,
+            label: '导出学习数据',
+            onTap: transferring ? null : onExport,
+          ),
+          const _Hairline(),
+          _SettingsRow(
+            icon: Icons.download_outlined,
+            label: '导入学习数据',
+            onTap: transferring ? null : onImport,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SettingsRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String? trailing;
+  final VoidCallback? onTap;
+
+  const _SettingsRow({
+    required this.icon,
+    required this.label,
+    this.trailing,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? 0.45 : 1,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: scheme.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
+                ),
+              ),
+              if (trailing != null)
+                Text(
+                  trailing!,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(color: scheme.primary),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Hairline extends StatelessWidget {
+  const _Hairline();
+
+  @override
+  Widget build(BuildContext context) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: 20,
+      endIndent: 20,
+      color: Theme.of(context).colorScheme.outlineVariant,
     );
   }
 }

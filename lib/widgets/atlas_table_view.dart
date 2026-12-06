@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import '../data/atlas_tables.dart';
 import '../theme/app_theme.dart';
 import 'tactile.dart';
+import 'di_zhi_chart.dart';
+import 'di_zhi_direction_chart.dart';
+import 'di_zhi_month_chart.dart';
+import 'di_zhi_time_chart.dart';
 import 'tian_gan_chart.dart';
 import 'tian_gan_direction_chart.dart';
 import 'wu_xing_diagram.dart';
@@ -64,6 +68,13 @@ class _AtlasChapterViewState extends State<AtlasChapterView> {
           const SpringEntry(
             delay: Duration(milliseconds: 120),
             child: TactileCard(child: TianGanYinYangChart()),
+          ),
+        ],
+        if (widget.chapter.title == '地支') ...[
+          const SizedBox(height: 12),
+          const SpringEntry(
+            delay: Duration(milliseconds: 120),
+            child: TactileCard(child: DiZhiYinYangChart()),
           ),
         ],
         for (var i = 0; i < tables.length; i++) ...[
@@ -571,6 +582,31 @@ bool _isTianGanDirection(AtlasTable table) {
   return table.columns.toSet().containsAll(['天干', '方位']);
 }
 
+/// 课前卡里的地支表只剩五行和阴阳，换成取象图。手册里的全表仍是对照表。
+bool _isDiZhiYinYang(AtlasTable table) {
+  if (table.title != '地支属性' || table.columns.length != 3) return false;
+  return table.columns.toSet().containsAll(['地支', '五行', '阴阳']);
+}
+
+/// 地支方位课只剩地支和方位两列，换成上南下北的方位盘。
+bool _isDiZhiDirection(AtlasTable table) {
+  if (table.title != '地支属性' || table.columns.length != 2) return false;
+  return table.columns.toSet().containsAll(['地支', '方位']);
+}
+
+/// 地支月份课只剩地支和月份两列，换成四季方位轮。
+bool _isDiZhiMonth(AtlasTable table) {
+  if (table.title != '地支属性' || table.columns.length != 2) return false;
+  return table.columns.toSet().containsAll(['地支', '月份']);
+}
+
+/// 地支时辰、钟点课换成同一只昼夜时钟。
+bool _isDiZhiClock(AtlasTable table) {
+  if (table.title != '地支属性' || table.columns.length != 2) return false;
+  final columns = table.columns.toSet();
+  return columns.containsAll(['地支', '时辰']) || columns.containsAll(['地支', '钟点']);
+}
+
 /// 表头是圆角底条，每行是一张小卡片。列多时横向滚动。
 class AtlasTableView extends StatelessWidget {
   final AtlasTable table;
@@ -605,6 +641,20 @@ class AtlasTableView extends StatelessWidget {
     }
     if (_isTianGanDirection(table)) {
       return const TianGanDirectionChart();
+    }
+    if (_isDiZhiYinYang(table)) {
+      return DiZhiYinYangChart(
+        branches: {for (final row in table.rows) row.first},
+      );
+    }
+    if (_isDiZhiDirection(table)) {
+      return const DiZhiDirectionChart();
+    }
+    if (_isDiZhiMonth(table)) {
+      return const DiZhiMonthChart();
+    }
+    if (_isDiZhiClock(table)) {
+      return const DiZhiTimeChart();
     }
     final scheme = Theme.of(context).colorScheme;
     final columnCount = table.columns.length;
