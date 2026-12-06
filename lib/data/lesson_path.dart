@@ -335,7 +335,6 @@ List<LessonUnit> _buildUnits() {
       _fromGroup('dizhi_direction'),
       _fromGroup('dizhi_season'),
       _fromGroup('dizhi_month'),
-      _fromGroup('dizhi_time'),
       _fromGroup('dizhi_hour'),
     ],
   );

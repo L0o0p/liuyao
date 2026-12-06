@@ -36,9 +36,9 @@ void main() {
     );
   });
 
-  test('目录 416 条知识点分成 38 组', () {
-    expect(KnowledgeCatalog.items, hasLength(416));
-    expect(StudyGroups.all, hasLength(38));
+  test('目录 404 条知识点分成 37 组', () {
+    expect(KnowledgeCatalog.items, hasLength(404));
+    expect(StudyGroups.all, hasLength(37));
   });
 
   test('小组 id 唯一，大小适中，每组有表和口诀', () {

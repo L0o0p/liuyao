@@ -63,7 +63,6 @@ class TeachingNotes {
       case 'zhi_direction':
       case 'zhi_season':
       case 'zhi_month':
-      case 'zhi_time':
       case 'zhi_hour':
         return TeachingNote(
           title: KnowledgeCatalog.questionTypeLabel(item.questionType),
@@ -364,8 +363,6 @@ class TeachingNotes {
         return 'season';
       case 'zhi_month':
         return 'month';
-      case 'zhi_time':
-        return 'time';
       case 'zhi_hour':
         return 'hour';
       default:

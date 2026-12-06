@@ -7,6 +7,7 @@ import 'di_zhi_chart.dart';
 import 'di_zhi_direction_chart.dart';
 import 'di_zhi_liuhe_chart.dart';
 import 'di_zhi_month_chart.dart';
+import 'di_zhi_palm_chart.dart';
 import 'di_zhi_time_chart.dart';
 import 'tian_gan_chart.dart';
 import 'tian_gan_direction_chart.dart';
@@ -83,19 +84,7 @@ class _AtlasChapterViewState extends State<AtlasChapterView> {
           SpringEntry(
             delay: Duration(milliseconds: 140 + i * 60),
             child: tables[i].title == '十二支指诀'
-                ? JointLookupCard(
-                    table: tables[i],
-                    selectedLead: _selectedLead,
-                    rowKey: (lead) => _key('joint', lead),
-                    onSelect: (row) {
-                      final joint = _jointParts(row.length > 1 ? row[1] : '');
-                      _select(
-                        row.first,
-                        '${row.first}：${joint.$1} ${joint.$2}'.trim(),
-                        revealScope: 'row',
-                      );
-                    },
-                  )
+                ? JointLookupCard(table: tables[i])
                 : AtlasTableCard(
                     table: tables[i],
                     selectedLead: _selectedLead,
@@ -110,7 +99,6 @@ class _AtlasChapterViewState extends State<AtlasChapterView> {
                       _select(
                         row.first,
                         rest.isEmpty ? row.first : '【${row.first}】$rest',
-                        revealScope: 'joint',
                       );
                     },
                   ),
@@ -368,20 +356,11 @@ class _AtlasTableCardState extends State<AtlasTableCard> {
   }
 }
 
-/// 十二支指诀：两列掌诀胶囊，点选后和属性表联动。
+/// 十二支指诀掌心图。
 class JointLookupCard extends StatelessWidget {
   final AtlasTable table;
-  final String? selectedLead;
-  final ValueChanged<List<String>>? onSelect;
-  final GlobalKey Function(String lead)? rowKey;
 
-  const JointLookupCard({
-    super.key,
-    required this.table,
-    this.selectedLead,
-    this.onSelect,
-    this.rowKey,
-  });
+  const JointLookupCard({super.key, required this.table});
 
   @override
   Widget build(BuildContext context) {
@@ -392,180 +371,10 @@ class JointLookupCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionTitle(
-            title: table.title,
-            trailing: Pill(
-              label: '掌诀 · 点击联动',
-              background: scheme.surfaceContainerHigh,
-              foreground: scheme.primary.withValues(alpha: 0.7),
-            ),
-          ),
+          SectionTitle(title: table.title),
           const SizedBox(height: 12),
-          for (var i = 0; i < table.rows.length; i += 2)
-            Padding(
-              padding: EdgeInsets.only(
-                bottom: i + 2 < table.rows.length ? 10 : 0,
-              ),
-              child: Row(
-                children: [
-                  Expanded(child: _jointCell(table.rows[i])),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: i + 1 < table.rows.length
-                        ? _jointCell(table.rows[i + 1])
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
-            ),
+          const DiZhiPalmChart(),
         ],
-      ),
-    );
-  }
-
-  Widget _jointCell(List<String> row) {
-    final lead = row.first;
-    final joint = _jointParts(row.length > 1 ? row[1] : '');
-    return KeyedSubtree(
-      key: rowKey?.call(lead),
-      child: _JointPill(
-        lead: lead,
-        finger: joint.$1,
-        joint: joint.$2,
-        selected: selectedLead == lead,
-        onTap: onSelect == null ? null : () => onSelect!(row),
-      ),
-    );
-  }
-}
-
-class _JointPill extends StatefulWidget {
-  final String lead;
-  final String finger;
-  final String joint;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  const _JointPill({
-    required this.lead,
-    required this.finger,
-    required this.joint,
-    required this.selected,
-    this.onTap,
-  });
-
-  @override
-  State<_JointPill> createState() => _JointPillState();
-}
-
-class _JointPillState extends State<_JointPill> {
-  var _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final selected = widget.selected;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${widget.lead}，${widget.finger} ${widget.joint}',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: widget.onTap == null
-            ? null
-            : (_) => setState(() => _pressed = true),
-        onTapUp: widget.onTap == null
-            ? null
-            : (_) => setState(() => _pressed = false),
-        onTapCancel: widget.onTap == null
-            ? null
-            : () => setState(() => _pressed = false),
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOut,
-          transform: Matrix4.translationValues(0, selected ? -2 : 0, 0),
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.highlight
-                : scheme.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected
-                  ? AppColors.border
-                  : AppColors.border.withValues(alpha: 0.15),
-              width: 2,
-            ),
-            boxShadow: [
-              if (selected)
-                BoxShadow(
-                  color: AppColors.highlightRing,
-                  spreadRadius: _pressed ? 1 : 2,
-                ),
-              BoxShadow(
-                color: AppColors.border.withValues(
-                  alpha: selected ? 0.18 : 0.08,
-                ),
-                offset: Offset(0, selected ? 4 : 1.5),
-                blurRadius: selected ? 8 : 0,
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainer,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.border.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Text(
-                  widget.lead,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: scheme.primary,
-                    fontSize: 16,
-                    height: 1,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  widget.finger,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (widget.joint.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    widget.joint,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -601,11 +410,11 @@ bool _isDiZhiMonth(AtlasTable table) {
   return table.columns.toSet().containsAll(['地支', '月份']);
 }
 
-/// 地支时辰、钟点课换成同一只昼夜时钟。
+/// 地支时段课换成同一只昼夜时钟。
 bool _isDiZhiClock(AtlasTable table) {
   if (table.title != '地支属性' || table.columns.length != 2) return false;
   final columns = table.columns.toSet();
-  return columns.containsAll(['地支', '时辰']) || columns.containsAll(['地支', '钟点']);
+  return columns.containsAll(['地支', '时辰']) || columns.containsAll(['地支', '时段']);
 }
 
 /// 表头是圆角底条，每行是一张小卡片。列多时横向滚动。
@@ -656,6 +465,9 @@ class AtlasTableView extends StatelessWidget {
     }
     if (_isDiZhiClock(table)) {
       return const DiZhiTimeChart();
+    }
+    if (table.title == '十二支指诀') {
+      return const DiZhiPalmChart();
     }
     if (table.title == '六合') {
       return const DiZhiLiuHeChart();
@@ -806,16 +618,4 @@ class _Cell extends StatelessWidget {
           ).textTheme.bodyMedium?.copyWith(color: scheme.primary);
     return Text(text, style: style, textAlign: TextAlign.center);
   }
-}
-
-(String, String) _jointParts(String raw) {
-  final parts = raw
-      .split(RegExp(r'\s*[-–—]\s*'))
-      .map((part) => part.trim())
-      .where((part) => part.isNotEmpty)
-      .toList();
-  if (parts.length >= 2) {
-    return (parts.first, parts.sublist(1).join(' '));
-  }
-  return (raw, '');
 }

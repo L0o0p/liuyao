@@ -209,12 +209,11 @@ List<StudyGroup> _buildGroups() {
       '寅卯辰春，巳午未夏，申酉戌秋，亥子丑冬。',
     ),
     zhiGroup('dizhi_month', '地支月份', 'zhi_month', '月份', '寅为正月，卯为二月，依次数到丑为十二月。'),
-    zhiGroup('dizhi_time', '地支时辰', 'zhi_time', '时辰', '一支一个时辰，子时、丑时、寅时……亥时。'),
     zhiGroup(
       'dizhi_hour',
-      '地支钟点',
+      '地支时段',
       'zhi_hour',
-      '钟点',
+      '时段',
       '子时是 23 点到 1 点，之后每个时辰两小时：丑 1-3，寅 3-5……亥 21-23。',
     ),
     byTypes(

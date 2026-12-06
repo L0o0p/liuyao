@@ -11,6 +11,7 @@ import 'package:liuyao/screens/study_session_screen.dart';
 import 'package:liuyao/theme/app_theme.dart';
 import 'package:liuyao/widgets/atlas_table_view.dart';
 import 'package:liuyao/widgets/di_zhi_liuhe_chart.dart';
+import 'package:liuyao/widgets/di_zhi_palm_chart.dart';
 import 'package:liuyao/widgets/choice_label.dart';
 import 'package:liuyao/widgets/coinny.dart';
 import 'package:liuyao/widgets/wu_xing_diagram.dart';
@@ -160,7 +161,7 @@ void main() {
     expect(find.text('五行相克'), findsWidgets);
   });
 
-  testWidgets('地支掌诀点选后提示节位，并和属性表联动', (WidgetTester tester) async {
+  testWidgets('地支手册用指诀掌图，点口诀灯会提示', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -177,13 +178,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.lightbulb));
     await settle(tester);
     expect(find.textContaining('口诀：'), findsOneWidget);
-
-    final unnamed = find.text('无名指').first;
-    await tester.ensureVisible(unnamed);
-    await tester.pump();
-    await tester.tap(unnamed);
-    await settle(tester);
-    expect(find.text('子：无名指 根部'), findsOneWidget);
+    expect(find.byType(DiZhiPalmChart), findsOneWidget);
   });
 
   testWidgets('做题时查表打开本章对照表，返回后还在原题', (WidgetTester tester) async {
@@ -578,6 +573,30 @@ void main() {
     expect(find.text('月份'), findsNothing);
   });
 
+  testWidgets('地支指诀课用掌心图', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final table = LessonPath.byId('zhijue_yin_wei')!.tables.single;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(body: AtlasTableView(table: table)),
+      ),
+    );
+    expect(find.byType(DiZhiPalmChart), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Image && widget.image is AssetImage,
+      ),
+      findsOneWidget,
+    );
+    final image = tester.widget<Image>(find.byType(Image));
+    expect((image.image as AssetImage).assetName, DiZhiPalmChart.asset);
+    expect(find.text('指节'), findsNothing);
+  });
+
   testWidgets('六合课用地支六合图', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -596,23 +615,18 @@ void main() {
     expect(find.text('相合'), findsNothing);
   });
 
-  testWidgets('地支时辰和钟点课画成同一只时钟', (WidgetTester tester) async {
+  testWidgets('地支时段课画成时钟', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
-    Future<void> pump(String lessonId) async {
-      final table = LessonPath.byId(lessonId)!.tables.single;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: buildAppTheme(),
-          home: Scaffold(body: AtlasTableView(table: table)),
-        ),
-      );
-    }
-
-    await pump('dizhi_time');
+    final table = LessonPath.byId('dizhi_hour')!.tables.single;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(body: AtlasTableView(table: table)),
+      ),
+    );
     expect(find.text('午'), findsOneWidget);
     expect(find.text('11-13点'), findsOneWidget);
     expect(find.text('子'), findsOneWidget);
@@ -620,13 +634,12 @@ void main() {
     expect(find.text('12'), findsOneWidget);
     expect(find.text('0'), findsOneWidget);
     expect(find.text('时辰'), findsNothing);
-
-    await pump('dizhi_hour');
+    expect(LessonPath.byId('dizhi_time'), isNull);
     expect(find.text('酉'), findsOneWidget);
     expect(find.text('17-19点'), findsOneWidget);
     expect(find.text('18'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
-    expect(find.text('钟点'), findsNothing);
+    expect(find.text('时段'), findsNothing);
   });
 
   testWidgets('地支手册在对照表前放完整取象图', (WidgetTester tester) async {

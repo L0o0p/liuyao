@@ -109,7 +109,7 @@ AtlasChapter diZhiAtlas() {
     tables: [
       AtlasTable(
         title: '地支属性',
-        columns: ['地支', '阴阳', '五行', '方位', '季节', '月份', '时辰', '钟点'],
+        columns: ['地支', '阴阳', '五行', '方位', '季节', '月份', '时辰', '时段'],
         rows: [
           for (final row in diZhi)
             [

@@ -145,7 +145,6 @@ List<Chapter> _buildChapters() {
         'zhi_direction',
         'zhi_season',
         'zhi_month',
-        'zhi_time',
         'zhi_hour',
         'finger_forward',
         'finger_reverse',

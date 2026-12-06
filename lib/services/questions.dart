@@ -62,9 +62,6 @@ class Questions {
   static Question generateZhiMonthQuestion({String? zhi}) =>
       _one('zhi_month', zhi);
 
-  static Question generateZhiTimeQuestion({String? zhi}) =>
-      _one('zhi_time', zhi);
-
   static Question generateZhiHourQuestion({String? zhi}) =>
       _one('zhi_hour', zhi);
 

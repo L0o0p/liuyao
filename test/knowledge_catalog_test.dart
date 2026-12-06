@@ -35,7 +35,6 @@ void main() {
       'zhi_direction',
       'zhi_season',
       'zhi_month',
-      'zhi_time',
       'zhi_hour',
       'zhi_liuhe',
       'zhi_sanhe',
@@ -121,7 +120,7 @@ void main() {
     expect(wrongOf(first), isNot(wrongOf(second)));
   });
 
-  test('阴阳只有两个选项，时辰和钟点分开', () {
+  test('阴阳只有两个选项，时段是时间段', () {
     final yinYang = KnowledgeCatalog.generateQuestion(
       'gan_yinyang',
       '甲',
@@ -129,10 +128,6 @@ void main() {
     );
     expect(yinYang.options.toSet(), {'阳', '阴'});
     expect(yinYang.correctAnswer, '阳');
-
-    final shiChen = KnowledgeCatalog.generateQuestion('zhi_time', '子');
-    expect(shiChen.correctAnswer, '子时');
-    expect(shiChen.itemKey, 'zhi_time:子');
 
     final hour = KnowledgeCatalog.generateQuestion('zhi_hour', '子');
     expect(hour.correctAnswer, '23-1');

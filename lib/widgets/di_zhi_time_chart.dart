@@ -42,7 +42,7 @@ WuXingElement _elementOf(String branch) {
   };
 }
 
-/// 地支时辰和钟点。外圈十二支和钟点，中间是昼夜表盘。
+/// 地支时段。外圈十二支和时段，中间是昼夜表盘。
 class DiZhiTimeChart extends StatelessWidget {
   const DiZhiTimeChart({super.key});
 
@@ -202,7 +202,7 @@ class _ClockPainter extends CustomPainter {
     canvas.drawCircle(c, clockR, stroke);
     for (var i = 0; i < 12; i++) {
       _spoke(canvas, c, bandInner, outer, (i - 0.5) * math.pi / 6, stroke);
-      // 12、6、18、0 四个钟点自己占着正位，刻度会贴成一根横杠。
+      // 12、6、18、0 四个数字自己占着正位，刻度会贴成一根横杠。
       if (i % 3 != 0) {
         _spoke(canvas, c, clockR * 0.82, clockR * 0.94, i * math.pi / 6, tick);
       }
