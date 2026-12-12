@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -171,8 +172,15 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
     if (mounted) await _load();
   }
 
+  /// 开发调试开关：仅在 Debug 模式下解锁全部关卡，方便查看和修改各章节内容。
+  /// 恢复锁关逻辑时将此值改为 `false` 即可。
+  static const bool _devUnlockAll = kDebugMode;
+
+  bool _isUnlocked(Lesson lesson) =>
+      _devUnlockAll || LessonPath.isUnlocked(lesson, _completed);
+
   void _tapNode(Lesson lesson) {
-    if (!LessonPath.isUnlocked(lesson, _completed)) {
+    if (!_isUnlocked(lesson)) {
       HapticFeedback.lightImpact();
       showAppToast(context, '先完成前面的课');
       return;
@@ -234,7 +242,7 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
             (lesson) => !_completed.contains(lesson.id),
             orElse: () => lessons.first,
           );
-    if (LessonPath.isUnlocked(target, _completed)) {
+    if (_isUnlocked(target)) {
       setState(() {
         _selectedId = target.id;
         _focusedUnitId = target.unitId;
