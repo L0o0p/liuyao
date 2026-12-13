@@ -38,11 +38,7 @@ void main() {
       'zhi_hour',
       'zhi_liuhe',
       'zhi_sanhe',
-      'zhi_sanxing',
-      'zhi_zixing',
       'zhi_liuchong',
-      'zhi_liuhai',
-      'zhi_poxiang',
       'finger_forward',
       'finger_reverse',
       'wuxing_sheng',
@@ -482,11 +478,6 @@ void main() {
     final chong = KnowledgeCatalog.generateQuestion('zhi_liuchong', '子');
     expect(chong.correctAnswer, '午');
     expect(chong.itemKey, 'zhi_liuchong:子');
-
-    final hai = KnowledgeCatalog.generateQuestion('zhi_liuhai', '子');
-    expect(hai.correctAnswer, '未');
-    final po = KnowledgeCatalog.generateQuestion('zhi_poxiang', '子');
-    expect(po.correctAnswer, '酉');
   });
 
   test('已知题型从目录重建，旧题干仍能反推', () {

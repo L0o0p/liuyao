@@ -659,4 +659,25 @@ void main() {
     expect(find.text('猪'), findsOneWidget);
     expect(find.text('地支属性'), findsOneWidget);
   });
+
+  testWidgets('刑冲合害总谱多张表共享地支首列不丢字，并显示刑害破小字说明', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: ChapterDetailScreen(chapter: Chapters.byId('xingchonghehai')!),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('较少使用刑、害、破'), findsOneWidget);
+    // 六冲、六害、相破各 12 行（每张表左右列各出现一次「子」），加上六合图里的「子」
+    expect(find.text('子'), findsAtLeastNWidgets(6));
+    // 自刑表有辰午酉亥 4 行，检查「辰」在六冲(2)+自刑(1)+六害(2)+相破(2) 中都能渲染
+    expect(find.text('辰'), findsAtLeastNWidgets(7));
+  });
 }

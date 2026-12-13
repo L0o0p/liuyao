@@ -44,11 +44,21 @@ class Chapters {
     return null;
   }
 
+  static const _legacyXingHaiPoTypes = {
+    'zhi_sanxing',
+    'zhi_zixing',
+    'zhi_liuhai',
+    'zhi_poxiang',
+  };
+
   /// 题型所属的章节。目录里的每个题型都恰好属于一章，由单测保证。
-  /// 旧的十二长生题型已不在目录里，仍归到十二长生章。
+  /// 旧的十二长生题型和已归档的刑害破题型已不在目录里，仍归到对应章。
   static Chapter? forQuestionType(String questionType) {
     if (questionType == KnowledgeCatalog.legacyChangShengType) {
       return byId('changsheng');
+    }
+    if (_legacyXingHaiPoTypes.contains(questionType)) {
+      return byId('xingchonghehai');
     }
     for (final chapter in all) {
       if (chapter.questionTypes.contains(questionType)) return chapter;
@@ -156,11 +166,7 @@ List<Chapter> _buildChapters() {
       questionTypes: const [
         'zhi_liuhe',
         'zhi_sanhe',
-        'zhi_sanxing',
-        'zhi_zixing',
         'zhi_liuchong',
-        'zhi_liuhai',
-        'zhi_poxiang',
       ],
     ),
     Chapter(

@@ -251,32 +251,11 @@ List<StudyGroup> _buildGroups() {
       '申子辰合水，亥卯未合木，寅午戌合火，巳酉丑合金。',
     ),
     relationGroup(
-      'sanxing_zixing',
-      '三刑与自刑',
-      ['zhi_sanxing', 'zhi_zixing'],
-      ['三刑', '自刑'],
-      '寅巳申无恩之刑，丑戌未持势之刑，子卯无礼之刑；辰午酉亥自刑。',
-    ),
-    relationGroup(
       'liuchong',
       '六冲',
       ['zhi_liuchong'],
       ['六冲'],
       '子午冲，丑未冲，寅申冲，卯酉冲，辰戌冲，巳亥冲。',
-    ),
-    relationGroup(
-      'liuhai',
-      '六害',
-      ['zhi_liuhai'],
-      ['六害'],
-      '子未害，丑午害，寅巳害，卯辰害，申亥害，酉戌害。',
-    ),
-    relationGroup(
-      'poxiang',
-      '相破',
-      ['zhi_poxiang'],
-      ['相破'],
-      '子酉破，丑辰破，寅亥破，卯午破，巳申破，未戌破。',
     ),
     // 阶段卡的推算题也要用到长生起点，所以两张表一起看。
     byTypes(

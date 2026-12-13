@@ -709,34 +709,6 @@ List<KnowledgeItem> _buildItems() {
     );
   }
 
-  final sanXingPool = _fakeTriples({
-    for (final group in sanXing) _canonical(group),
-  });
-  for (final group in sanXing) {
-    add(
-      KnowledgeItem(
-        questionType: 'zhi_sanxing',
-        input: group.join(),
-        correctAnswer: group.join(' '),
-        text: '以下哪个是三刑组合？',
-        distractors: sanXingPool,
-      ),
-    );
-  }
-
-  final nonZiXing = zhiNames.where((zhi) => !ziXing.containsKey(zhi)).toList();
-  for (final zhi in ziXing.keys) {
-    add(
-      KnowledgeItem(
-        questionType: 'zhi_zixing',
-        input: zhi,
-        correctAnswer: zhi,
-        text: '以下哪个地支有自刑？',
-        distractors: nonZiXing,
-      ),
-    );
-  }
-
   for (final zhi in diZhiCycle) {
     final chong = liuChongOf(zhi);
     add(
@@ -746,26 +718,6 @@ List<KnowledgeItem> _buildItems() {
         correctAnswer: chong,
         text: '谁和$zhi 六冲？',
         distractors: _without(zhiNames, chong),
-      ),
-    );
-    final hai = liuHai[zhi]!;
-    add(
-      KnowledgeItem(
-        questionType: 'zhi_liuhai',
-        input: zhi,
-        correctAnswer: hai,
-        text: '谁和$zhi 六害？',
-        distractors: _without(zhiNames, hai),
-      ),
-    );
-    final po = poXiang[zhi]!;
-    add(
-      KnowledgeItem(
-        questionType: 'zhi_poxiang',
-        input: zhi,
-        correctAnswer: po,
-        text: '谁和$zhi 相破？',
-        distractors: _without(zhiNames, po),
       ),
     );
   }
@@ -1055,14 +1007,14 @@ List<StudyModule> _buildModules() {
       questionTypes: ['finger_forward', 'finger_reverse'],
       firstRound: FirstRoundKind.eachItem,
     ),
-    // 六冲、六害、相破可以按键出题，但不进首轮，避免改掉现有覆盖维度。
+    // 六冲可以按键出题，但不进首轮，避免改掉现有覆盖维度。
     StudyModule(
       id: 'hechong',
       name: '六合三合六冲',
       subtitle: '判断人事关系、事情走向的规则',
       icon: Icons.compare_arrows,
       color: Colors.indigo,
-      questionTypes: ['zhi_liuhe', 'zhi_sanhe', 'zhi_sanxing', 'zhi_zixing'],
+      questionTypes: ['zhi_liuhe', 'zhi_sanhe'],
       firstRound: FirstRoundKind.eachItem,
     ),
     StudyModule(

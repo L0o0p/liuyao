@@ -116,4 +116,23 @@ void main() {
     expect(diZhi.atlas.tables.map((table) => table.title), ['地支属性', '十二支指诀']);
     expect(diZhi.atlas.tables.last.rows, hasLength(12));
   });
+
+  test('刑冲合害总谱把刑害破放在靠下位置并附小字说明，旧题型仍归该章', () {
+    final xing = Chapters.byId('xingchonghehai')!;
+    expect(xing.atlas.tables.map((t) => t.title), [
+      '六合',
+      '三合',
+      '六冲',
+      '三刑',
+      '自刑',
+      '六害',
+      '相破',
+    ]);
+    final sanXingTable = xing.atlas.tables.firstWhere((t) => t.title == '三刑');
+    expect(sanXingTable.note, isNotNull);
+    expect(sanXingTable.note, contains('较少使用刑、害、破'));
+    expect(Chapters.forQuestionType('zhi_sanxing')?.id, 'xingchonghehai');
+    expect(Chapters.forQuestionType('zhi_liuhai')?.id, 'xingchonghehai');
+    expect(Chapters.forQuestionType('zhi_poxiang')?.id, 'xingchonghehai');
+  });
 }

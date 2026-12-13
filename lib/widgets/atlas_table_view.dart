@@ -80,6 +80,16 @@ class _AtlasChapterViewState extends State<AtlasChapterView> {
           ),
         ],
         for (var i = 0; i < tables.length; i++) ...[
+          if (tables[i].note != null) ...[
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                tables[i].note!,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           SpringEntry(
             delay: Duration(milliseconds: 140 + i * 60),
@@ -88,7 +98,7 @@ class _AtlasChapterViewState extends State<AtlasChapterView> {
                 : AtlasTableCard(
                     table: tables[i],
                     selectedLead: _selectedLead,
-                    rowKey: (lead) => _key('row', lead),
+                    rowKey: (lead) => _key('row:$i', lead),
                     onSelect: (row) {
                       final rest = row.length < 2
                           ? ''

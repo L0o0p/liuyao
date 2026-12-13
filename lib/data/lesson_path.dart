@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'atlas_tables.dart';
 import 'chapters.dart';
 import 'di_zhi.dart';
@@ -114,8 +116,13 @@ class LessonPath {
     return null;
   }
 
+  /// Debug 模式下通过 `--dart-define=UNLOCK_ALL=true` 临时解锁全部关卡。
+  static const bool devUnlockAll =
+      kDebugMode && bool.fromEnvironment('UNLOCK_ALL');
+
   /// 已完成的随时能点；未完成的只有最靠前的那个能点。
   static bool isUnlocked(Lesson lesson, Set<String> completed) {
+    if (devUnlockAll) return true;
     return completed.contains(lesson.id) || current(completed)?.id == lesson.id;
   }
 
@@ -143,7 +150,6 @@ List<LessonUnit> _buildUnits() {
   final diZhiAtlasChapter = diZhiAtlas();
   final diZhiTable = _table(diZhiAtlasChapter, '地支属性');
   final fingerTable = _table(diZhiAtlasChapter, '十二支指诀');
-  final relations = xingChongHeHaiAtlas();
   final changSheng = changShengAtlas();
   final yaoGua = yaoGuaAtlas();
   final guaTable = _table(guaAtlas(), '卦名与卦象');
@@ -369,27 +375,8 @@ List<LessonUnit> _buildUnits() {
     ['xingchonghehai'],
     [
       _fromGroup('liuhe'),
-      _LessonDraft(
-        id: 'sanhe_xing',
-        title: '三合与刑',
-        itemKeys: [
-          for (final item in KnowledgeCatalog.itemsForTypes([
-            'zhi_sanhe',
-            'zhi_sanxing',
-            'zhi_zixing',
-          ]))
-            item.itemKey,
-        ],
-        tables: [
-          for (final name in ['三合', '三刑', '自刑']) _table(relations, name),
-        ],
-        mnemonic:
-            '申子辰合水，亥卯未合木，寅午戌合火，巳酉丑合金；'
-            '寅巳申、丑戌未、子卯相刑；辰午酉亥自刑。',
-      ),
+      _fromGroup('sanhe'),
       _fromGroup('liuchong'),
-      _fromGroup('liuhai'),
-      _fromGroup('poxiang'),
     ],
   );
 

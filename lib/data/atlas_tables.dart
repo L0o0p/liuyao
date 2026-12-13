@@ -14,11 +14,13 @@ class AtlasTable {
   final String title;
   final List<String> columns;
   final List<List<String>> rows;
+  final String? note;
 
   const AtlasTable({
     required this.title,
     required this.columns,
     required this.rows,
+    this.note,
   });
 }
 
@@ -138,7 +140,7 @@ AtlasChapter diZhiAtlas() {
 AtlasChapter xingChongHeHaiAtlas() {
   return AtlasChapter(
     title: '刑冲合害',
-    summary: '六合六对，三合四局，另有三刑、自刑、六冲、六害、相破。',
+    summary: '六合六对，三合四局，六冲六对；另有三刑、自刑、六害、相破（实战少用，附于下方供查阅）。',
     tables: [
       AtlasTable(
         title: '六合',
@@ -157,8 +159,16 @@ AtlasChapter xingChongHeHaiAtlas() {
           ['巳 酉 丑', '金'],
         ],
       ),
+      AtlasTable(
+        title: '六冲',
+        columns: ['地支', '相冲'],
+        rows: [
+          for (final zhi in diZhiCycle) [zhi, liuChongOf(zhi)],
+        ],
+      ),
       const AtlasTable(
         title: '三刑',
+        note: '六爻实际预测中较少使用刑、害、破，以下仅作查阅保留，不设练习题。',
         columns: ['组合', '名称'],
         rows: [
           ['寅 巳 申', '无恩之刑'],
@@ -171,13 +181,6 @@ AtlasChapter xingChongHeHaiAtlas() {
         columns: ['地支'],
         rows: [
           for (final zhi in ziXing.keys) [zhi],
-        ],
-      ),
-      AtlasTable(
-        title: '六冲',
-        columns: ['地支', '相冲'],
-        rows: [
-          for (final zhi in diZhiCycle) [zhi, liuChongOf(zhi)],
         ],
       ),
       AtlasTable(
