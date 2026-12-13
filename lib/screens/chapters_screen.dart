@@ -4,19 +4,21 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../data/chapters.dart';
-import '../data/knowledge_catalog.dart';
 import '../data/lesson_path.dart';
-import '../models/srs_card.dart';
-import '../services/srs_scheduler.dart';
+import '../services/review_planner.dart';
 import '../services/storage_service.dart';
+import '../services/study_ledger.dart';
 import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/coinny.dart';
+import '../widgets/copper_coin.dart';
+import '../widgets/streak_sheet.dart';
 import '../widgets/tactile.dart';
+import '../widgets/welcome_back_sheet.dart';
 import 'chapter_detail_screen.dart';
 import 'lesson_flow.dart';
 import 'mine_screen.dart';
-import 'study_session_screen.dart';
+import 'review_flow.dart';
 
 /// 课程地图：一条连续路径，单元横幅分段，节点是一课。
 class ChaptersScreen extends StatefulWidget {
@@ -34,14 +36,28 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
   };
   final _unitKeys = {for (final unit in LessonPath.units) unit.id: GlobalKey()};
 
-  Map<String, SrsCard> _cards = {};
   Set<String> _completed = {};
-  List<String> _dueKeys = const [];
+  ReviewPlan _reviewPlan = const ReviewPlan(
+    allDueKeys: [],
+    dueBatchKeys: [],
+    warmupKeys: [],
+    practiceKeys: [],
+  );
+  LedgerSnapshot _ledger = const LedgerSnapshot(
+    coins: 0,
+    freezes: 0,
+    days: {},
+    currentStreak: 0,
+    longestStreak: 0,
+    studiedToday: false,
+    repairOffer: null,
+  );
   bool _loading = true;
   bool _busy = false;
   String? _selectedId;
   String? _focusedUnitId;
   var _didScrollToCurrent = false;
+  var _checkedStartupPrompts = false;
   var _userScrolling = false;
   _Jump? _jump;
 
@@ -63,17 +79,24 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
     final now = DateTime.now();
     final cards = await StorageService.loadCards();
     final completed = await StorageService.loadCompletedLessons();
-    final plan = SrsScheduler.planToday(
-      catalogOrder: [for (final item in KnowledgeCatalog.items) item.itemKey],
-      cards: cards,
+    final reviewPlan = ReviewPlanner.plan(cards: cards, now: now);
+    final ledger = await StudyLedger.load(
       now: now,
+      settle: true,
+      fallbackCards: cards.values,
     );
+    String? lastWelcomeDay;
+    final checkPrompts = !_checkedStartupPrompts;
+    if (checkPrompts) {
+      _checkedStartupPrompts = true;
+      lastWelcomeDay = await ReviewPlanner.loadWelcomeShownDay();
+    }
     if (!mounted) return;
     final current = LessonPath.current(completed);
     setState(() {
-      _cards = cards;
       _completed = completed;
-      _dueKeys = plan.dueKeys;
+      _reviewPlan = reviewPlan;
+      _ledger = ledger;
       _loading = false;
       if (jumpToCurrent || _selectedId == null) {
         _selectedId = current?.id ?? LessonPath.lessons.last.id;
@@ -90,8 +113,54 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
       );
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _updateJump();
+      if (!mounted) return;
+      _updateJump();
+      if (checkPrompts) {
+        _handleStartupPrompts(
+          now: now,
+          ledger: ledger,
+          reviewPlan: reviewPlan,
+          lastWelcomeDay: lastWelcomeDay,
+        );
+      }
     });
+  }
+
+  Future<void> _handleStartupPrompts({
+    required DateTime now,
+    required LedgerSnapshot ledger,
+    required ReviewPlan reviewPlan,
+    required String? lastWelcomeDay,
+  }) async {
+    if (!mounted) return;
+    if (ledger.autoUsedFreezes > 0) {
+      showAppToast(
+        context,
+        '连胜护身符已自动为你护住 ${ledger.autoUsedFreezes} 天连胜',
+      );
+    }
+    if (!ReviewPlanner.shouldShowWelcomeBack(
+      ledger: ledger,
+      plan: reviewPlan,
+      now: now,
+      lastShownDay: lastWelcomeDay,
+    )) {
+      return;
+    }
+    final lastStudied = StudyLedger.latestStudiedDayBefore(ledger.days, now);
+    final today = DateTime(now.year, now.month, now.day);
+    final inactiveDays = lastStudied == null
+        ? null
+        : StudyLedger.calendarDaysBetween(lastStudied, today);
+    final startWarmup = await showWelcomeBackSheet(
+      context,
+      dueCount: reviewPlan.totalDueCount,
+      warmupCount: reviewPlan.warmupKeys.length,
+      inactiveDays: inactiveDays,
+    );
+    if (startWarmup && mounted) {
+      await _startReview(ReviewSessionKind.warmup);
+    }
   }
 
   void _scrollTo(String? lessonId) {
@@ -148,21 +217,21 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
     if (mounted) await _load(jumpToCurrent: true);
   }
 
-  Future<void> _review() async {
-    if (_busy || _dueKeys.isEmpty) return;
+  Future<void> _startReview(ReviewSessionKind kind) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
-      final keys = _dueKeys;
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) =>
-              StudySessionScreen(title: '复习', loadItemKeys: () async => keys),
-        ),
-      );
+      await startReviewSession(context, kind: kind);
       if (mounted) await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _openStreak() async {
+    HapticFeedback.selectionClick();
+    await showStreakSheet(context, initial: _ledger);
+    if (mounted) await _load();
   }
 
   Future<void> _openMine() async {
@@ -310,7 +379,6 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
     if (_loading) {
       return const SafeArea(bottom: false, child: SizedBox.expand());
     }
-    final streak = SrsScheduler.studyStreakDays(_cards.values, DateTime.now());
     final focused =
         LessonPath.unitById(_focusedUnitId ?? '') ?? LessonPath.units.first;
     final tone = _toneFor(focused);
@@ -331,10 +399,16 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
                 child: Column(
                   children: [
                     _MapHeader(
-                      streak: streak,
-                      dueCount: _dueKeys.length,
+                      ledger: _ledger,
+                      reviewPlan: _reviewPlan,
                       tone: tone,
-                      onReview: _busy ? null : _review,
+                      onOpenStreak: _openStreak,
+                      onReviewDue: _busy
+                          ? null
+                          : () => _startReview(ReviewSessionKind.due),
+                      onPractice: _busy
+                          ? null
+                          : () => _startReview(ReviewSessionKind.practice),
                       onOpenMine: _openMine,
                     ),
                     _UnitBar(
@@ -422,33 +496,70 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
 }
 
 class _MapHeader extends StatelessWidget {
-  final int streak;
-  final int dueCount;
+  final LedgerSnapshot ledger;
+  final ReviewPlan reviewPlan;
   final _MapTone tone;
-  final VoidCallback? onReview;
+  final VoidCallback onOpenStreak;
+  final VoidCallback? onReviewDue;
+  final VoidCallback? onPractice;
   final VoidCallback onOpenMine;
 
   const _MapHeader({
-    required this.streak,
-    required this.dueCount,
+    required this.ledger,
+    required this.reviewPlan,
     required this.tone,
-    required this.onReview,
+    required this.onOpenStreak,
+    required this.onReviewDue,
+    required this.onPractice,
     required this.onOpenMine,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // 去掉没意义的「关卡地图」标题，做成一条细状态条：最该一眼看到、也最能
-    // 激励的连续学习天数放左侧；右侧是到期才出现的复习入口和「我的」。
+    final streak = ledger.currentStreak;
+    final canRepair = ledger.repairOffer != null && streak == 0;
+    final dueCount = reviewPlan.totalDueCount;
+    final dueLabel = dueCount > ReviewPlanner.dueBatchSize
+        ? '复习 ${ReviewPlanner.dueBatchSize}+'
+        : '复习 $dueCount';
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 10, 2),
       child: Row(
         children: [
-          _StatChip(
-            icon: Icons.local_fire_department,
-            iconColor: streak > 0 ? tone.node : scheme.outline,
-            label: streak > 0 ? '$streak 天' : '开始连胜',
+          Semantics(
+            button: true,
+            label: canRepair
+                ? '连胜可补救'
+                : (streak > 0 ? '连续学习 $streak 天' : '开始连胜'),
+            child: InkWell(
+              onTap: onOpenStreak,
+              borderRadius: BorderRadius.circular(20),
+              child: _StatChip(
+                icon: Icons.local_fire_department,
+                iconColor: canRepair
+                    ? AppColors.mapOrange
+                    : (streak > 0 ? tone.node : scheme.outline),
+                label: canRepair
+                    ? '可补连胜'
+                    : (streak > 0 ? '$streak 天' : '开始连胜'),
+                highlighted: canRepair,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Semantics(
+            button: true,
+            label: '铜钱 ${ledger.coins}',
+            child: InkWell(
+              onTap: onOpenStreak,
+              borderRadius: BorderRadius.circular(20),
+              child: _StatChip(
+                leading: const CopperCoinIcon(size: 16),
+                label: '${ledger.coins}',
+              ),
+            ),
           ),
           const Spacer(),
           if (dueCount > 0) ...[
@@ -456,12 +567,28 @@ class _MapHeader extends StatelessWidget {
               button: true,
               label: '复习 $dueCount 条',
               child: InkWell(
-                onTap: onReview,
+                onTap: onReviewDue,
                 borderRadius: BorderRadius.circular(20),
                 child: _StatChip(
                   icon: Icons.history,
                   iconColor: tone.node,
-                  label: '复习 $dueCount',
+                  label: dueLabel,
+                  highlighted: true,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ] else if (reviewPlan.canPractice) ...[
+            Semantics(
+              button: true,
+              label: '巩固练习',
+              child: InkWell(
+                onTap: onPractice,
+                borderRadius: BorderRadius.circular(20),
+                child: _StatChip(
+                  icon: Icons.fitness_center,
+                  iconColor: scheme.outline,
+                  label: '练习',
                 ),
               ),
             ),
@@ -634,14 +761,18 @@ class _NotebookIconPainter extends CustomPainter {
 }
 
 class _StatChip extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
+  final IconData? icon;
+  final Color? iconColor;
+  final Widget? leading;
   final String label;
+  final bool highlighted;
 
   const _StatChip({
-    required this.icon,
-    required this.iconColor,
+    this.icon,
+    this.iconColor,
+    this.leading,
     required this.label,
+    this.highlighted = false,
   });
 
   @override
@@ -650,10 +781,14 @@ class _StatChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: ShapeDecoration(
-        color: scheme.surfaceContainerLowest,
+        color: highlighted
+            ? AppColors.learningBg
+            : scheme.surfaceContainerLowest,
         shape: StadiumBorder(
           side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.6),
+            color: highlighted
+                ? AppColors.border.withValues(alpha: 0.75)
+                : scheme.outlineVariant.withValues(alpha: 0.6),
             width: 1.5,
           ),
         ),
@@ -663,8 +798,13 @@ class _StatChip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: iconColor),
-          const SizedBox(width: 4),
+          if (leading != null) ...[
+            leading!,
+            const SizedBox(width: 4),
+          ] else if (icon != null) ...[
+            Icon(icon, size: 16, color: iconColor),
+            const SizedBox(width: 4),
+          ],
           Text(
             label,
             style: Theme.of(

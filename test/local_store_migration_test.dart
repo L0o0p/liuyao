@@ -47,7 +47,7 @@ void main() {
     final after = DateTime.now();
 
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt(LocalStore.schemaVersionKey), 5);
+    expect(prefs.getInt(LocalStore.schemaVersionKey), 6);
     expect(prefs.getString('wrong:gan_wuxing:甲'), isNull);
     expect(prefs.getString('wrong:gan_wuxing:丙'), isNull);
     expect(prefs.getString('progress:tiangandizhi_wuxing'), isNull);
@@ -98,7 +98,7 @@ void main() {
     await StorageService.initialize();
     final prefsAgain = await SharedPreferences.getInstance();
     expect(prefsAgain.getString('wrong:gan_wuxing:甲'), isNull);
-    expect(prefsAgain.getInt(LocalStore.schemaVersionKey), 5);
+    expect(prefsAgain.getInt(LocalStore.schemaVersionKey), 6);
     expect((await StorageService.loadCard('gan_wuxing:甲'))!.dueAt, dueAt);
   });
 
@@ -130,7 +130,7 @@ void main() {
     final after = DateTime.now();
     final prefs = await SharedPreferences.getInstance();
 
-    expect(prefs.getInt(LocalStore.schemaVersionKey), 5);
+    expect(prefs.getInt(LocalStore.schemaVersionKey), 6);
     expect(prefs.getString('module_progress_tiangandizhi_wuxing'), isNull);
     expect(prefs.getString('wrong_questions'), isNull);
     expect(prefs.getString('progress:tiangandizhi_wuxing'), isNull);
@@ -225,7 +225,7 @@ void main() {
 
     await StorageService.initialize();
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt(LocalStore.schemaVersionKey), 5);
+    expect(prefs.getInt(LocalStore.schemaVersionKey), 6);
 
     final fire = (await StorageService.loadCard('changsheng_start:火'))!;
     expect(fire.state, SrsState.learning);

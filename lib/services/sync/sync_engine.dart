@@ -61,16 +61,32 @@ class SyncEngine {
       }
       final leftAt = LocalStore.updatedAtOf(left);
       final rightAt = LocalStore.updatedAtOf(right);
-      final winner = rightAt > leftAt ? right : left;
-      result[key] = Map<String, dynamic>.from(winner);
+      final winner = Map<String, dynamic>.from(
+        rightAt > leftAt ? right : left,
+      );
+      // 同一天只要任一端有真实学习打卡，就不允许被另一端的「护身符冻结」降级覆盖。
+      if (key.startsWith(LocalStore.dayPrefix) &&
+          !LocalStore.isDeleted(winner) &&
+          !LocalStore.isDeleted(left) &&
+          !LocalStore.isDeleted(right) &&
+          (left['studied'] == true || right['studied'] == true)) {
+        winner['studied'] = true;
+        winner['frozen'] = false;
+      }
+      result[key] = winner;
     }
     return result;
   }
 
-  /// 把复习卡片和地图进度打成一份可分享的 JSON。
+  /// 把复习卡片、地图进度、打卡日历和铜钱钱包打成一份可分享的 JSON。
   Future<Map<String, dynamic>> exportDocument() async {
     final items = <String, Map<String, dynamic>>{};
-    for (final prefix in [LocalStore.srsPrefix, LocalStore.lessonPrefix]) {
+    for (final prefix in [
+      LocalStore.srsPrefix,
+      LocalStore.lessonPrefix,
+      LocalStore.dayPrefix,
+      LocalStore.economyPrefix,
+    ]) {
       final keys = await LocalStore.instance.keysWithPrefix(prefix);
       for (final key in keys) {
         final value = await LocalStore.instance.get(key);
@@ -97,7 +113,11 @@ class SyncEngine {
     }
     final document = Map<String, dynamic>.from(decoded);
     final version = document['schema_version'];
-    if (version != 2 && version != 3 && version != 4 && version != 5) {
+    if (version != 2 &&
+        version != 3 &&
+        version != 4 &&
+        version != 5 &&
+        version != 6) {
       throw FormatException('不支持的学习数据版本：$version');
     }
     final itemsRaw = document['items'];
@@ -122,18 +142,26 @@ class SyncEngine {
       }
     } else {
       for (final entry in items.entries) {
-        if (!entry.key.startsWith(LocalStore.srsPrefix) &&
-            !(version == 5 && entry.key.startsWith(LocalStore.lessonPrefix))) {
+        final key = entry.key;
+        final isSrs = key.startsWith(LocalStore.srsPrefix);
+        final isLesson =
+            (version == 5 || version == 6) &&
+            key.startsWith(LocalStore.lessonPrefix);
+        final isV6Extra =
+            version == 6 &&
+            (key.startsWith(LocalStore.dayPrefix) ||
+                key.startsWith(LocalStore.economyPrefix));
+        if (!isSrs && !isLesson && !isV6Extra) {
           continue;
         }
         final value = entry.value;
         value['updatedAt'] = LocalStore.updatedAtOf(value);
-        records[entry.key] = value;
+        records[key] = value;
       }
     }
 
     final withRules = LocalStore.recordsWithChangShengRules(records);
-    if (version != 5) {
+    if (version != 5 && version != 6) {
       final introduced = <String>{
         for (final entry in withRules.entries)
           if (entry.key.startsWith(LocalStore.srsPrefix) &&

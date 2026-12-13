@@ -6,6 +6,8 @@ import '../data/knowledge_catalog.dart';
 import '../data/lesson_path.dart';
 import '../models/srs_card.dart';
 import 'srs_scheduler.dart';
+import 'storage_service.dart';
+import 'study_ledger.dart';
 
 /// SharedPreferences 的薄封装。
 /// 每条可同步的数据都是一份完整 JSON，并带有 updatedAt。
@@ -16,13 +18,17 @@ class LocalStore {
   static final LocalStore instance = LocalStore();
 
   static const String schemaVersionKey = 'schema_version';
-  static const int currentSchemaVersion = 5;
+  static const int currentSchemaVersion = 6;
   static const String pendingSyncKey = '_pending_sync_keys';
   static const String syncCursorKey = 'sync_cursor';
 
   static const String srsPrefix = 'srs:';
   static const String srsDailyKey = 'srs_daily';
+  static const String welcomeDailyKey = 'welcome_daily';
   static const String lessonPrefix = 'lesson:';
+  static const String dayPrefix = 'day:';
+  static const String economyPrefix = 'economy:';
+  static const String walletKey = 'economy:wallet';
   static const String progressPrefix = 'progress:';
   static const String wrongPrefix = 'wrong:';
   static const String legacyProgressPrefix = 'module_progress_';
@@ -148,7 +154,73 @@ class LocalStore {
     if (version < 5) {
       await _migrateLessons(prefs);
     }
+    if (version < 6) {
+      await _migrateEconomyAndDays(prefs);
+    }
     await prefs.setInt(schemaVersionKey, currentSchemaVersion);
+  }
+
+  /// 版本 6：从已有复习卡和节点完成时间回填每日打卡账本，并按已完成课程补发初始铜钱。
+  Future<void> _migrateEconomyAndDays(SharedPreferences prefs) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final minValidMs = DateTime(2020, 1, 1).millisecondsSinceEpoch;
+    final studiedDays = <String>{};
+    final completedLessons = <String>{};
+
+    for (final key in prefs.getKeys()) {
+      if (key.startsWith(srsPrefix)) {
+        final map = _readObject(prefs, key);
+        if (map == null || isDeleted(map)) continue;
+        final rawReviewed = _asInt(map['lastReviewedAt']);
+        if (rawReviewed != null && rawReviewed >= minValidMs) {
+          studiedDays.add(
+            StorageService.dayStamp(
+              DateTime.fromMillisecondsSinceEpoch(rawReviewed),
+            ),
+          );
+        }
+      } else if (key.startsWith(lessonPrefix)) {
+        final map = _readObject(prefs, key);
+        if (map == null || isDeleted(map)) continue;
+        final lessonId = key.substring(lessonPrefix.length);
+        if (lessonId.isNotEmpty) {
+          completedLessons.add(lessonId);
+        }
+        final rawCompleted = _asInt(map['completedAt']);
+        if (rawCompleted != null && rawCompleted >= minValidMs) {
+          studiedDays.add(
+            StorageService.dayStamp(
+              DateTime.fromMillisecondsSinceEpoch(rawCompleted),
+            ),
+          );
+        }
+      }
+    }
+
+    for (final stamp in studiedDays) {
+      final key = '$dayPrefix$stamp';
+      final existing = _readObject(prefs, key);
+      if (existing != null && !isDeleted(existing)) continue;
+      await writeRaw(key, {
+        'studied': true,
+        'frozen': false,
+        'updatedAt': nowMs,
+      }, pending: true);
+    }
+
+    if (completedLessons.isNotEmpty) {
+      final existingWallet = _readObject(prefs, walletKey);
+      if (existingWallet == null || isDeleted(existingWallet)) {
+        final coins = CoinEconomy.backfillCoinsForCompleted(completedLessons);
+        if (coins > 0) {
+          await writeRaw(walletKey, {
+            'coins': coins,
+            'freezes': 0,
+            'updatedAt': nowMs,
+          }, pending: true);
+        }
+      }
+    }
   }
 
   Future<void> _migrateLessons(SharedPreferences prefs) async {

@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import '../data/lesson_path.dart';
 import '../services/lesson_run.dart';
 import '../services/storage_service.dart';
+import '../services/study_ledger.dart';
 import '../widgets/atlas_table_view.dart';
 import '../widgets/coinny.dart';
+import '../widgets/copper_coin.dart';
 import '../widgets/tactile.dart';
 import 'study_session_screen.dart';
 
@@ -50,13 +52,23 @@ Future<void> startLesson(BuildContext context, Lesson lesson) async {
         },
         onFinished: (result) async {
           final before = await StorageService.loadCompletedLessons();
+          final wasAlreadyCompleted = before.contains(lesson.id);
           await StorageService.markLessonCompleted(lesson.id);
           final after = {...before, lesson.id};
+          final level = completionLevel(unit: unit, before: before, after: after);
+          final grant = await StudyLedger.recordLessonCompletion(
+            wasAlreadyCompleted: wasAlreadyCompleted,
+            unitJustCompleted: level == CompletionLevel.unit,
+            stageJustCompleted: level == CompletionLevel.stage,
+            answered: result.answered,
+            correct: result.correct,
+          );
           return LessonCompleteScreen(
             lesson: lesson,
             result: result,
             completed: after,
-            level: completionLevel(unit: unit, before: before, after: after),
+            level: level,
+            grant: grant,
           );
         },
       ),
@@ -87,6 +99,7 @@ class LessonCompleteScreen extends StatefulWidget {
   final SessionResult result;
   final Set<String> completed;
   final CompletionLevel level;
+  final RewardGrant? grant;
 
   const LessonCompleteScreen({
     super.key,
@@ -94,6 +107,7 @@ class LessonCompleteScreen extends StatefulWidget {
     required this.result,
     required this.completed,
     required this.level,
+    this.grant,
   });
 
   @override
@@ -168,6 +182,17 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
                         ),
                         const SizedBox(height: 20),
                         _ResultRow(result: widget.result),
+                        if (widget.grant != null) ...[
+                          const SizedBox(height: 12),
+                          CoinRewardCard(
+                            grant: widget.grant!,
+                            milestoneLabel: switch (widget.level) {
+                              CompletionLevel.stage => '阶段通关',
+                              CompletionLevel.unit => '单元通关',
+                              CompletionLevel.lesson => null,
+                            },
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         ...switch (widget.level) {
                           CompletionLevel.lesson => [

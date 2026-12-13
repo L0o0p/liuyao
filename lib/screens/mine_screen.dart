@@ -15,7 +15,7 @@ import '../services/study_reminder_plan.dart';
 import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tactile.dart';
-import 'study_session_screen.dart';
+import 'review_flow.dart';
 
 /// 从地图右上角进入：学完进度、薄弱点、提醒和数据。
 class MineScreen extends StatefulWidget {
@@ -220,11 +220,10 @@ class _MineScreenState extends State<MineScreen> {
 
   Future<void> _practiceWeak(List<String> keys) async {
     if (keys.isEmpty) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) =>
-            StudySessionScreen(title: '弱点练习', loadItemKeys: () async => keys),
-      ),
+    await startReviewSession(
+      context,
+      kind: ReviewSessionKind.weak,
+      explicitKeys: keys,
     );
     if (mounted) await _load();
   }

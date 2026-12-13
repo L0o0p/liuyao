@@ -75,9 +75,14 @@ class StorageService {
     }
   }
 
-  /// 地图进度跟着卡片一起清空，否则节点亮着、卡片却没了。
+  /// 地图进度、打卡日历和铜钱跟着卡片一起清空，否则节点亮着、卡片却没了。
   static Future<void> clearAllCards() async {
-    for (final prefix in [LocalStore.srsPrefix, LocalStore.lessonPrefix]) {
+    for (final prefix in [
+      LocalStore.srsPrefix,
+      LocalStore.lessonPrefix,
+      LocalStore.dayPrefix,
+      LocalStore.economyPrefix,
+    ]) {
       final keys = await LocalStore.instance.keysWithPrefix(prefix);
       for (final key in keys) {
         final existing = await LocalStore.instance.get(key);
@@ -85,6 +90,8 @@ class StorageService {
         await LocalStore.instance.delete(key);
       }
     }
+    await LocalStore.instance.writePlain(LocalStore.srsDailyKey, const {});
+    await LocalStore.instance.writePlain(LocalStore.welcomeDailyKey, const {});
     _notifyCardsChanged();
   }
 

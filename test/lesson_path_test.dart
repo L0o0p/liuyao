@@ -170,7 +170,7 @@ void main() {
     });
     await StorageService.initialize();
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt(LocalStore.schemaVersionKey), 5);
+    expect(prefs.getInt(LocalStore.schemaVersionKey), 6);
     expect(await StorageService.loadCompletedLessons(), {'wuxing_sheng'});
 
     for (final key in LessonPath.byId('wuxing_ke')!.itemKeys) {
