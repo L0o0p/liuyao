@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liuyao/data/lesson_path.dart';
 import 'package:liuyao/main.dart';
 import 'package:liuyao/models/srs_card.dart';
+import 'package:liuyao/services/sfx_service.dart';
 import 'package:liuyao/services/storage_service.dart';
 import 'package:liuyao/widgets/choice_label.dart';
 import 'package:liuyao/widgets/coinny.dart';
@@ -46,6 +47,10 @@ void main() {
 
     const sheng = {'木': '火', '火': '土', '土': '金', '金': '水', '水': '木'};
     for (var i = 0; i < 10; i++) {
+      if (i == 3) {
+        // 连续答对 3 题时顶部进度栏显示连击胶囊。
+        expect(find.textContaining('3 连对'), findsOneWidget);
+      }
       final prompt = tester
           .widget<Text>(find.textContaining('所生的是什么五行？'))
           .data!;
@@ -57,9 +62,12 @@ void main() {
       await settle(tester);
     }
 
-    // 完成页展示 +15 铜钱（基础 +10 · 全对 +5）。
+    // 等待铜钱跳字动画（520ms）收敛后，验证 +15 铜钱（基础 +10 · 全对 +5）、全对印章与每日首胜火焰点燃卡。
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('+15 铜钱'), findsOneWidget);
     expect(find.textContaining('全对 +5'), findsOneWidget);
+    expect(find.text('全对'), findsOneWidget);
+    expect(find.textContaining('今日打卡成功'), findsOneWidget);
 
     await tester.tap(find.text('继续'));
     await settle(tester);
@@ -173,5 +181,76 @@ void main() {
     await settle(tester);
 
     expect(find.textContaining('1/2'), findsOneWidget);
+  });
+
+  testWidgets('我的页设置卡片提供互动音效开关并能切换状态', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await SfxService.instance.setEnabled(true);
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MyApp());
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('我的'));
+    await settle(tester);
+
+    final sfxLabel = find.text('互动音效');
+    await tester.ensureVisible(sfxLabel);
+    await settle(tester);
+    expect(sfxLabel, findsOneWidget);
+    expect(SfxService.instance.enabled.value, isTrue);
+
+    final switches = find.byType(Switch);
+    await tester.tap(switches.last);
+    await settle(tester);
+    expect(SfxService.instance.enabled.value, isFalse);
+  });
+
+  testWidgets('实时动画下：5连对触发 Coinny 喝彩弹条，完课礼花与铜钱跳字动画能自然收敛无泄漏', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MyApp());
+    await settle(tester);
+
+    final start = find.text('开始');
+    await tester.ensureVisible(start);
+    await tester.pumpAndSettle();
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('开始'));
+    await settle(tester);
+
+    const sheng = {'木': '火', '火': '土', '土': '金', '金': '水', '水': '木'};
+    for (var i = 0; i < 10; i++) {
+      final prompt = tester
+          .widget<Text>(find.textContaining('所生的是什么五行？'))
+          .data!;
+      final element = prompt.split(' ')[1];
+      await tester.tap(
+        find.widgetWithText(ElevatedButton, choiceLabel(sheng[element]!)),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 80));
+      if (i == 4) {
+        // 第 5 题答对瞬间出现五连对喝彩横幅。
+        expect(find.textContaining('五连对'), findsOneWidget);
+      }
+      await settle(tester);
+    }
+
+    // 推进并 pumpAndSettle 检验所有有限时长动画（礼花 1350ms、跳字 520ms）自然收敛不超时。
+    await tester.pumpAndSettle();
+    expect(find.text('+15 铜钱'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
   });
 }

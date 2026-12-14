@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -8,11 +9,13 @@ import '../data/knowledge_catalog.dart';
 import '../data/teaching_notes.dart';
 import '../models/question.dart';
 import '../models/srs_card.dart';
+import '../services/sfx_service.dart';
 import '../services/srs_scheduler.dart';
 import '../services/storage_service.dart';
 import '../services/study_queue.dart';
 import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
+import '../widgets/coinny.dart';
 import '../widgets/flip_card.dart';
 import '../widgets/lesson_intro_card.dart';
 import '../widgets/tactile.dart';
@@ -77,13 +80,16 @@ class StudySessionScreen extends StatefulWidget {
   State<StudySessionScreen> createState() => _StudySessionScreenState();
 }
 
-class _StudySessionScreenState extends State<StudySessionScreen> {
+class _StudySessionScreenState extends State<StudySessionScreen>
+    with SingleTickerProviderStateMixin {
   final Map<String, SrsCard> _cards = {};
   final Set<String> _missedKeys = {};
   StudyQueue? _queue;
   Question? _question;
   int _answered = 0;
   int _correct = 0;
+  int _combo = 0;
+  int _progressPulseTick = 0;
   bool _lastCorrect = false;
   bool _loading = true;
   bool _prepared = false;
@@ -91,8 +97,10 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
   bool _introSeen = false;
   bool _finishing = false;
   String? _error;
+  String? _cheerMessage;
   Future<void>? _ready;
   Future<void>? _pendingGrade;
+  late final AnimationController _cheerController;
 
   /// 当前这道题作答前在查表页停留的总时长，评分时从答题用时里扣掉。
   Duration _lookupTime = Duration.zero;
@@ -100,14 +108,21 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
   @override
   void initState() {
     super.initState();
+    _cheerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
     _load();
   }
 
   @override
   void dispose() {
+    _cheerController.dispose();
     unawaited(SyncEngine.instance.sync());
     super.dispose();
   }
+
+  bool _shouldAnimate(BuildContext context) => Coinny.shouldAnimate(context);
 
   bool get _showIntro => widget.intro != null && !_introSeen;
 
@@ -133,6 +148,8 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
         _queue = queue;
         _answered = 0;
         _correct = 0;
+        _combo = 0;
+        _progressPulseTick = 0;
         _loading = false;
       });
       _schedulePrepare();
@@ -204,10 +221,29 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
   Future<void> _handleCorrect(Duration elapsed) async {
     await _grade(true, elapsed);
     if (!mounted) return;
+    final nextCombo = _combo + 1;
+    final animate = _shouldAnimate(context);
+    final isMilestone = nextCombo == 5 || nextCombo == 10;
+    setState(() {
+      _combo = nextCombo;
+      if (animate && isMilestone) {
+        _cheerMessage = nextCombo == 10 ? '十连对！炉火纯青！' : '五连对！手气正旺！';
+      }
+    });
+    if (animate && isMilestone) {
+      _cheerController.forward(from: 0);
+    }
     await _advance();
   }
 
   Future<void> _handleWrong(Duration elapsed) async {
+    if (mounted && _combo != 0) {
+      setState(() {
+        _combo = 0;
+      });
+    } else {
+      _combo = 0;
+    }
     await _grade(false, elapsed);
   }
 
@@ -254,6 +290,9 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
     }
     setState(() {
       _answered = answered;
+      if (_lastCorrect) {
+        _progressPulseTick++;
+      }
     });
     _schedulePrepare();
   }
@@ -318,6 +357,7 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
     final chapter = _currentChapter;
     final scheme = Theme.of(context).colorScheme;
     final queue = _queue;
+    final animate = _shouldAnimate(context);
     final showProgress =
         !_loading && _error == null && queue != null && queue.total > 0;
     final position = queue == null
@@ -346,7 +386,10 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
                       ),
                     if (chapter != null)
                       TactileCard(
-                        onTap: () => _openTables(chapter),
+                        onTap: () {
+                          SfxService.instance.playTap();
+                          _openTables(chapter);
+                        },
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 7,
@@ -380,13 +423,53 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
               if (showProgress)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                  child: TactileProgressBar(
-                    value: _answered / queue.total,
-                    color: scheme.secondary,
-                    height: 10,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _GlowingProgressBar(
+                          value: _answered / queue.total,
+                          baseColor: scheme.secondary,
+                          pulseTick: _progressPulseTick,
+                          animate: animate,
+                        ),
+                      ),
+                      if (_combo >= 2) ...[
+                        const SizedBox(width: 10),
+                        _ComboPill(combo: _combo, animate: animate),
+                      ],
+                    ],
                   ),
                 ),
-              Expanded(child: _buildBody()),
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: _buildBody()),
+                    if (animate && _cheerMessage != null)
+                      AnimatedBuilder(
+                        animation: _cheerController,
+                        builder: (context, _) {
+                          final t = _cheerController.value;
+                          if (!_cheerController.isAnimating || t >= 1.0) {
+                            return const SizedBox.shrink();
+                          }
+                          return Positioned(
+                            top: 6,
+                            left: 16,
+                            right: 16,
+                            child: IgnorePointer(
+                              child: Center(
+                                child: _ComboCheerBanner(
+                                  progress: t,
+                                  message: _cheerMessage!,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -427,6 +510,7 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
         tables: intro.tables,
         mnemonic: intro.mnemonic,
         onContinue: () {
+          SfxService.instance.playTap();
           setState(() {
             _introSeen = true;
           });
@@ -440,6 +524,7 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
       return TeachingCard(
         note: teaching,
         onContinue: () {
+          SfxService.instance.playTap();
           setState(() {
             _showTeaching = false;
           });
@@ -450,6 +535,7 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
       child: FlipCard(
         key: ValueKey('${queue.position}:${question.itemKey}:${question.text}'),
         question: question,
+        combo: _combo,
         wrongHint: note == null ? null : '${note.fact}。${note.hint}',
         onLookup: chapter == null ? null : () => _openTables(chapter),
         onCorrectAnswer: (elapsed) {
@@ -463,6 +549,189 @@ class _StudySessionScreenState extends State<StudySessionScreen> {
           if (!mounted) return;
           await _advance();
         },
+      ),
+    );
+  }
+}
+
+class _GlowingProgressBar extends StatelessWidget {
+  final double value;
+  final Color baseColor;
+  final int pulseTick;
+  final bool animate;
+
+  const _GlowingProgressBar({
+    required this.value,
+    required this.baseColor,
+    required this.pulseTick,
+    required this.animate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!animate || pulseTick == 0) {
+      return TactileProgressBar(value: value, color: baseColor, height: 10);
+    }
+    final brightColor = Color.lerp(
+      AppColors.stageSymbols,
+      AppColors.cheese,
+      0.42,
+    )!;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(pulseTick),
+      tween: Tween(begin: 1.0, end: 0.0),
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+      builder: (context, glow, _) {
+        final fill = Color.lerp(baseColor, brightColor, glow)!;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: glow > 0.02
+                ? [
+                    BoxShadow(
+                      color: AppColors.cheese.withValues(alpha: 0.55 * glow),
+                      blurRadius: 10 * glow,
+                      spreadRadius: 1.0 * glow,
+                    ),
+                  ]
+                : null,
+          ),
+          child: TactileProgressBar(value: value, color: fill, height: 10),
+        );
+      },
+    );
+  }
+}
+
+class _ComboPill extends StatelessWidget {
+  final int combo;
+  final bool animate;
+
+  const _ComboPill({required this.combo, required this.animate});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final hot = combo >= 3;
+    final fill = hot ? AppColors.cheese : AppColors.learningBg;
+    final border = hot ? AppColors.mapOrange : AppColors.border;
+    final shadow = hot ? AppColors.mapOrangeShadow : AppColors.border;
+
+    final pill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: ShapeDecoration(
+        color: fill,
+        shape: StadiumBorder(side: BorderSide(color: border, width: 1.8)),
+        shadows: [
+          BoxShadow(
+            color: shadow.withValues(alpha: 0.35),
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        '🔥 $combo 连对',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: scheme.primary,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+
+    if (!animate) return pill;
+
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(combo),
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      builder: (context, t, child) {
+        final scale = 1.0 + 0.14 * math.sin(t * math.pi);
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: pill,
+    );
+  }
+}
+
+class _ComboCheerBanner extends StatelessWidget {
+  final double progress;
+  final String message;
+
+  const _ComboCheerBanner({required this.progress, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    double opacity;
+    double scale;
+    double dy;
+
+    if (progress < 0.18) {
+      final t = (progress / 0.18).clamp(0.0, 1.0);
+      final ease = Curves.easeOutBack.transform(t);
+      opacity = Curves.easeOut.transform(t);
+      scale = 0.86 + 0.14 * ease;
+      dy = -10.0 * (1.0 - Curves.easeOut.transform(t));
+    } else if (progress <= 0.76) {
+      opacity = 1.0;
+      scale = 1.0;
+      dy = 0.0;
+    } else {
+      final t = ((progress - 0.76) / 0.24).clamp(0.0, 1.0);
+      final ease = Curves.easeIn.transform(t);
+      opacity = 1.0 - ease;
+      scale = 1.0 - 0.05 * ease;
+      dy = -8.0 * ease;
+    }
+
+    return Opacity(
+      opacity: opacity.clamp(0.0, 1.0),
+      child: Transform.translate(
+        offset: Offset(0, dy),
+        child: Transform.scale(
+          scale: scale,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: AppColors.learningBg,
+              shape: const StadiumBorder(
+                side: BorderSide(color: AppColors.border, width: 2),
+              ),
+              shadows: [
+                const BoxShadow(color: AppColors.shadow, offset: Offset(0, 3)),
+                BoxShadow(
+                  color: AppColors.cheese.withValues(alpha: 0.35),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 16, 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Coinny(
+                    size: 42,
+                    mood: CoinnyMood.celebrate,
+                    autoReplay: false,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      message,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

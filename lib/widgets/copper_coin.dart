@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../services/sfx_service.dart';
 import '../services/study_ledger.dart';
 import '../theme/app_theme.dart';
+import 'coinny.dart';
 import 'tactile.dart';
 
 /// 外圆内方的手绘触感古铜钱图标，延续项目 2px 描边风格。
@@ -74,7 +78,7 @@ class _CopperCoinPainter extends CustomPainter {
 }
 
 /// 结算页通用的铜钱与连胜奖励反馈卡。
-class CoinRewardCard extends StatelessWidget {
+class CoinRewardCard extends StatefulWidget {
   final RewardGrant grant;
   final String? milestoneLabel;
 
@@ -85,73 +89,162 @@ class CoinRewardCard extends StatelessWidget {
   });
 
   @override
+  State<CoinRewardCard> createState() => _CoinRewardCardState();
+}
+
+class _CoinRewardCardState extends State<CoinRewardCard>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+  bool _started = false;
+  bool _clink1 = false;
+  bool _clink2 = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final animate = Coinny.shouldAnimate(context);
+    if (animate && widget.grant.totalCoins > 0) {
+      final controller = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 520),
+      );
+      controller.addListener(_onTick);
+      _controller = controller;
+      controller.forward();
+    }
+  }
+
+  void _onTick() {
+    final v = _controller?.value ?? 1.0;
+    if (!_clink1 && v >= 0.18) {
+      _clink1 = true;
+      SfxService.instance.playCoin(rate: 1.0, volume: 0.72);
+    }
+    if (!_clink2 && v >= 0.72) {
+      _clink2 = true;
+      SfxService.instance.playCoin(rate: 1.12, volume: 0.80);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.removeListener(_onTick);
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final grant = widget.grant;
+    final animate = Coinny.shouldAnimate(context);
+    final controller = animate ? _controller : null;
     final tags = <String>[
       if (grant.perfectBonus > 0) '全对 +${grant.perfectBonus}',
       if (grant.milestoneBonus > 0)
-        '${milestoneLabel ?? '通关奖励'} +${grant.milestoneBonus}',
+        '${widget.milestoneLabel ?? '通关奖励'} +${grant.milestoneBonus}',
     ];
 
+    Widget buildCoinIcon() {
+      if (controller == null) {
+        return const CopperCoinIcon(size: 32);
+      }
+      return AnimatedBuilder(
+        animation: controller,
+        builder: (context, child) {
+          final t = controller.value;
+          final pop = 1.0 + 0.24 * math.sin(t * math.pi);
+          final flipX = t < 0.55
+              ? math.cos((t / 0.55) * math.pi * 2).abs().clamp(0.35, 1.0)
+              : 1.0;
+          return Transform.scale(
+            scaleX: pop * flipX,
+            scaleY: pop,
+            child: child,
+          );
+        },
+        child: const CopperCoinIcon(size: 32),
+      );
+    }
+
+    Widget buildCoinAmount() {
+      final style = Theme.of(
+        context,
+      ).textTheme.headlineSmall?.copyWith(color: scheme.primary);
+      if (controller == null) {
+        return Text('+${grant.totalCoins} 铜钱', style: style);
+      }
+      return AnimatedBuilder(
+        animation: controller,
+        builder: (context, _) {
+          final curved = Curves.easeOutCubic.transform(controller.value);
+          final count = (grant.totalCoins * curved).round();
+          return Text('+$count 铜钱', style: style);
+        },
+      );
+    }
+
+    final card = TactileCard(
+      color: AppColors.learningBg,
+      borderColor: AppColors.border,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          buildCoinIcon(),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    buildCoinAmount(),
+                    if (grant.streakAfter > 0)
+                      Pill(
+                        label: grant.streakExtended
+                            ? '连胜 ${grant.streakAfter} 天'
+                            : '已打卡 ${grant.streakAfter} 天',
+                        icon: Icons.local_fire_department,
+                        background: scheme.surfaceContainerLowest,
+                        foreground: scheme.primary,
+                        iconColor: AppColors.mapOrange,
+                        border: AppColors.border.withValues(alpha: 0.4),
+                      ),
+                  ],
+                ),
+                if (tags.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '基础 +${grant.baseCoins} · ${tags.join(' · ')}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.learningText,
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    '当前共 ${grant.balanceAfter} 铜钱',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.learningText,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!animate) return card;
     return SpringEntry(
       delay: const Duration(milliseconds: 90),
-      child: TactileCard(
-        color: AppColors.learningBg,
-        borderColor: AppColors.border,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            const CopperCoinIcon(size: 32),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        '+${grant.totalCoins} 铜钱',
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(color: scheme.primary),
-                      ),
-                      if (grant.streakAfter > 0) ...[
-                        const SizedBox(width: 8),
-                        Pill(
-                          label: grant.streakExtended
-                              ? '连胜 ${grant.streakAfter} 天'
-                              : '已打卡 ${grant.streakAfter} 天',
-                          icon: Icons.local_fire_department,
-                          background: scheme.surfaceContainerLowest,
-                          foreground: scheme.primary,
-                          iconColor: AppColors.mapOrange,
-                          border: AppColors.border.withValues(alpha: 0.4),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (tags.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      '基础 +${grant.baseCoins} · ${tags.join(' · ')}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.learningText,
-                      ),
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      '当前共 ${grant.balanceAfter} 铜钱',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.learningText,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: card,
     );
   }
 }

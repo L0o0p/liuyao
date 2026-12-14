@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../data/lesson_path.dart';
 import '../services/lesson_run.dart';
+import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
 import '../widgets/atlas_table_view.dart';
+import '../widgets/celebration_effects.dart';
 import '../widgets/coinny.dart';
 import '../widgets/copper_coin.dart';
 import '../widgets/tactile.dart';
@@ -118,6 +120,7 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
   @override
   void initState() {
     super.initState();
+    SfxService.instance.playFanfare();
     if (widget.level == CompletionLevel.lesson) {
       HapticFeedback.mediumImpact();
     } else {
@@ -129,6 +132,10 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
   Widget build(BuildContext context) {
     final unit = LessonPath.unitOf(widget.lesson);
     final stage = unit.stage;
+    final isPerfect =
+        widget.result.answered > 0 &&
+        widget.result.correct >= widget.result.answered;
+    final grant = widget.grant;
     final (String headline, String subtitle) = switch (widget.level) {
       CompletionLevel.lesson => (
         widget.lesson.isTest ? '测验完成' : '本课完成',
@@ -159,12 +166,17 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
                         const SizedBox(height: 24),
                         SpringEntry(
                           child: Center(
-                            child: Coinny(
-                              size: widget.level == CompletionLevel.lesson
-                                  ? 140
-                                  : 160,
-                              mood: CoinnyMood.celebrate,
-                              semanticLabel: 'Coinny 在庆祝',
+                            child: CelebrationConfetti(
+                              intense:
+                                  isPerfect ||
+                                  widget.level != CompletionLevel.lesson,
+                              child: Coinny(
+                                size: widget.level == CompletionLevel.lesson
+                                    ? 140
+                                    : 160,
+                                mood: CoinnyMood.celebrate,
+                                semanticLabel: 'Coinny 在庆祝',
+                              ),
                             ),
                           ),
                         ),
@@ -181,17 +193,21 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 20),
-                        _ResultRow(result: widget.result),
-                        if (widget.grant != null) ...[
+                        CelebrationStatsRow(result: widget.result),
+                        if (grant != null) ...[
                           const SizedBox(height: 12),
                           CoinRewardCard(
-                            grant: widget.grant!,
+                            grant: grant,
                             milestoneLabel: switch (widget.level) {
                               CompletionLevel.stage => '阶段通关',
                               CompletionLevel.unit => '单元通关',
                               CompletionLevel.lesson => null,
                             },
                           ),
+                          if (grant.streakExtended) ...[
+                            const SizedBox(height: 12),
+                            StreakIgnitionCard(grant: grant),
+                          ],
                         ],
                         const SizedBox(height: 16),
                         ...switch (widget.level) {
@@ -215,7 +231,10 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
                   label: '继续',
                   trailingIcon: Icons.arrow_forward,
                   large: true,
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () {
+                    SfxService.instance.playTap();
+                    Navigator.of(context).pop();
+                  },
                 ),
               ],
             ),
@@ -266,49 +285,6 @@ String _stageNext(String stageId) {
     'casting' => '接下来进入断卦实战：定用神、判断旺相。',
     _ => '全部课程都学完了。之后的复习在「今日」里继续。',
   };
-}
-
-class _ResultRow extends StatelessWidget {
-  final SessionResult result;
-
-  const _ResultRow({required this.result});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final percent = result.answered == 0
-        ? 0
-        : (result.correct * 100 / result.answered).round();
-    Widget cell(String label, String value, Color color) {
-      return Expanded(
-        child: TactileCard(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          child: Column(
-            children: [
-              Text(
-                value,
-                style: Theme.of(
-                  context,
-                ).textTheme.headlineSmall?.copyWith(color: color),
-              ),
-              const SizedBox(height: 2),
-              Text(label, style: Theme.of(context).textTheme.labelMedium),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        cell('答题', '${result.answered}', scheme.primary),
-        const SizedBox(width: 12),
-        cell('答对', '${result.correct}', scheme.secondary),
-        const SizedBox(width: 12),
-        cell('正确率', '$percent%', scheme.primary),
-      ],
-    );
-  }
 }
 
 class _UnitProgress extends StatelessWidget {

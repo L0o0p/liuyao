@@ -70,6 +70,10 @@ class Coinny extends StatefulWidget {
   @visibleForTesting
   static bool animationsEnabled = true;
 
+  /// 是否启用纯 Flutter 交互与庆祝动画（遵循系统减少动态效果，不依赖 Rive FFI）。
+  static bool shouldAnimate(BuildContext context) =>
+      !MediaQuery.disableAnimationsOf(context);
+
   final double size;
   final CoinnyMood mood;
 

@@ -353,7 +353,7 @@ class StudyLedger {
     final today = _dateOnly(clock);
     final todayStamp = StorageService.dayStamp(today);
 
-    final days = await _loadDays(fallbackCards: fallbackCards);
+    final days = await _loadDays(today: today, fallbackCards: fallbackCards);
     var wallet = await _loadWallet();
     var autoUsed = 0;
 
@@ -655,6 +655,7 @@ class StudyLedger {
   }
 
   static Future<Map<String, DayMark>> _loadDays({
+    required DateTime today,
     Iterable<SrsCard>? fallbackCards,
   }) async {
     final result = <String, DayMark>{};
@@ -671,13 +672,15 @@ class StudyLedger {
       }
     }
 
-    // 兼容兜底：若卡片上有真实复习日期而 day: 尚未写入（如测试直接注入卡片），也算作学习日。
+    // 兼容兜底：仅对今天之前的历史卡片复习日回填，当天必须等整课/整组真正完成才算今日打卡。
     final cards = fallbackCards ?? (await StorageService.loadCards()).values;
     final minValidDate = DateTime(2020, 1, 1);
     for (final card in cards) {
       final reviewed = card.lastReviewedAt?.toLocal();
       if (reviewed == null || reviewed.isBefore(minValidDate)) continue;
-      result[StorageService.dayStamp(reviewed)] = DayMark.studied;
+      final reviewedDay = DateTime(reviewed.year, reviewed.month, reviewed.day);
+      if (!reviewedDay.isBefore(today)) continue;
+      result[StorageService.dayStamp(reviewedDay)] = DayMark.studied;
     }
     return result;
   }

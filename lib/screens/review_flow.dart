@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/review_planner.dart';
+import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
+import '../widgets/celebration_effects.dart';
 import '../widgets/coinny.dart';
 import '../widgets/copper_coin.dart';
 import '../widgets/tactile.dart';
@@ -118,6 +120,7 @@ class _ReviewCompleteScreenState extends State<ReviewCompleteScreen> {
   @override
   void initState() {
     super.initState();
+    SfxService.instance.playFanfare();
     HapticFeedback.mediumImpact();
   }
 
@@ -144,6 +147,9 @@ class _ReviewCompleteScreenState extends State<ReviewCompleteScreen> {
   @override
   Widget build(BuildContext context) {
     final (headline, subtitle) = _copy();
+    final isPerfect =
+        widget.result.answered > 0 &&
+        widget.result.correct >= widget.result.answered;
     final canContinueDue =
         widget.remainingDueCount > 0 &&
         (widget.kind == ReviewSessionKind.due ||
@@ -163,12 +169,15 @@ class _ReviewCompleteScreenState extends State<ReviewCompleteScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const SizedBox(height: 24),
-                        const SpringEntry(
+                        SpringEntry(
                           child: Center(
-                            child: Coinny(
-                              size: 140,
-                              mood: CoinnyMood.celebrate,
-                              semanticLabel: 'Coinny 在庆祝',
+                            child: CelebrationConfetti(
+                              intense: isPerfect,
+                              child: const Coinny(
+                                size: 140,
+                                mood: CoinnyMood.celebrate,
+                                semanticLabel: 'Coinny 在庆祝',
+                              ),
                             ),
                           ),
                         ),
@@ -185,9 +194,13 @@ class _ReviewCompleteScreenState extends State<ReviewCompleteScreen> {
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 20),
-                        _ReviewResultRow(result: widget.result),
+                        CelebrationStatsRow(result: widget.result),
                         const SizedBox(height: 16),
                         CoinRewardCard(grant: widget.grant),
+                        if (widget.grant.streakExtended) ...[
+                          const SizedBox(height: 12),
+                          StreakIgnitionCard(grant: widget.grant),
+                        ],
                       ],
                     ),
                   ),
@@ -200,6 +213,7 @@ class _ReviewCompleteScreenState extends State<ReviewCompleteScreen> {
                     style: TactileButtonStyle.secondary,
                     large: true,
                     onPressed: () {
+                      SfxService.instance.playTap();
                       Navigator.of(context).pushReplacement(
                         _buildReviewSessionRoute(kind: ReviewSessionKind.due),
                       );
@@ -210,64 +224,26 @@ class _ReviewCompleteScreenState extends State<ReviewCompleteScreen> {
                     label: '回地图',
                     trailingIcon: Icons.arrow_forward,
                     large: true,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      SfxService.instance.playTap();
+                      Navigator.of(context).pop();
+                    },
                   ),
                 ] else
                   TactileButton(
                     label: '继续',
                     trailingIcon: Icons.arrow_forward,
                     large: true,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      SfxService.instance.playTap();
+                      Navigator.of(context).pop();
+                    },
                   ),
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ReviewResultRow extends StatelessWidget {
-  final SessionResult result;
-
-  const _ReviewResultRow({required this.result});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final percent = result.answered == 0
-        ? 0
-        : (result.correct * 100 / result.answered).round();
-
-    Widget cell(String label, String value, Color color) {
-      return Expanded(
-        child: TactileCard(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          child: Column(
-            children: [
-              Text(
-                value,
-                style: Theme.of(
-                  context,
-                ).textTheme.headlineSmall?.copyWith(color: color),
-              ),
-              const SizedBox(height: 2),
-              Text(label, style: Theme.of(context).textTheme.labelMedium),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        cell('答题', '${result.answered}', scheme.primary),
-        const SizedBox(width: 12),
-        cell('答对', '${result.correct}', scheme.secondary),
-        const SizedBox(width: 12),
-        cell('正确率', '$percent%', scheme.primary),
-      ],
     );
   }
 }

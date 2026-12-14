@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
 import '../services/sync/sync_engine.dart';
@@ -80,6 +81,9 @@ class _StreakSheetState extends State<StreakSheet> {
       HapticFeedback.mediumImpact();
       final result = await StudyLedger.repairStreak();
       if (!mounted) return;
+      if (result.ok) {
+        SfxService.instance.playCoin(rate: 1.06);
+      }
       setState(() {
         _snapshot = result.snapshot;
       });
@@ -98,6 +102,9 @@ class _StreakSheetState extends State<StreakSheet> {
       HapticFeedback.mediumImpact();
       final result = await StudyLedger.buyFreeze();
       if (!mounted) return;
+      if (result.ok) {
+        SfxService.instance.playCoin(rate: 1.06);
+      }
       setState(() {
         _snapshot = result.snapshot;
       });

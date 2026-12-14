@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/chapters_screen.dart';
+import 'services/sfx_service.dart';
 import 'services/storage_service.dart';
 import 'services/study_reminder.dart';
 import 'services/sync/sync_engine.dart';
@@ -26,7 +27,8 @@ void main() async {
 
   runApp(const MyApp());
 
-  // 启动后尝试同步。失败不能挡住界面。
+  // 启动后尝试同步与预热音效。失败不能挡住界面。
+  unawaited(SfxService.instance.initialize());
   unawaited(SyncEngine.instance.sync());
   unawaited(StudyReminder.instance.refresh());
 }

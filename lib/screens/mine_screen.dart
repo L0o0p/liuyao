@@ -9,6 +9,7 @@ import '../data/chapters.dart';
 import '../data/knowledge_catalog.dart';
 import '../data/lesson_path.dart';
 import '../models/srs_card.dart';
+import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_reminder.dart';
 import '../services/study_reminder_plan.dart';
@@ -667,6 +668,39 @@ class _SettingsCard extends StatelessWidget {
             label: '提醒时间',
             trailing: formatReminderClock(reminder.hour, reminder.minute),
             onTap: reminderBusy ? null : onPickTime,
+          ),
+          const _Hairline(),
+          ValueListenableBuilder<bool>(
+            valueListenable: SfxService.instance.enabled,
+            builder: (context, sfxEnabled, _) {
+              final scheme = Theme.of(context).colorScheme;
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.volume_up_outlined,
+                      size: 20,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '互动音效',
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    Switch.adaptive(
+                      value: sfxEnabled,
+                      activeTrackColor: AppColors.masteredBar,
+                      onChanged: (val) => SfxService.instance.setEnabled(val),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
           const _Hairline(),
           _SettingsRow(
