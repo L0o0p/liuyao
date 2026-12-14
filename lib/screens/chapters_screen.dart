@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -6,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../data/chapters.dart';
 import '../data/lesson_path.dart';
 import '../services/review_planner.dart';
+import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
 import '../services/sync/sync_engine.dart';
@@ -28,13 +31,15 @@ class ChaptersScreen extends StatefulWidget {
   State<ChaptersScreen> createState() => _ChaptersScreenState();
 }
 
-class _ChaptersScreenState extends State<ChaptersScreen> {
+class _ChaptersScreenState extends State<ChaptersScreen>
+    with SingleTickerProviderStateMixin {
   final _scrollController = ScrollController();
   final _viewportKey = GlobalKey();
   final _lessonKeys = {
     for (final lesson in LessonPath.lessons) lesson.id: GlobalKey(),
   };
   final _unitKeys = {for (final unit in LessonPath.units) unit.id: GlobalKey()};
+  late final AnimationController _handoffController;
 
   Set<String> _completed = {};
   ReviewPlan _reviewPlan = const ReviewPlan(
@@ -56,6 +61,9 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
   bool _busy = false;
   String? _selectedId;
   String? _focusedUnitId;
+  String? _handoffFromId;
+  String? _handoffToId;
+  var _handoffLandSoundPlayed = false;
   var _didScrollToCurrent = false;
   var _checkedStartupPrompts = false;
   var _userScrolling = false;
@@ -64,18 +72,44 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
   @override
   void initState() {
     super.initState();
+    _handoffController =
+        AnimationController(
+            vsync: this,
+            duration: const Duration(milliseconds: 900),
+          )
+          ..addListener(_onHandoffTick)
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed && mounted) {
+              setState(() {
+                _handoffFromId = null;
+                _handoffToId = null;
+              });
+            }
+          });
     SyncEngine.dataVersion.addListener(_load);
     _load();
   }
 
   @override
   void dispose() {
+    _handoffController.dispose();
     SyncEngine.dataVersion.removeListener(_load);
     _scrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _load({bool jumpToCurrent = false}) async {
+  void _onHandoffTick() {
+    if (!_handoffLandSoundPlayed && _handoffController.value >= 0.56) {
+      _handoffLandSoundPlayed = true;
+      HapticFeedback.mediumImpact();
+      SfxService.instance.playCoin(rate: 1.18, volume: 0.65);
+    }
+  }
+
+  Future<void> _load({
+    bool jumpToCurrent = false,
+    String? previousCurrentId,
+  }) async {
     final now = DateTime.now();
     final cards = await StorageService.loadCards();
     final completed = await StorageService.loadCompletedLessons();
@@ -93,6 +127,12 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
     }
     if (!mounted) return;
     final current = LessonPath.current(completed);
+    final shouldHandoff =
+        previousCurrentId != null &&
+        current != null &&
+        current.id != previousCurrentId &&
+        completed.contains(previousCurrentId) &&
+        Coinny.shouldAnimate(context);
     setState(() {
       _completed = completed;
       _reviewPlan = reviewPlan;
@@ -105,6 +145,11 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
       if (jumpToCurrent || _focusedUnitId == null) {
         _focusedUnitId = selected.unitId;
       }
+      if (shouldHandoff) {
+        _handoffFromId = previousCurrentId;
+        _handoffToId = current.id;
+        _handoffLandSoundPlayed = false;
+      }
     });
     if (!_didScrollToCurrent || jumpToCurrent) {
       _didScrollToCurrent = true;
@@ -115,6 +160,9 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _updateJump();
+      if (shouldHandoff) {
+        _handoffController.forward(from: 0);
+      }
       if (checkPrompts) {
         _handleStartupPrompts(
           now: now,
@@ -213,8 +261,11 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
   }
 
   Future<void> _start(Lesson lesson) async {
+    final prevCurrentId = LessonPath.current(_completed)?.id;
     await startLesson(context, lesson);
-    if (mounted) await _load(jumpToCurrent: true);
+    if (mounted) {
+      await _load(jumpToCurrent: true, previousCurrentId: prevCurrentId);
+    }
   }
 
   Future<void> _startReview(ReviewSessionKind kind) async {
@@ -383,7 +434,6 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
         LessonPath.unitById(_focusedUnitId ?? '') ?? LessonPath.units.first;
     final tone = _toneFor(focused);
     final current = LessonPath.current(_completed);
-    var pathIndex = 0;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -422,58 +472,115 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
               ),
             ),
             Expanded(
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _onScroll,
-                child: SingleChildScrollView(
-                  key: _viewportKey,
-                  controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                  child: Column(
-                    children: [
-                      for (final stage in ChapterStages.all) ...[
-                        if (stage != ChapterStages.all.first)
-                          const SizedBox(height: 8),
-                        if (_showStageBanner) ...[
-                          _StageBanner(
-                            stage: stage,
-                            completed: _completed,
-                            current: current,
-                            tone: _toneFor(
-                              LessonPath.unitsOfStage(stage.id).first,
-                            ),
-                            onAction: () => _jumpToStage(stage),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        for (final unit in LessonPath.unitsOfStage(
-                          stage.id,
-                        )) ...[
-                          _UnitDivider(
-                            key: _unitKeys[unit.id],
-                            unit: unit,
-                            completed: _completed,
-                            tone: _toneFor(unit),
-                          ),
-                          for (final lesson in unit.lessons)
-                            _PathStop(
-                              lesson: lesson,
-                              unit: unit,
-                              status: _statusOf(lesson, current),
-                              unitProgress:
-                                  unit.completedCount(_completed) /
-                                  unit.lessons.length,
-                              pathIndex: pathIndex++,
-                              selected: lesson.id == _selectedId,
-                              tone: _toneFor(unit),
-                              nodeKey: _lessonKeys[lesson.id],
-                              onTap: () => _tapNode(lesson),
-                              onStart: () => _start(lesson),
-                            ),
-                        ],
-                      ],
-                    ],
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  NotificationListener<ScrollNotification>(
+                    onNotification: _onScroll,
+                    child: SingleChildScrollView(
+                      key: _viewportKey,
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                      child: AnimatedBuilder(
+                        animation: _handoffController,
+                        builder: (context, _) {
+                          final handoffActive =
+                              _handoffFromId != null &&
+                              _handoffToId != null &&
+                              _handoffController.isAnimating;
+                          final handoffT = handoffActive
+                              ? _handoffController.value
+                              : 1.0;
+                          var stopIndex = 0;
+                          return Column(
+                            children: [
+                              for (final stage in ChapterStages.all) ...[
+                                if (stage != ChapterStages.all.first)
+                                  const SizedBox(height: 8),
+                                if (_showStageBanner) ...[
+                                  _StageBanner(
+                                    stage: stage,
+                                    completed: _completed,
+                                    current: current,
+                                    tone: _toneFor(
+                                      LessonPath.unitsOfStage(stage.id).first,
+                                    ),
+                                    onAction: () => _jumpToStage(stage),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                for (final unit in LessonPath.unitsOfStage(
+                                  stage.id,
+                                )) ...[
+                                  _UnitDivider(
+                                    key: _unitKeys[unit.id],
+                                    unit: unit,
+                                    completed: _completed,
+                                    tone: _toneFor(unit),
+                                  ),
+                                  for (final lesson in unit.lessons)
+                                    _PathStop(
+                                      lesson: lesson,
+                                      unit: unit,
+                                      status: _statusOf(lesson, current),
+                                      unitProgress:
+                                          unit.completedCount(_completed) /
+                                          unit.lessons.length,
+                                      pathIndex: stopIndex++,
+                                      selected: lesson.id == _selectedId,
+                                      tone: _toneFor(unit),
+                                      nodeKey: _lessonKeys[lesson.id],
+                                      handoffRole: !handoffActive
+                                          ? _HandoffRole.none
+                                          : lesson.id == _handoffFromId
+                                          ? _HandoffRole.fromCompleted
+                                          : lesson.id == _handoffToId
+                                          ? _HandoffRole.toCurrent
+                                          : _HandoffRole.none,
+                                      handoffProgress: handoffT,
+                                      onTap: () => _tapNode(lesson),
+                                      onStart: () => _start(lesson),
+                                    ),
+                                ],
+                              ],
+                            ],
+                          );
+                        },
+                      ),
+                    ),
                   ),
-                ),
+                  if (_handoffFromId != null && _handoffToId != null)
+                    IgnorePointer(
+                      child: AnimatedBuilder(
+                        animation: Listenable.merge([
+                          _handoffController,
+                          _scrollController,
+                        ]),
+                        builder: (context, _) {
+                          if (!_handoffController.isAnimating) {
+                            return const SizedBox.shrink();
+                          }
+                          final from = _nodeCenterInViewport(_handoffFromId!);
+                          final to = _nodeCenterInViewport(_handoffToId!);
+                          if (from == null || to == null) {
+                            return const SizedBox.shrink();
+                          }
+                          final targetLesson = LessonPath.byId(_handoffToId!);
+                          final targetTone = targetLesson == null
+                              ? tone
+                              : _toneFor(LessonPath.unitOf(targetLesson));
+                          return CustomPaint(
+                            painter: _NodeHandoffPainter(
+                              from: from,
+                              to: to,
+                              progress: _handoffController.value,
+                              color: targetTone.node,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
@@ -486,6 +593,18 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
           ),
       ],
     );
+  }
+
+  /// 某个课节点中心点相对滚动视口左上角的坐标，用于绘制通关后圆环转移特效。
+  Offset? _nodeCenterInViewport(String lessonId) {
+    final viewport = _viewportKey.currentContext?.findRenderObject();
+    final node = _lessonKeys[lessonId]?.currentContext?.findRenderObject();
+    if (viewport is! RenderBox || !viewport.hasSize) return null;
+    if (node is! RenderBox || !node.hasSize) return null;
+    final globalCenter = node.localToGlobal(
+      Offset(node.size.width / 2, node.size.height - 44),
+    );
+    return viewport.globalToLocal(globalCenter);
   }
 
   _NodeStatus _statusOf(Lesson lesson, Lesson? current) {
@@ -1016,6 +1135,8 @@ class _UnitDivider extends StatelessWidget {
   }
 }
 
+enum _HandoffRole { none, fromCompleted, toCurrent }
+
 class _PathStop extends StatelessWidget {
   final Lesson lesson;
   final LessonUnit unit;
@@ -1025,6 +1146,8 @@ class _PathStop extends StatelessWidget {
   final bool selected;
   final _MapTone tone;
   final Key? nodeKey;
+  final _HandoffRole handoffRole;
+  final double handoffProgress;
   final VoidCallback onTap;
   final VoidCallback onStart;
 
@@ -1037,6 +1160,8 @@ class _PathStop extends StatelessWidget {
     required this.selected,
     required this.tone,
     this.nodeKey,
+    this.handoffRole = _HandoffRole.none,
+    this.handoffProgress = 1.0,
     required this.onTap,
     required this.onStart,
   });
@@ -1046,6 +1171,14 @@ class _PathStop extends StatelessWidget {
     const pattern = [0.0, -1.0, -1.4, -1.0, 0.0, 1.0, 1.4, 1.0];
     final shift = pattern[pathIndex % pattern.length];
     final alignX = shift * 0.42;
+    final arriveT = handoffRole == _HandoffRole.toCurrent
+        ? Curves.easeOutBack
+              .transform(((handoffProgress - 0.50) / 0.42).clamp(0.0, 1.0))
+              .clamp(0.0, 1.2)
+        : 1.0;
+    final arriveOpacity = handoffRole == _HandoffRole.toCurrent
+        ? ((handoffProgress - 0.48) / 0.25).clamp(0.0, 1.0)
+        : 1.0;
     final node = Align(
       alignment: Alignment(alignX, 0),
       child: KeyedSubtree(
@@ -1056,6 +1189,8 @@ class _PathStop extends StatelessWidget {
           unitProgress: unitProgress,
           selected: selected,
           tone: tone,
+          handoffRole: handoffRole,
+          handoffProgress: handoffProgress,
           onTap: onTap,
         ),
       ),
@@ -1085,11 +1220,22 @@ class _PathStop extends StatelessWidget {
                       left: left,
                       // 和进度环的中心对齐：进度环贴着这一列的底边。
                       bottom: ringSize / 2 - coinnySize / 2,
-                      child: Coinny(
-                        size: coinnySize,
-                        mood: CoinnyMood.greet,
-                        flipped: !coinnyOnLeft,
-                        semanticLabel: 'Coinny 在当前课旁边挥手',
+                      child: Opacity(
+                        opacity: arriveOpacity,
+                        child: Transform.translate(
+                          offset: Offset(0, (1.0 - arriveOpacity) * 14),
+                          child: Transform.scale(
+                            scale: handoffRole == _HandoffRole.toCurrent
+                                ? (0.72 + 0.28 * arriveT)
+                                : 1.0,
+                            child: Coinny(
+                              size: coinnySize,
+                              mood: CoinnyMood.greet,
+                              flipped: !coinnyOnLeft,
+                              semanticLabel: 'Coinny 在当前课旁边挥手',
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1100,12 +1246,18 @@ class _PathStop extends StatelessWidget {
             node,
           if (selected) ...[
             const SizedBox(height: 12),
-            _LessonCard(
-              lesson: lesson,
-              unit: unit,
-              status: status,
-              tone: tone,
-              onStart: onStart,
+            Opacity(
+              opacity: arriveOpacity,
+              child: Transform.translate(
+                offset: Offset(0, (1.0 - arriveOpacity) * 16),
+                child: _LessonCard(
+                  lesson: lesson,
+                  unit: unit,
+                  status: status,
+                  tone: tone,
+                  onStart: onStart,
+                ),
+              ),
             ),
           ],
         ],
@@ -1120,6 +1272,8 @@ class _Node extends StatelessWidget {
   final double unitProgress;
   final bool selected;
   final _MapTone tone;
+  final _HandoffRole handoffRole;
+  final double handoffProgress;
   final VoidCallback onTap;
 
   const _Node({
@@ -1128,6 +1282,8 @@ class _Node extends StatelessWidget {
     required this.unitProgress,
     required this.selected,
     required this.tone,
+    this.handoffRole = _HandoffRole.none,
+    this.handoffProgress = 1.0,
     required this.onTap,
   });
 
@@ -1172,27 +1328,52 @@ class _Node extends StatelessWidget {
         4.0,
       ),
     };
+    final isToCurrent = handoffRole == _HandoffRole.toCurrent;
+    final isFromCompleted = handoffRole == _HandoffRole.fromCompleted;
+    final landT = isToCurrent
+        ? ((handoffProgress - 0.50) / 0.45).clamp(0.0, 1.0)
+        : 1.0;
+    final bubbleOpacity = isToCurrent
+        ? Curves.easeOut.transform(((handoffProgress - 0.52) / 0.28).clamp(0.0, 1.0))
+        : 1.0;
+    final nodeScale = isToCurrent
+        ? (0.86 + 0.14 * Curves.easeOutBack.transform(landT))
+        : isFromCompleted
+        ? (1.0 + 0.10 * math.sin((handoffProgress / 0.42).clamp(0.0, 1.0) * math.pi))
+        : 1.0;
+    final effectiveRingProgress = isToCurrent
+        ? unitProgress * Curves.easeOutCubic.transform(landT)
+        : unitProgress;
     return Column(
       children: [
         if (current)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: ShapeDecoration(
-                color: scheme.surfaceContainerLowest,
-                shape: const StadiumBorder(
-                  side: BorderSide(color: AppColors.border, width: 2),
+          Opacity(
+            opacity: bubbleOpacity,
+            child: Transform.translate(
+              offset: Offset(0, (1.0 - bubbleOpacity) * 10),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: scheme.surfaceContainerLowest,
+                    shape: const StadiumBorder(
+                      side: BorderSide(color: AppColors.border, width: 2),
+                    ),
+                    shadows: const [
+                      BoxShadow(color: AppColors.border, offset: Offset(0, 3)),
+                    ],
+                  ),
+                  child: Text(
+                    '从这里继续',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelMedium?.copyWith(color: scheme.primary),
+                  ),
                 ),
-                shadows: const [
-                  BoxShadow(color: AppColors.border, offset: Offset(0, 3)),
-                ],
-              ),
-              child: Text(
-                '从这里继续',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(color: scheme.primary),
               ),
             ),
           ),
@@ -1200,19 +1381,22 @@ class _Node extends StatelessWidget {
           button: true,
           selected: selected,
           label: lesson.title,
-          child: _RingNode(
-            progress: unitProgress,
-            showRing: current,
-            color: tone.node,
-            child: _RoundMapButton(
-              size: size,
-              fill: fill,
-              border: border,
-              shadow: shadow,
-              borderWidth: current || selected ? 4 : 2,
-              depth: depth,
-              onTap: onTap,
-              child: Icon(icon, size: current ? 36 : 30, color: iconColor),
+          child: Transform.scale(
+            scale: nodeScale,
+            child: _RingNode(
+              progress: effectiveRingProgress,
+              showRing: current,
+              color: tone.node,
+              child: _RoundMapButton(
+                size: size,
+                fill: fill,
+                border: border,
+                shadow: shadow,
+                borderWidth: current || selected ? 4 : 2,
+                depth: depth,
+                onTap: onTap,
+                child: Icon(icon, size: current ? 36 : 30, color: iconColor),
+              ),
             ),
           ),
         ),
@@ -1221,7 +1405,114 @@ class _Node extends StatelessWidget {
   }
 }
 
-class _RingNode extends StatelessWidget {
+/// 完课回到地图后：旧节点绽放完成涟漪，高亮光环沿弧线滑落到新当前课并激起解锁光圈。
+class _NodeHandoffPainter extends CustomPainter {
+  final Offset from;
+  final Offset to;
+  final double progress;
+  final Color color;
+
+  const _NodeHandoffPainter({
+    required this.from,
+    required this.to,
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 1. 旧节点完成盖章涟漪（0.0 ~ 0.46）。
+    if (progress < 0.46) {
+      final t = (progress / 0.46).clamp(0.0, 1.0);
+      final alpha = (1.0 - t).clamp(0.0, 1.0);
+      final r = 34 + 34 * Curves.easeOutCubic.transform(t);
+      canvas.drawCircle(
+        from,
+        r,
+        Paint()
+          ..color = AppColors.cheese.withValues(alpha: 0.75 * alpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.0 * alpha + 1.0,
+      );
+    }
+
+    // 2. 高亮圆环/流光从旧节点飞向新当前课节点（0.10 ~ 0.64）。
+    if (progress >= 0.08 && progress <= 0.68) {
+      final travelT = Curves.easeInOutCubic.transform(
+        ((progress - 0.08) / 0.56).clamp(0.0, 1.0),
+      );
+      final mid = Offset(
+        (from.dx + to.dx) / 2 + (to.dx >= from.dx ? 24 : -24),
+        (from.dy + to.dy) / 2,
+      );
+      final currentPos = _quadBezier(from, mid, to, travelT);
+      final fade = travelT > 0.82
+          ? (1.0 - (travelT - 0.82) / 0.18).clamp(0.0, 1.0)
+          : 1.0;
+
+      // 柔和拖尾光点。
+      for (var i = 1; i <= 4; i++) {
+        final backT = (travelT - i * 0.055).clamp(0.0, 1.0);
+        final p = _quadBezier(from, mid, to, backT);
+        final trailAlpha = (0.42 - i * 0.09).clamp(0.0, 1.0) * fade;
+        canvas.drawCircle(
+          p,
+          14.0 - i * 2.2,
+          Paint()..color = AppColors.cheese.withValues(alpha: trailAlpha),
+        );
+      }
+
+      // 转移中的高亮光环（从旧节点的进度环大小缩聚成能量环，落地前再展开）。
+      final ringRadius = 22.0 + 18.0 * math.sin(travelT * math.pi);
+      canvas.drawCircle(
+        currentPos,
+        ringRadius,
+        Paint()
+          ..color = color.withValues(alpha: 0.25 * fade)
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawCircle(
+        currentPos,
+        ringRadius,
+        Paint()
+          ..color = AppColors.cheese.withValues(alpha: 0.92 * fade)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.5,
+      );
+    }
+
+    // 3. 落地新节点时绽放解锁光圈（0.54 ~ 1.0）。
+    if (progress >= 0.54) {
+      final t = ((progress - 0.54) / 0.46).clamp(0.0, 1.0);
+      final alpha = (1.0 - t).clamp(0.0, 1.0);
+      final r = 42 + 30 * Curves.easeOutCubic.transform(t);
+      canvas.drawCircle(
+        to,
+        r,
+        Paint()
+          ..color = color.withValues(alpha: 0.55 * alpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.0 * alpha + 0.8,
+      );
+    }
+  }
+
+  Offset _quadBezier(Offset p0, Offset p1, Offset p2, double t) {
+    final u = 1.0 - t;
+    return Offset(
+      u * u * p0.dx + 2 * u * t * p1.dx + t * t * p2.dx,
+      u * u * p0.dy + 2 * u * t * p1.dy + t * t * p2.dy,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NodeHandoffPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.from != from ||
+      oldDelegate.to != to;
+}
+
+class _RingNode extends StatefulWidget {
   final double progress;
   final bool showRing;
   final Color color;
@@ -1235,23 +1526,104 @@ class _RingNode extends StatelessWidget {
   });
 
   @override
+  State<_RingNode> createState() => _RingNodeState();
+}
+
+class _RingNodeState extends State<_RingNode>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _breathController;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncBreathing();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RingNode oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.showRing != widget.showRing) {
+      _syncBreathing();
+    }
+  }
+
+  void _syncBreathing() {
+    final shouldBreathe =
+        widget.showRing && Coinny.ambientAnimationsEnabled(context);
+    if (shouldBreathe) {
+      if (_breathController == null) {
+        _breathController = AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 2000),
+        )..repeat(reverse: true);
+      } else if (!_breathController!.isAnimating) {
+        _breathController!.repeat(reverse: true);
+      }
+    } else {
+      _breathController?.dispose();
+      _breathController = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _breathController?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (!showRing) return child;
+    if (!widget.showRing) return widget.child;
+    final track = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final controller = _breathController;
+    if (controller == null) {
+      return SizedBox(
+        width: 96,
+        height: 96,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CustomPaint(
+              size: const Size(96, 96),
+              painter: _RingPainter(
+                progress: widget.progress.clamp(0.08, 1),
+                track: track,
+                color: widget.color,
+                breath: 0,
+              ),
+            ),
+            widget.child,
+          ],
+        ),
+      );
+    }
+
     return SizedBox(
       width: 96,
       height: 96,
       child: Stack(
         alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          CustomPaint(
-            size: const Size(96, 96),
-            painter: _RingPainter(
-              progress: progress.clamp(0.08, 1),
-              track: Theme.of(context).colorScheme.surfaceContainerHighest,
-              color: color,
-            ),
+          AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) {
+              final breath = Curves.easeInOutSine.transform(controller.value);
+              return Transform.scale(
+                scale: 1.0 + 0.04 * breath,
+                child: CustomPaint(
+                  size: const Size(96, 96),
+                  painter: _RingPainter(
+                    progress: widget.progress.clamp(0.08, 1),
+                    track: track,
+                    color: widget.color,
+                    breath: breath,
+                  ),
+                ),
+              );
+            },
           ),
-          child,
+          widget.child,
         ],
       ),
     );
@@ -1262,26 +1634,44 @@ class _RingPainter extends CustomPainter {
   final double progress;
   final Color track;
   final Color color;
+  final double breath;
 
   const _RingPainter({
     required this.progress,
     required this.track,
     required this.color,
+    this.breath = 0,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2 - 6;
+
+    // 柔和外扩呼吸光晕环：随呼吸周期由内向外舒展淡出。
+    if (breath > 0.001) {
+      final haloRadius = radius + 4.0 + 7.0 * breath;
+      final haloAlpha = (0.34 * (1.0 - breath * 0.72)).clamp(0.0, 1.0);
+      canvas.drawCircle(
+        center,
+        haloRadius,
+        Paint()
+          ..color = color.withValues(alpha: haloAlpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.5 * (1.0 - breath * 0.45),
+      );
+    }
+
     final trackPaint = Paint()
       ..color = track
       ..style = PaintingStyle.stroke
       ..strokeWidth = 7
       ..strokeCap = StrokeCap.round;
+    final fillColor = Color.lerp(color, AppColors.cheese, 0.22 * breath)!;
     final fillPaint = Paint()
-      ..color = color
+      ..color = fillColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 7
+      ..strokeWidth = 7 + 1.0 * breath
       ..strokeCap = StrokeCap.round;
     canvas.drawCircle(center, radius, trackPaint);
     canvas.drawArc(
@@ -1295,7 +1685,9 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RingPainter oldDelegate) {
-    return oldDelegate.progress != progress || oldDelegate.color != color;
+    return oldDelegate.progress != progress ||
+        oldDelegate.color != color ||
+        oldDelegate.breath != breath;
   }
 }
 

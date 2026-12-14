@@ -46,3 +46,10 @@ Showing the user:
 - Do not preview with `rive push`: it uploads to the user's Rive account.
 - Do not write an HTML page or use a web runtime to preview: web runtimes
   reject the unsigned scripts local builds carry.
+
+The role of this file is to describe common mistakes and confusion points
+that agents might encounter as they work in this project. If you ever
+encounter something in the project that surprises you, please alert the
+developer working with you and indicate that this is the case in the AgentMD
+file to help prevent future agents from having the same issue.
+

@@ -6,9 +6,9 @@ import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
 import '../widgets/celebration_effects.dart';
-import '../widgets/coinny.dart';
 import '../widgets/copper_coin.dart';
 import '../widgets/tactile.dart';
+import 'streak_celebration_screen.dart';
 import 'study_session_screen.dart';
 
 export '../services/study_ledger.dart' show ReviewSessionKind;
@@ -117,6 +117,8 @@ class ReviewCompleteScreen extends StatefulWidget {
 }
 
 class _ReviewCompleteScreenState extends State<ReviewCompleteScreen> {
+  final _coinSourceKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -144,6 +146,19 @@ class _ReviewCompleteScreenState extends State<ReviewCompleteScreen> {
     };
   }
 
+  void _finish(BuildContext context) {
+    SfxService.instance.playTap();
+    if (widget.grant.streakExtended) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (context) => StreakCelebrationScreen(grant: widget.grant),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final (headline, subtitle) = _copy();
@@ -155,95 +170,52 @@ class _ReviewCompleteScreenState extends State<ReviewCompleteScreen> {
         (widget.kind == ReviewSessionKind.due ||
             widget.kind == ReviewSessionKind.warmup);
 
-    return Scaffold(
-      body: AppBackground(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 24),
-                        SpringEntry(
-                          child: Center(
-                            child: CelebrationConfetti(
-                              intense: isPerfect,
-                              child: const Coinny(
-                                size: 140,
-                                mood: CoinnyMood.celebrate,
-                                semanticLabel: 'Coinny 在庆祝',
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          headline,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          subtitle,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 20),
-                        CelebrationStatsRow(result: widget.result),
-                        const SizedBox(height: 16),
-                        CoinRewardCard(grant: widget.grant),
-                        if (widget.grant.streakExtended) ...[
-                          const SizedBox(height: 12),
-                          StreakIgnitionCard(grant: widget.grant),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (canContinueDue) ...[
-                  TactileButton(
-                    label: '再来一组（剩 ${widget.remainingDueCount} 条）',
-                    icon: Icons.replay_rounded,
-                    style: TactileButtonStyle.secondary,
-                    large: true,
-                    onPressed: () {
-                      SfxService.instance.playTap();
-                      Navigator.of(context).pushReplacement(
-                        _buildReviewSessionRoute(kind: ReviewSessionKind.due),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TactileButton(
-                    label: '回地图',
-                    trailingIcon: Icons.arrow_forward,
-                    large: true,
-                    onPressed: () {
-                      SfxService.instance.playTap();
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ] else
-                  TactileButton(
-                    label: '继续',
-                    trailingIcon: Icons.arrow_forward,
-                    large: true,
-                    onPressed: () {
-                      SfxService.instance.playTap();
-                      Navigator.of(context).pop();
-                    },
-                  ),
-              ],
-            ),
-          ),
+    return TwoStageCelebrationLayout(
+      headline: headline,
+      subtitle: subtitle,
+      intense: isPerfect,
+      coinGrant: widget.grant,
+      coinSourceKey: _coinSourceKey,
+      bodyCards: [
+        CelebrationStatsRow(result: widget.result),
+        CoinRewardCard(
+          grant: widget.grant,
+          coinAnchorKey: _coinSourceKey,
+          playClinks: false,
         ),
-      ),
+      ],
+      bottomBar: canContinueDue
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TactileButton(
+                  label: '再来一组（剩 ${widget.remainingDueCount} 条）',
+                  icon: Icons.replay_rounded,
+                  style: TactileButtonStyle.secondary,
+                  large: true,
+                  onPressed: () {
+                    SfxService.instance.playTap();
+                    Navigator.of(context).pushReplacement(
+                      _buildReviewSessionRoute(kind: ReviewSessionKind.due),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                TactileButton(
+                  label: '回地图',
+                  trailingIcon: Icons.arrow_forward,
+                  large: true,
+                  onPressed: () => _finish(context),
+                ),
+              ],
+            )
+          : TactileButton(
+              label: '继续',
+              trailingIcon: Icons.arrow_forward,
+              large: true,
+              onPressed: () => _finish(context),
+            ),
     );
   }
 }

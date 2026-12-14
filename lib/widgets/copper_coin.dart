@@ -82,10 +82,18 @@ class CoinRewardCard extends StatefulWidget {
   final RewardGrant grant;
   final String? milestoneLabel;
 
+  /// 供外部飞币收集动画定位起点的铜钱图标 Key。
+  final Key? coinAnchorKey;
+
+  /// 是否在卡片自身跳字期间播放铜钱音效（由飞币收集动画接管音效时可关掉避免重复）。
+  final bool playClinks;
+
   const CoinRewardCard({
     super.key,
     required this.grant,
     this.milestoneLabel,
+    this.coinAnchorKey,
+    this.playClinks = true,
   });
 
   @override
@@ -117,6 +125,7 @@ class _CoinRewardCardState extends State<CoinRewardCard>
   }
 
   void _onTick() {
+    if (!widget.playClinks) return;
     final v = _controller?.value ?? 1.0;
     if (!_clink1 && v >= 0.18) {
       _clink1 = true;
@@ -148,8 +157,12 @@ class _CoinRewardCardState extends State<CoinRewardCard>
     ];
 
     Widget buildCoinIcon() {
+      final icon = KeyedSubtree(
+        key: widget.coinAnchorKey,
+        child: const CopperCoinIcon(size: 32),
+      );
       if (controller == null) {
-        return const CopperCoinIcon(size: 32);
+        return icon;
       }
       return AnimatedBuilder(
         animation: controller,
@@ -165,7 +178,7 @@ class _CoinRewardCardState extends State<CoinRewardCard>
             child: child,
           );
         },
-        child: const CopperCoinIcon(size: 32),
+        child: icon,
       );
     }
 

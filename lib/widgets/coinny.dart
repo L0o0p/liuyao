@@ -70,9 +70,14 @@ class Coinny extends StatefulWidget {
   @visibleForTesting
   static bool animationsEnabled = true;
 
-  /// 是否启用纯 Flutter 交互与庆祝动画（遵循系统减少动态效果，不依赖 Rive FFI）。
+  /// 是否启用纯 Flutter 有限时长交互与庆祝动画（遵循系统减少动态效果，不依赖 Rive FFI）。
   static bool shouldAnimate(BuildContext context) =>
       !MediaQuery.disableAnimationsOf(context);
+
+  /// 是否启用持续循环的氛围呼吸动画（如当前课圆环呼吸脉冲）。
+  /// 测试中 `animationsEnabled = false` 时关闭，防止 `pumpAndSettle` 因无限动画超时。
+  static bool ambientAnimationsEnabled(BuildContext context) =>
+      animationsEnabled && !MediaQuery.disableAnimationsOf(context);
 
   final double size;
   final CoinnyMood mood;

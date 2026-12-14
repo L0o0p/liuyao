@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -16,17 +17,18 @@ class SfxService {
   static const String _prefsKey = 'sfx_enabled';
   static const MethodChannel _channel = MethodChannel('liuyao/sfx');
 
-  /// 连击音阶倍率：按自然音程微幅上扬（D5 -> Eb -> E -> F# -> G -> A -> B -> D6）。
+  /// 连击音高倍率：适配双铜钱泛音，逐级微幅上扬并叠加细微自然抖动，避免金属高频刺耳。
   static const List<double> _comboPitchSteps = [
-    1.000,
-    1.059,
-    1.122,
-    1.189,
-    1.260,
-    1.335,
-    1.414,
-    1.498,
+    0.985,
+    1.012,
+    1.038,
+    1.064,
+    1.090,
+    1.116,
+    1.142,
+    1.168,
   ];
+  static final math.Random _rng = math.Random();
 
   final ValueNotifier<bool> enabled = ValueNotifier<bool>(true);
   final Map<String, Uint8List> _byteCache = {};
@@ -76,10 +78,13 @@ class SfxService {
     unawaited(_play('tap', volume: 0.65));
   }
 
-  /// 答对清脆双音；[combo] 从 1 开始递增时音高随之逐级上扬。
+  /// 答对双铜钱重击清音（参考 liuyao-coins CoinAudio.chime）；
+  /// [combo] 递增时音高微幅上扬并带 ±2% 自然铜钱频偏。
   void playCorrect({int combo = 1}) {
     final index = (combo - 1).clamp(0, _comboPitchSteps.length - 1);
-    unawaited(_play('correct', rate: _comboPitchSteps[index], volume: 0.85));
+    final jitter = (_rng.nextDouble() - 0.5) * 0.04;
+    final rate = (_comboPitchSteps[index] + jitter).clamp(0.85, 1.35);
+    unawaited(_play('correct', rate: rate, volume: 0.95));
   }
 
   /// 答错柔和木鱼双音。

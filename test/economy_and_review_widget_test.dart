@@ -62,15 +62,22 @@ void main() {
       await settle(tester);
     }
 
-    // 等待铜钱跳字动画（520ms）收敛后，验证 +15 铜钱（基础 +10 · 全对 +5）、全对印章与每日首胜火焰点燃卡。
-    await tester.pump(const Duration(milliseconds: 600));
+    // 等待两段式开场特写与铜钱跳字动画收敛：完成页不再混入连胜进度卡，保持清爽。
+    await tester.pumpAndSettle();
     expect(find.text('+15 铜钱'), findsOneWidget);
     expect(find.textContaining('全对 +5'), findsOneWidget);
     expect(find.text('全对'), findsOneWidget);
+    expect(find.textContaining('今日打卡成功'), findsNothing);
+
+    // 点击继续后进入独立的连胜庆祝页。
+    await tester.tap(find.text('继续'));
+    await tester.pumpAndSettle();
+    expect(find.text('天连胜'), findsOneWidget);
     expect(find.textContaining('今日打卡成功'), findsOneWidget);
 
+    // 独立连胜页点击继续回到地图，触发当前课转移到下一课，顶栏同步更新。
     await tester.tap(find.text('继续'));
-    await settle(tester);
+    await tester.pumpAndSettle();
 
     // 回到地图顶栏：1 天连胜、15 铜钱、无到期时常驻「练习」。
     expect(find.text('1 天'), findsOneWidget);

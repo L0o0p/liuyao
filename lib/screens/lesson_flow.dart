@@ -8,9 +8,9 @@ import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
 import '../widgets/atlas_table_view.dart';
 import '../widgets/celebration_effects.dart';
-import '../widgets/coinny.dart';
 import '../widgets/copper_coin.dart';
 import '../widgets/tactile.dart';
+import 'streak_celebration_screen.dart';
 import 'study_session_screen.dart';
 
 /// 打开一课或一次测验。打完就记为完成，再换成对应级别的完成页。
@@ -117,6 +117,8 @@ class LessonCompleteScreen extends StatefulWidget {
 }
 
 class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
+  final _coinSourceKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -126,6 +128,20 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
     } else {
       HapticFeedback.heavyImpact();
     }
+  }
+
+  void _finish(BuildContext context) {
+    SfxService.instance.playTap();
+    final grant = widget.grant;
+    if (grant != null && grant.streakExtended) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (context) => StreakCelebrationScreen(grant: grant),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).pop();
   }
 
   @override
@@ -150,96 +166,38 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen> {
         _stageNext(stage.id),
       ),
     };
-    return Scaffold(
-      body: AppBackground(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 24),
-                        SpringEntry(
-                          child: Center(
-                            child: CelebrationConfetti(
-                              intense:
-                                  isPerfect ||
-                                  widget.level != CompletionLevel.lesson,
-                              child: Coinny(
-                                size: widget.level == CompletionLevel.lesson
-                                    ? 140
-                                    : 160,
-                                mood: CoinnyMood.celebrate,
-                                semanticLabel: 'Coinny 在庆祝',
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          headline,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          subtitle,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 20),
-                        CelebrationStatsRow(result: widget.result),
-                        if (grant != null) ...[
-                          const SizedBox(height: 12),
-                          CoinRewardCard(
-                            grant: grant,
-                            milestoneLabel: switch (widget.level) {
-                              CompletionLevel.stage => '阶段通关',
-                              CompletionLevel.unit => '单元通关',
-                              CompletionLevel.lesson => null,
-                            },
-                          ),
-                          if (grant.streakExtended) ...[
-                            const SizedBox(height: 12),
-                            StreakIgnitionCard(grant: grant),
-                          ],
-                        ],
-                        const SizedBox(height: 16),
-                        ...switch (widget.level) {
-                          CompletionLevel.lesson => [
-                            _UnitProgress(
-                              unit: unit,
-                              completed: widget.completed,
-                            ),
-                          ],
-                          CompletionLevel.unit => _unitSummary(unit),
-                          CompletionLevel.stage => [
-                            _StageSummary(stageId: stage.id),
-                          ],
-                        },
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TactileButton(
-                  label: '继续',
-                  trailingIcon: Icons.arrow_forward,
-                  large: true,
-                  onPressed: () {
-                    SfxService.instance.playTap();
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ],
-            ),
+    return TwoStageCelebrationLayout(
+      headline: headline,
+      subtitle: subtitle,
+      intense: isPerfect || widget.level != CompletionLevel.lesson,
+      coinGrant: grant,
+      coinSourceKey: _coinSourceKey,
+      bodyCards: [
+        CelebrationStatsRow(result: widget.result),
+        if (grant != null)
+          CoinRewardCard(
+            grant: grant,
+            coinAnchorKey: _coinSourceKey,
+            playClinks: false,
+            milestoneLabel: switch (widget.level) {
+              CompletionLevel.stage => '阶段通关',
+              CompletionLevel.unit => '单元通关',
+              CompletionLevel.lesson => null,
+            },
           ),
-        ),
+        ...switch (widget.level) {
+          CompletionLevel.lesson => [
+            _UnitProgress(unit: unit, completed: widget.completed),
+          ],
+          CompletionLevel.unit => _unitSummary(unit),
+          CompletionLevel.stage => [_StageSummary(stageId: stage.id)],
+        },
+      ],
+      bottomBar: TactileButton(
+        label: '继续',
+        trailingIcon: Icons.arrow_forward,
+        large: true,
+        onPressed: () => _finish(context),
       ),
     );
   }

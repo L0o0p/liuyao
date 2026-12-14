@@ -155,8 +155,12 @@ void main() {
     expect(await StorageService.loadCompletedLessons(), {'wuxing_sheng'});
 
     await tester.tap(find.text('继续'));
-    await settle(tester);
     await tester.pumpAndSettle();
+    // 每日首次完课会先经过独立连胜庆祝页，再点继续回到地图。
+    if (find.text('天连胜').evaluate().isNotEmpty) {
+      await tester.tap(find.text('继续'));
+      await tester.pumpAndSettle();
+    }
     expect(find.text('第 2 课，共 3 课'), findsOneWidget);
     expect(find.text('五行相克'), findsWidgets);
   });
