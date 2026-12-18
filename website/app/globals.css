@@ -62,3 +62,60 @@ section[id] {
   outline: 3px solid #4b6548;
   outline-offset: 3px;
 }
+
+@keyframes marquee-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.zodiac-marquee-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 12%,
+    black 88%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 12%,
+    black 88%,
+    transparent 100%
+  );
+}
+
+.zodiac-track-left {
+  animation: marquee-left 75s linear infinite;
+  will-change: transform;
+}
+
+.zodiac-track-right {
+  animation: marquee-right 82s linear infinite;
+  will-change: transform;
+}
+
+.zodiac-track-left:hover,
+.zodiac-track-right:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zodiac-track-left,
+  .zodiac-track-right {
+    animation: none;
+  }
+}

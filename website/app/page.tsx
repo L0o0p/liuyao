@@ -30,6 +30,24 @@ const tiles = [
   { char: "木生", meta: "火", tone: "bg-[#bbf7d0] text-[#14532d]" },
 ];
 
+const zodiacCards = [
+  { branch: "子", animal: "鼠", element: "水", src: "/zodiac/zi-rat.webp" },
+  { branch: "丑", animal: "牛", element: "土", src: "/zodiac/chou-ox.webp" },
+  { branch: "寅", animal: "虎", element: "木", src: "/zodiac/yin-tiger.webp" },
+  { branch: "卯", animal: "兔", element: "木", src: "/zodiac/mao-rabbit.webp" },
+  { branch: "辰", animal: "龙", element: "土", src: "/zodiac/chen-dragon.webp" },
+  { branch: "巳", animal: "蛇", element: "火", src: "/zodiac/si-snake.webp" },
+  { branch: "午", animal: "马", element: "火", src: "/zodiac/wu-horse.webp" },
+  { branch: "未", animal: "羊", element: "土", src: "/zodiac/wei-goat.webp" },
+  { branch: "申", animal: "猴", element: "金", src: "/zodiac/shen-monkey.webp" },
+  { branch: "酉", animal: "鸡", element: "金", src: "/zodiac/you-rooster.webp" },
+  { branch: "戌", animal: "狗", element: "土", src: "/zodiac/xu-dog.webp" },
+  { branch: "亥", animal: "猪", element: "水", src: "/zodiac/hai-pig.webp" },
+];
+
+const zodiacRowTop = [...zodiacCards.slice(0, 6), ...zodiacCards.slice(0, 6)];
+const zodiacRowBottom = [...zodiacCards.slice(6), ...zodiacCards.slice(6)];
+
 const highlights = [
   {
     title: "做题有手感",
@@ -239,15 +257,43 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="relative -mt-20 border-y border-[#7b4e2d]/20 bg-[#fdf9ee] py-8">
-        <div className="mx-auto grid max-w-6xl grid-cols-4 gap-2 px-5 sm:px-8 md:grid-cols-8">
-          {tiles.slice(0, 8).map((tile) => (
-            <div
-              key={tile.char}
-              className={`flex aspect-[3/4] flex-col items-center justify-center rounded-2xl border-2 border-[#7b4e2d] shadow-[0_6px_0_rgba(123,78,45,0.12)] ${tile.tone}`}
-            >
-              <span className="text-2xl font-extrabold sm:text-3xl">{tile.char}</span>
-              <span className="mt-2 text-[11px] font-bold">{tile.meta}</span>
+      <section
+        aria-label="十二地支生肖插画"
+        className="relative -mt-20 overflow-hidden border-y border-[#7b4e2d]/20 bg-[#fdf9ee] py-3 sm:py-4"
+      >
+        <div className="zodiac-marquee-mask mx-auto flex max-w-[1600px] flex-col gap-1.5 sm:gap-2">
+          {[
+            { id: "top", items: zodiacRowTop, trackClass: "zodiac-track-left" },
+            { id: "bottom", items: zodiacRowBottom, trackClass: "zodiac-track-right" },
+          ].map((row) => (
+            <div key={row.id} className="overflow-hidden pb-1.5 last:pb-1">
+              <div className={`flex w-max ${row.trackClass}`}>
+                {[0, 1].map((copy) => (
+                  <div
+                    key={copy}
+                    aria-hidden={copy === 1}
+                    className="flex shrink-0 gap-3 pr-3 sm:gap-3.5 sm:pr-3.5"
+                  >
+                    {row.items.map((item, idx) => (
+                      <div
+                        key={`${row.id}-${copy}-${idx}-${item.branch}`}
+                        className="group/card relative h-32 w-32 shrink-0 overflow-hidden rounded-2xl border-2 border-[#7b4e2d]/85 bg-[#fffdf7] shadow-[0_5px_0_rgba(123,78,45,0.14)] sm:h-40 sm:w-40"
+                      >
+                        <Image
+                          src={item.src}
+                          alt={copy === 0 && idx < 6 ? `${item.branch}${item.animal}（${item.element}）` : ""}
+                          fill
+                          sizes="(min-width: 640px) 160px, 128px"
+                          className="object-cover transition-transform duration-300 ease-out group-hover/card:scale-105"
+                        />
+                        <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-[#1c1c15]/70 px-2 py-0.5 text-[11px] font-bold text-[#fffdf7] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover/card:opacity-100">
+                          {item.branch}{item.animal} · {item.element}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>
