@@ -4,7 +4,10 @@ import { siteConfig } from "../siteConfig";
 
 export const metadata: Metadata = {
   title: "隐私政策",
-  description: "六爻入门速记如何在本机保存学习数据，以及导入导出时会接触哪些权限。",
+  description: `${siteConfig.appName}（${siteConfig.productName}）如何在本机保存学习数据，以及导入导出时会接触哪些权限。`,
+  alternates: {
+    canonical: "/privacy-policy",
+  },
 };
 
 export default function PrivacyPolicyPage() {

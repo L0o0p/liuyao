@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentType,
   type ReactNode,
   type Ref,
@@ -30,7 +31,6 @@ import {
   ArrowDownIcon,
   BoltIcon,
   BookIcon,
-  CalendarIcon,
   CheckCircleIcon,
   CheckIcon,
   ChestIcon,
@@ -41,7 +41,6 @@ import {
   HandIcon,
   LightbulbIcon,
   LockIcon,
-  MapIcon,
   NotebookIcon,
   PencilIcon,
   PlayIcon,
@@ -142,11 +141,21 @@ function lessonsDone(ci: number) {
   return lessonNumber(ch, progress.nodeIndex).index - 1;
 }
 
+const emptySubscribe = () => () => {};
+function getIsEmbedded() {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
 export default function ChapterMap() {
   const [activeChapter, setActiveChapter] = useState(progress.chapterIndex);
   const [openNode, setOpenNode] = useState<string | null>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const [jump, setJump] = useState<Jump>(null);
+  const embedded = useSyncExternalStore(emptySubscribe, getIsEmbedded, () => false);
 
   const headerRef = useRef<HTMLElement>(null);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
@@ -190,7 +199,7 @@ export default function ChapterMap() {
       const node = currentNodeRef.current;
       if (node) {
         const r = node.getBoundingClientRect();
-        const visible = r.bottom > headerBottom && r.top < window.innerHeight - 96;
+        const visible = r.bottom > headerBottom && r.top < window.innerHeight - 32;
         setJump(visible ? null : r.top < headerBottom ? "up" : "down");
       }
     };
@@ -220,7 +229,7 @@ export default function ChapterMap() {
     <div className="bg-paper-dots min-h-screen select-none text-primary [-webkit-tap-highlight-color:transparent]">
       {/* 顶栏和当前章节横幅一起吸顶；横幅跟着滑到的章节换标题和阶段色 */}
       <div ref={headerRef as Ref<HTMLDivElement>} className="sticky top-0 z-40">
-        <TopBar onTap={showToast} />
+        <TopBar embedded={embedded} onTap={showToast} />
         <div className="bg-surface/95 px-4 pb-3 pt-1 backdrop-blur-md">
           <div className="mx-auto max-w-md">
             <UnitBanner
@@ -234,7 +243,7 @@ export default function ChapterMap() {
 
       <div className="relative mx-auto w-full max-w-md">
         <CoinnyFileProvider>
-          <main className="px-4 pb-44">
+          <main className="px-4 pb-24">
             {chapters.map((ch, ci) => (
               <section
                 key={ch.id}
@@ -283,7 +292,7 @@ export default function ChapterMap() {
         )}
 
         {jump && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-[104px] z-30">
+          <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30">
             <div className="mx-auto flex max-w-md justify-end px-4">
               <button
                 type="button"
@@ -300,8 +309,6 @@ export default function ChapterMap() {
         )}
       </div>
 
-      <BottomNav onTap={showToast} />
-
       {toast && (
         <div
           key={toast.id}
@@ -315,36 +322,62 @@ export default function ChapterMap() {
   );
 }
 
-function TopBar({ onTap }: { onTap: (text: string) => void }) {
-  const pills = [
-    { key: "streak", icon: <FlameIcon size={15} />, iconClass: "text-map-orange", value: stats.streakDays, tip: `已连续学习 ${stats.streakDays} 天` },
-    { key: "mastered", icon: <StarIcon size={15} />, iconClass: "text-tertiary-fixed-dim", value: stats.mastered, tip: `已掌握 ${stats.mastered} 个词条` },
-    { key: "due", icon: <BoltIcon size={15} />, iconClass: "text-map-due", value: stats.dueToday, tip: `今天有 ${stats.dueToday} 条到期复习` },
-  ];
+function TopBar({ embedded, onTap }: { embedded: boolean; onTap: (text: string) => void }) {
+  const pillClass =
+    "flex items-center gap-1 rounded-full border-[1.5px] border-outline-variant/60 bg-white px-2.5 py-1 text-[12px] font-extrabold shadow-edge-xs transition-transform active:translate-y-0.5";
   return (
     <header className="w-full bg-surface/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
-        <button
-          type="button"
-          onClick={() => onTap(`六爻入门速记 · 共 ${chapters.length} 章`)}
-          className="flex items-center gap-1.5 rounded-full py-1 pr-2 text-[18px] font-extrabold tracking-tight"
-        >
-          <CoinIcon size={24} />
-          爻爻爻
-        </button>
-        <div className="flex items-center gap-2">
-          {pills.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              aria-label={p.tip}
-              onClick={() => onTap(p.tip)}
-              className="flex items-center gap-1 rounded-full border-[1.5px] border-outline-variant/60 bg-white px-2.5 py-1 text-[12px] font-extrabold shadow-edge-xs transition-transform active:translate-y-0.5"
+      <div className="mx-auto flex h-12 max-w-md items-center justify-between px-4">
+        <div className="flex items-center gap-1.5">
+          {!embedded && (
+            <Link
+              href="/"
+              className="rounded-full border-[1.5px] border-outline-variant/60 bg-white px-2.5 py-1 text-[12px] font-extrabold text-primary shadow-edge-xs transition-transform active:translate-y-0.5"
             >
-              <span className={p.iconClass}>{p.icon}</span>
-              {p.value}
-            </button>
-          ))}
+              ← 官网
+            </Link>
+          )}
+          <button
+            type="button"
+            aria-label={`已连续学习 ${stats.streakDays} 天`}
+            onClick={() => onTap(`已连续学习 ${stats.streakDays} 天`)}
+            className={pillClass}
+          >
+            <span className="text-map-orange">
+              <FlameIcon size={15} />
+            </span>
+            {stats.streakDays} 天
+          </button>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={`当前拥有 ${stats.coins} 枚铜钱`}
+            onClick={() => onTap(`当前拥有 ${stats.coins} 枚铜钱，可换连胜护身符`)}
+            className={pillClass}
+          >
+            <CoinIcon size={15} />
+            {stats.coins}
+          </button>
+          <button
+            type="button"
+            aria-label={`今天有 ${stats.dueToday} 条到期复习`}
+            onClick={() => onTap(`演示页面：这里会抽 ${stats.dueToday} 道到期题做一次温故`)}
+            className={pillClass}
+          >
+            <span className="text-map-due">
+              <BoltIcon size={15} />
+            </span>
+            温故 {stats.dueToday}
+          </button>
+          <button
+            type="button"
+            aria-label="我的"
+            onClick={() => onTap("演示页面：这里会打开「我的」（里程碑与薄弱点）")}
+            className="flex h-7 w-7 items-center justify-center rounded-full border-[1.5px] border-outline-variant/60 bg-white text-primary shadow-edge-xs transition-transform active:translate-y-0.5"
+          >
+            <UserIcon size={15} />
+          </button>
         </div>
       </div>
     </header>
@@ -599,10 +632,16 @@ function Popover({
   const locked = look === "locked" || look === "next";
   const cardRef = useRef<HTMLElement>(null);
 
-  // 卡片在屏幕下半部打开时会被底部导航挡住，打开后滚到能完整看见的位置。
+  // 卡片在视口下半部打开时只滚动当前窗口（避免在 iframe 内带动父页面滚动）。
   useEffect(() => {
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    cardRef.current?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const overflow = rect.bottom + 24 - window.innerHeight;
+    if (overflow > 0) {
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollBy({ top: overflow, behavior: smooth ? "smooth" : "auto" });
+    }
   }, []);
 
   let chip = "";
@@ -620,7 +659,7 @@ function Popover({
     } else if (look === "done") {
       detail = "已完成，可以随时复习";
       showTip = true;
-      action = { kind: "toast", label: "复习 +5 XP", toast: `演示页面：这里会复习「${title}」`, variant: "matcha" };
+      action = { kind: "toast", label: "复习 +5 铜钱", toast: `演示页面：这里会复习「${title}」`, variant: "matcha" };
     } else {
       detail = "先完成前面的课程，才能解锁";
       action = { kind: "disabled", label: "未解锁" };
@@ -704,7 +743,7 @@ function Popover({
             本章已学 {index - 1}/{total} 课
           </span>
           <span className="rounded-full border border-map-orange-edge/30 bg-primary-fixed/50 px-2 py-0.5 font-extrabold text-map-orange">
-            通关 +10 XP
+            通关 +10 铜钱
           </span>
         </div>
       )}
@@ -723,8 +762,8 @@ function PopoverAction({ action, onToast }: { action: Action; onToast: (text: st
       // 只有当前这一课接了真正的做题页，其他节点仍然只弹提示。
       <Link href={action.href} className={tactile("orange", 5, base)}>
         {action.label}
-        <BoltIcon size={18} />
-        <span className="rounded-full bg-white/20 px-2 py-0.5 text-[12px] font-bold">+10 XP</span>
+        <CoinIcon size={18} />
+        <span className="rounded-full bg-white/20 px-2 py-0.5 text-[12px] font-bold">+10 铜钱</span>
       </Link>
     );
   }
@@ -768,36 +807,5 @@ function SpeechBubble({ children }: { children: ReactNode }) {
       {children}
       <BubbleTail />
     </div>
-  );
-}
-
-function BottomNav({ onTap }: { onTap: (text: string) => void }) {
-  const tabs = [
-    { label: "今日", Icon: CalendarIcon },
-    { label: "章节", Icon: MapIcon },
-    { label: "我的", Icon: UserIcon },
-  ];
-  return (
-    <nav className="fixed bottom-0 left-1/2 z-40 flex w-full max-w-md -translate-x-1/2 items-center justify-around rounded-t-[2rem] border-t-2 border-primary-container/20 bg-white px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2 shadow-dock">
-      {tabs.map(({ label, Icon }) => {
-        const active = label === "章节";
-        return (
-          <button
-            key={label}
-            type="button"
-            aria-current={active ? "page" : undefined}
-            onClick={() => !active && onTap(`演示页面：这里会切到「${label}」`)}
-            className={`flex flex-col items-center justify-center rounded-full px-5 py-1.5 text-[11px] font-bold transition-transform active:scale-95 ${
-              active
-                ? "bg-secondary-container text-on-secondary-fixed shadow-edge-xs shadow-primary-edge"
-                : "text-on-surface-variant"
-            }`}
-          >
-            <Icon size={22} />
-            <span className="mt-0.5">{label}</span>
-          </button>
-        );
-      })}
-    </nav>
   );
 }

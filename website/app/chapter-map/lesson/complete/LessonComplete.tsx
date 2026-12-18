@@ -8,8 +8,8 @@ import { CoinnyFileProvider, CoinnyRive } from "../../CoinnyRive";
 import { chapters, progress } from "../../data";
 import {
   ArrowRightIcon,
-  BoltIcon,
   CheckIcon,
+  CoinIcon,
   FlameIcon,
   ReviewIcon,
   StarIcon,
@@ -116,12 +116,12 @@ export default function LessonComplete({
             <div className="mt-6 grid grid-cols-3 gap-2.5">
               <StatCard
                 delay={900}
-                icon={<BoltIcon size={16} />}
+                icon={<CoinIcon size={16} />}
                 iconClass="text-tertiary-container"
-                label="经验"
+                label="铜钱"
                 value={`+${xpShown}`}
                 valueClass="text-primary"
-                chip={perfect ? "含满分 +5" : "完成本课"}
+                chip={perfect ? "含全对 +5" : "完成本课"}
                 chipTone="honey"
               />
               <StatCard
@@ -162,11 +162,11 @@ export default function LessonComplete({
               {claimed ? (
                 <>
                   <CheckIcon size={20} />
-                  已领取 +{xp} 经验
+                  已领取 +{xp} 铜钱
                 </>
               ) : (
                 <>
-                  领取 {xp} 经验
+                  领取 {xp} 枚铜钱
                   <ArrowRightIcon size={20} />
                 </>
               )}

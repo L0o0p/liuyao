@@ -81,7 +81,6 @@ const specs: {
       ["口诀", "star"],
       ["五行阴阳", "book"],
       ["方位季节", "compass"],
-      ["月份时辰", "clock"],
       ["综合复习", "review"],
     ],
   },
@@ -103,15 +102,13 @@ const specs: {
   {
     id: "xingchonghehai",
     title: "刑冲合害",
-    summary: "六合六对，三合四局，另有三刑、自刑、六冲、六害、相破。",
+    summary: "六合六对，三合四局，六冲六对；刑、害、破收在本章总谱。",
     stage: "symbols",
     lessons: [
       ["口诀", "star"],
       ["六合", "book"],
       ["三合", "book"],
-      ["三刑自刑", "pencil"],
       ["六冲", "pencil"],
-      ["六害相破", "pencil"],
       ["综合复习", "review"],
     ],
   },
@@ -236,9 +233,9 @@ export const progress = {
 };
 
 export const stats = {
-  streakDays: 4,
-  mastered: 54,
-  dueToday: 12,
+  streakDays: 12,
+  coins: 260,
+  dueToday: 8,
 };
 
 export function nodeStatus(chapterIndex: number, nodeIndex: number): NodeStatus {

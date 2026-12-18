@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ChapterMap from "./ChapterMap";
 
 export const metadata: Metadata = {
-  title: "章节地图（演示）",
+  title: "关卡地图在线试玩",
   robots: { index: false, follow: false },
 };
 

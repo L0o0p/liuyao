@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { DownloadButtons } from "./components/download-buttons";
+import { LiveDemoPhone } from "./components/live-demo-phone";
 import {
-  MapPhone,
   MinePhone,
   QuizPhone,
   ResultPhone,
@@ -100,22 +101,70 @@ const charts = [
   "十二支掌心指诀",
 ];
 
+const siteUrl = `https://${siteConfig.siteHost}`;
+const storeUrl: string = siteConfig.appStoreUrl;
+const apkUrl: string = siteConfig.apkDownloadUrl;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      name: siteConfig.appName,
+      alternateName: [
+        siteConfig.productName,
+        `${siteConfig.appName}官网`,
+        `${siteConfig.appName} App`,
+      ],
+      url: `${siteUrl}/`,
+      inLanguage: "zh-CN",
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": `${siteUrl}/#app`,
+      name: siteConfig.appName,
+      alternateName: siteConfig.productName,
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "iOS, Android",
+      url: `${siteUrl}/`,
+      image: `${siteUrl}/liuyao-logo.png`,
+      description: `${siteConfig.appName}（${siteConfig.productName}）把五行生克、天干地支、刑冲合害、十二长生和六十四卦排成三阶段关卡地图，先看图解再做题，配合铜钱与连胜激励记忆六爻基础。`,
+      inLanguage: "zh-CN",
+      author: {
+        "@type": "Person",
+        name: siteConfig.ownerName,
+      },
+      ...(storeUrl ? { installUrl: storeUrl } : {}),
+      ...(apkUrl
+        ? {
+            downloadUrl: apkUrl.startsWith("http") ? apkUrl : `${siteUrl}${apkUrl}`,
+          }
+        : {}),
+    },
+  ],
+};
+
 export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden text-[#1c1c15]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <header className="fixed left-0 right-0 top-0 z-50 border-b border-[#7b4e2d]/15 bg-[#fdf9ee]/82 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-2">
             <Image
-              src="/liuyao-logo.png"
-              alt="六爻入门速记"
-              width={36}
-              height={36}
-              className="rounded-lg"
+              src="/coinny-idle-poster.png"
+              alt={`${siteConfig.appName}吉祥物 Coinny`}
+              width={42}
+              height={42}
+              className="-ml-1 shrink-0"
               priority
             />
             <span className="text-sm font-extrabold tracking-[0.22em] text-[#603718]">
-              六爻
+              {siteConfig.appName}
             </span>
           </Link>
           <nav className="hidden items-center gap-8 text-xs font-bold text-[#7a5a47] md:flex">
@@ -134,17 +183,17 @@ export default function Home() {
             <a href="#contact" className="transition hover:text-[#603718]">
               联系
             </a>
-            <Link href="/privacy-policy" className="transition hover:text-[#603718]">
-              隐私政策
-            </Link>
           </nav>
-          <a href="#contact" className="tactile-btn rounded-full px-5 py-2 text-xs font-extrabold">
-            联系作者
+          <a href="#download" className="tactile-btn rounded-full px-5 py-2 text-xs font-extrabold">
+            下载应用
           </a>
         </div>
       </header>
 
-      <section className="relative flex min-h-[760px] items-center justify-center px-5 pb-24 pt-28 sm:min-h-[880px]">
+      <section
+        id="download"
+        className="relative flex min-h-[760px] items-center justify-center px-5 pb-24 pt-28 sm:min-h-[880px]"
+      >
         <div className="pointer-events-none absolute inset-0 opacity-70" aria-hidden>
           <div className="absolute left-1/2 top-0 grid w-[1180px] -translate-x-1/2 -rotate-6 grid-cols-8 gap-3 sm:w-[1460px]">
             {[...tiles, ...tiles].map((tile, index) => (
@@ -161,32 +210,32 @@ export default function Home() {
         </div>
 
         <div className="relative z-10 mx-auto max-w-4xl text-center">
-          <div className="mx-auto mb-8 flex h-32 w-32 items-center justify-center rounded-full border-2 border-[#7b4e2d] bg-[#fffdf7] shadow-[0_8px_0_rgba(123,78,45,0.16)]">
-            <Image src="/coinny-idle-poster.png" alt="Coinny" width={108} height={108} priority />
-          </div>
-          <p className="mb-5 text-xs font-extrabold uppercase tracking-[0.42em] text-[#7b4e2d]">
-            Liuyao Official
-          </p>
-          <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight tracking-tight text-[#603718] sm:text-6xl">
-            一关一关闯
-            <br />
-            把六爻基础记熟
+          <Image
+            src="/liuyao-logo.png"
+            alt={`${siteConfig.appName} - ${siteConfig.productName} App 图标`}
+            width={104}
+            height={104}
+            className="mx-auto mb-8 rounded-[26px] border-2 border-[#7b4e2d] shadow-[0_8px_0_rgba(123,78,45,0.18)]"
+            priority
+          />
+          <h1 className="mx-auto max-w-3xl text-[#603718]">
+            <span className="mb-4 block text-xs font-extrabold tracking-[0.32em] text-[#7b4e2d] sm:text-sm">
+              {siteConfig.appName} · {siteConfig.productName}官网
+            </span>
+            <span className="block text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
+              一关一关闯
+              <br />
+              把六爻基础记熟
+            </span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-sm leading-8 text-[#51443c] sm:text-base">
-            {siteConfig.productName}把五行、天干地支到起卦装盘、断卦的基础，排成一张三阶段的关卡地图。
+            「{siteConfig.appName}」（{siteConfig.productName}）把五行、天干地支到起卦装盘、断卦的基础，排成一张三阶段的关卡地图。
             先看图，再做题，铜钱和连胜陪你每天记一点。学习记录只留在你的手机里。
           </p>
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <a href="#map" className="tactile-btn rounded-full px-7 py-3 text-sm font-extrabold">
-              看看新版
-            </a>
-            <Link
-              href="/user-agreement"
-              className="rounded-full border-2 border-[#7b4e2d] bg-[#fffdf7]/80 px-7 py-3 text-sm font-extrabold text-[#603718] shadow-[0_4px_0_#7b4e2d] transition hover:translate-y-0.5 hover:shadow-[0_2px_0_#7b4e2d]"
-            >
-              用户协议
-            </Link>
-          </div>
+          <DownloadButtons
+            appStoreUrl={siteConfig.appStoreUrl}
+            apkDownloadUrl={siteConfig.apkDownloadUrl}
+          />
         </div>
       </section>
 
@@ -208,19 +257,29 @@ export default function Home() {
         id="map"
         className="bg-paper-dots relative overflow-hidden border-b border-[#7b4e2d]/15 px-5 py-24 sm:px-8"
       >
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
-          <MapPhone />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+          <LiveDemoPhone />
           <div>
             <p className="text-xs font-extrabold uppercase tracking-[0.42em] text-[#7b4e2d]">
-              New · Lesson Map
+              Interactive Demo · Lesson Map
             </p>
             <h2 className="mt-5 max-w-xl text-3xl font-extrabold leading-tight text-[#603718] sm:text-5xl">
               打开就是关卡地图
             </h2>
             <p className="mt-5 max-w-2xl text-sm leading-8 text-[#51443c] sm:text-base">
-              不用再在几个页签之间找。地图就是首页，Coinny 站在你当前这一关旁边，点「开始」就进课。
-              顶部一条细状态栏：左边连胜天数，右边铜钱、到期复习和「我的」。滑走了也能一键回到当前课程。
+              不用再在几个页签之间找。地图就是首页，Coinny 站在你当前这一关旁边——你可以直接在左边的手机框里上下滑动、点「开始」试做一课地支题，体验连击和铜钱结算。顶部细状态栏放着连胜、铜钱、到期复习和「我的」，滑远了也能一键回到当前课程。
             </p>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <Link
+                href="/chapter-map"
+                className="rounded-full border-2 border-[#7b4e2d] bg-[#fffdf7] px-5 py-2 text-xs font-extrabold text-[#603718] shadow-[0_3px_0_#7b4e2d] transition hover:translate-y-0.5 hover:shadow-[0_1.5px_0_#7b4e2d]"
+              >
+                全屏打开试玩 ↗
+              </Link>
+              <span className="text-xs font-bold text-[#7a5a47]">
+                支持键盘 1-4 选项与回车提交
+              </span>
+            </div>
             <div className="mt-10 grid gap-4 sm:grid-cols-3">
               {notes.map((note) => (
                 <article key={note.title} className="biscuit rounded-2xl p-4">
@@ -282,9 +341,8 @@ export default function Home() {
           {highlights.map((item, index) => (
             <article
               key={item.title}
-              className={`grid items-center gap-10 md:grid-cols-2 ${
-                index % 2 === 1 ? "md:[&>*:first-child]:order-2" : ""
-              }`}
+              className={`grid items-center gap-10 md:grid-cols-2 ${index % 2 === 1 ? "md:[&>*:first-child]:order-2" : ""
+                }`}
             >
               <div>{item.phone}</div>
               <div className="mx-auto max-w-md text-center md:text-left">
@@ -338,13 +396,13 @@ export default function Home() {
       >
         <div className="biscuit flex items-center gap-3 rounded-2xl px-4 py-3">
           <Image src="/liuyao-logo.png" alt="" width={36} height={36} className="rounded-lg" />
-          <span className="text-lg font-extrabold tracking-[0.18em] text-[#603718]">六爻</span>
+          <span className="text-lg font-extrabold tracking-[0.18em] text-[#603718]">{siteConfig.appName}</span>
         </div>
         <h2 className="mt-12 text-3xl font-extrabold text-[#603718] sm:text-5xl">
           把基础对应关系留在手头
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-sm leading-8 text-[#51443c]">
-          官方网站：{siteConfig.siteHost}。反馈、备案和合作请发邮件。
+          {siteConfig.appName}（{siteConfig.productName}）官方网站：{siteConfig.siteHost}。反馈、备案和合作请发邮件。
         </p>
         <a
           href={`mailto:${siteConfig.contactEmail}`}
