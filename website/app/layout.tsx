@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.productName}`,
   },
   description:
-    "六爻入门速记官方站点。按章节记住天干地支、五行生克、刑冲合害、十二长生和六十四卦。学习数据只留在本机。",
+    "六爻入门速记官方站点。三阶段关卡地图，从五行生克、天干地支一路学到起卦装盘和断卦，图解对照、铜钱与连胜激励。学习数据只留在本机。",
   icons: {
     icon: "/favicon.png",
     apple: "/apple-icon.png",

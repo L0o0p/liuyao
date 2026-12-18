@@ -1,11 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ChapterPhone,
+  MapPhone,
   MinePhone,
   QuizPhone,
-  TodayPhone,
+  ResultPhone,
+  StreakPhone,
 } from "./components/phones";
+import { WuXingDiagram } from "./components/wuxing";
 import { siteConfig } from "./siteConfig";
 
 const tiles = [
@@ -29,55 +31,73 @@ const tiles = [
 
 const highlights = [
   {
-    title: "今日该练什么",
-    body: "打开就能看见到期复习和今天新学的一组。先把到期的做完，再引入今天这一组。全部做完之后，还可以再学一组。",
-    phone: <TodayPhone />,
-  },
-  {
-    title: "六章按顺序排好",
-    body: "五行生克、天干、地支、刑冲合害、十二长生、六十四卦。每章有对照表、口诀和掌握进度，也可以只练这一章。",
-    phone: <ChapterPhone />,
-  },
-  {
-    title: "先看表，再逐条练",
-    body: "新的一组先给出整组对照和口诀，然后逐条出题。答对就继续；答错会标出正确答案。十二长生会按步骤写出推算过程。做题时可以随时查表。",
+    title: "做题有手感",
+    body: "每次点击、答对、答错都有轻轻的音效。连续答对会叠出连击，答错立刻给出正确答案和一句讲解。做题时随时能翻出本课的图来对照。",
     phone: <QuizPhone />,
   },
   {
-    title: "进度只留在手机里",
-    body: "没有账号，也不上传。学习记录可以导出成 JSON，换机时再导入。合并时较新的记录保留，不会用旧备份盖掉新进度。",
+    title: "每课都有结算",
+    body: "一课做完，Coinny 跳起来庆祝，铜钱一枚枚飞进钱包。首次完成一课得 10 枚，全对再加 5 枚；学完整个单元、整个阶段还有额外奖励。",
+    phone: <ResultPhone />,
+  },
+  {
+    title: "连胜不怕断",
+    body: "每天学一点，连胜天数就往上涨。用铜钱换连胜护身符，哪天实在没空会自动抵掉；刚断一两天，也能花铜钱补回来。",
+    phone: <StreakPhone />,
+  },
+  {
+    title: "我的：里程碑和薄弱点",
+    body: "这里列出学完的单元，以及你最常答错的知识点，一键就能专门练这些。复习提醒时间、导入导出学习数据也在这里。",
     phone: <MinePhone />,
   },
 ];
 
-const modules = [
-  "今日复习",
-  "每天一组",
-  "五行生克",
-  "天干地支",
-  "刑冲合害",
-  "十二长生",
-  "六十四卦",
-  "对照查表",
-  "答错讲解",
-  "连续打卡",
-  "导入导出",
-  "本机存储",
+const stages = [
+  {
+    title: "符号基础",
+    tone: "border-stage-symbols-edge bg-stage-symbols-soft text-stage-symbols-ink",
+    bar: "bg-stage-symbols",
+    chapters: ["五行生克", "天干", "地支", "刑冲合害", "十二长生"],
+  },
+  {
+    title: "起卦装盘",
+    tone: "border-stage-casting-edge bg-stage-casting-soft text-stage-casting-ink",
+    bar: "bg-stage-casting",
+    chapters: ["摇卦方法", "算空亡", "六十四卦", "寻找卦宫", "寻世应", "寻六亲"],
+  },
+  {
+    title: "断卦实战",
+    tone: "border-stage-reading-edge bg-stage-reading-soft text-stage-reading-ink",
+    bar: "bg-stage-reading",
+    chapters: ["定用神", "判断旺相"],
+  },
 ];
 
 const notes = [
   {
-    title: "382 条",
-    body: "天干地支属性、刑冲合害、十二长生规则和六十四卦，拆成固定对应关系来记。",
+    title: "14 个单元",
+    body: "三个阶段、60 个关卡。每个单元最后一关是测验，把整个单元混在一起考。",
   },
   {
-    title: "33 组",
-    body: "每章再分成小组。今天默认引入一组，先看整组，再逐条考。",
+    title: "每次 10 题",
+    body: "到期的复习切成小份，一次「温故」最多 10 题。离开几天回来，先做 5 道热身。",
   },
   {
     title: "间隔拉开",
-    body: "答错很快再出现。答对且够快，间隔会拉长。间隔不少于 21 天，记为已掌握。",
+    body: "答错很快再出现；答对且够快，间隔会拉长。没有到期的，也能随手练几题巩固。",
   },
+];
+
+const charts = [
+  "五行相生 · 相克",
+  "天干阴阳五行",
+  "天干方位",
+  "地支阴阳五行",
+  "地支方位",
+  "地支月份",
+  "十二时段",
+  "地支六合",
+  "十二支掌心指诀",
 ];
 
 export default function Home() {
@@ -99,8 +119,11 @@ export default function Home() {
             </span>
           </Link>
           <nav className="hidden items-center gap-8 text-xs font-bold text-[#7a5a47] md:flex">
-            <a href="#today" className="transition hover:text-[#603718]">
-              今日
+            <a href="#map" className="transition hover:text-[#603718]">
+              地图
+            </a>
+            <a href="#charts" className="transition hover:text-[#603718]">
+              图解
             </a>
             <a href="#features" className="transition hover:text-[#603718]">
               功能
@@ -138,31 +161,24 @@ export default function Home() {
         </div>
 
         <div className="relative z-10 mx-auto max-w-4xl text-center">
-          <div className="mx-auto mb-8 flex h-28 w-28 items-center justify-center rounded-full border-2 border-[#7b4e2d] bg-[#fffdf7] shadow-[0_8px_0_rgba(123,78,45,0.16)]">
-            <Image
-              src="/liuyao-logo.png"
-              alt=""
-              width={84}
-              height={84}
-              className="rounded-2xl"
-              priority
-            />
+          <div className="mx-auto mb-8 flex h-32 w-32 items-center justify-center rounded-full border-2 border-[#7b4e2d] bg-[#fffdf7] shadow-[0_8px_0_rgba(123,78,45,0.16)]">
+            <Image src="/coinny-idle-poster.png" alt="Coinny" width={108} height={108} priority />
           </div>
           <p className="mb-5 text-xs font-extrabold uppercase tracking-[0.42em] text-[#7b4e2d]">
             Liuyao Official
           </p>
           <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight tracking-tight text-[#603718] sm:text-6xl">
-            每天几分钟
+            一关一关闯
             <br />
             把六爻基础记熟
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-sm leading-8 text-[#51443c] sm:text-base">
-            {siteConfig.productName}把天干地支、五行生克、刑冲合害、十二长生和六十四卦拆成 382
-            条对应关系。先看一组对照表，再按间隔重复练到会。学习记录只留在你的手机里。
+            {siteConfig.productName}把五行、天干地支到起卦装盘、断卦的基础，排成一张三阶段的关卡地图。
+            先看图，再做题，铜钱和连胜陪你每天记一点。学习记录只留在你的手机里。
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <a href="#features" className="tactile-btn rounded-full px-7 py-3 text-sm font-extrabold">
-              查看功能
+            <a href="#map" className="tactile-btn rounded-full px-7 py-3 text-sm font-extrabold">
+              看看新版
             </a>
             <Link
               href="/user-agreement"
@@ -189,21 +205,21 @@ export default function Home() {
       </section>
 
       <section
-        id="today"
-        className="relative overflow-hidden border-b border-[#7b4e2d]/15 bg-[#d7ebcf] px-5 py-24 sm:px-8"
+        id="map"
+        className="bg-paper-dots relative overflow-hidden border-b border-[#7b4e2d]/15 px-5 py-24 sm:px-8"
       >
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
-          <TodayPhone />
+          <MapPhone />
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.42em] text-[#4b6548]">
-              Today
+            <p className="text-xs font-extrabold uppercase tracking-[0.42em] text-[#7b4e2d]">
+              New · Lesson Map
             </p>
             <h2 className="mt-5 max-w-xl text-3xl font-extrabold leading-tight text-[#603718] sm:text-5xl">
-              今天复习多少，新学哪一组
+              打开就是关卡地图
             </h2>
             <p className="mt-5 max-w-2xl text-sm leading-8 text-[#51443c] sm:text-base">
-              适合每天几分钟。到期的卡片排在前面，今天的新组跟在后面。一组先看整表和口诀，再逐条练习。
-              当天引入过的小组不会重复推送。
+              不用再在几个页签之间找。地图就是首页，Coinny 站在你当前这一关旁边，点「开始」就进课。
+              顶部一条细状态栏：左边连胜天数，右边铜钱、到期复习和「我的」。滑走了也能一键回到当前课程。
             </p>
             <div className="mt-10 grid gap-4 sm:grid-cols-3">
               {notes.map((note) => (
@@ -213,6 +229,50 @@ export default function Home() {
                 </article>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="charts"
+        className="relative border-b border-[#7b4e2d]/15 bg-[#fdf9ee] px-5 py-24 sm:px-8"
+      >
+        <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-xs font-extrabold uppercase tracking-[0.42em] text-[#7b4e2d]">
+              Charts
+            </p>
+            <h2 className="mt-5 text-3xl font-extrabold text-[#603718] sm:text-5xl">
+              对照表换成了一张张图
+            </h2>
+            <p className="mx-auto mt-5 max-w-2xl text-sm leading-8 text-[#51443c] sm:text-base">
+              相生沿外圈转一圈，相克连成五角星；天干地支的阴阳、方位、月份和时段都画在盘上。
+              课前先看一眼图，做题时随时能翻出来对照。
+            </p>
+          </div>
+          <div className="mx-auto mt-12 grid max-w-3xl gap-6 sm:grid-cols-2">
+            <figure className="biscuit overflow-hidden rounded-3xl">
+              <WuXingDiagram relation="sheng" />
+              <figcaption className="border-t-2 border-[#7b4e2d] py-3 text-center text-sm font-extrabold text-[#603718]">
+                五行相生
+              </figcaption>
+            </figure>
+            <figure className="biscuit overflow-hidden rounded-3xl">
+              <WuXingDiagram relation="ke" />
+              <figcaption className="border-t-2 border-[#7b4e2d] py-3 text-center text-sm font-extrabold text-[#603718]">
+                五行相克
+              </figcaption>
+            </figure>
+          </div>
+          <div className="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-2">
+            {charts.map((chart) => (
+              <span
+                key={chart}
+                className="rounded-full border-2 border-[#7b4e2d] bg-[#fffdf7] px-4 py-1.5 text-xs font-extrabold text-[#603718] shadow-[0_3px_0_#7b4e2d]"
+              >
+                {chart}
+              </span>
+            ))}
           </div>
         </div>
       </section>
@@ -245,21 +305,28 @@ export default function Home() {
       >
         <div className="mx-auto max-w-4xl text-center">
           <p className="text-xs font-extrabold uppercase tracking-[0.42em] text-[#7b4e2d]">
-            Six Chapters
+            Three Stages
           </p>
           <h2 className="mt-5 text-3xl font-extrabold text-[#603718] sm:text-5xl">
             记的是对应关系，不是玄学结论
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-8 text-[#51443c]">
-            从五行生到六十四卦，按一条学习顺序往下走。这是记忆工具，不起卦，也不替你做判断。
+            从五行生克一路走到判断旺相，按三个阶段往下闯。这是记忆工具，不替你起卦，也不替你做判断。
           </p>
-          <div className="mx-auto mt-12 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {modules.map((module) => (
-              <div key={module} className="biscuit min-h-24 rounded-2xl p-4 text-left">
-                <div className="mb-4 h-1.5 w-10 rounded-full bg-[#fecb4d]" />
-                <p className="text-sm font-extrabold text-[#603718]">{module}</p>
-                <p className="mt-2 text-[11px] leading-5 text-[#9b7a67]">本机学习</p>
-              </div>
+          <div className="mt-12 grid gap-4 text-left md:grid-cols-3">
+            {stages.map((stage, index) => (
+              <article key={stage.title} className={`rounded-3xl border-2 p-5 shadow-[0_5px_0_rgba(0,0,0,0.12)] ${stage.tone}`}>
+                <div className={`mb-4 h-1.5 w-10 rounded-full ${stage.bar}`} />
+                <p className="text-[11px] font-extrabold tracking-[0.2em] opacity-70">阶段 {index + 1}</p>
+                <h3 className="mt-1 text-xl font-extrabold">{stage.title}</h3>
+                <ul className="mt-4 flex flex-wrap gap-1.5">
+                  {stage.chapters.map((chapter) => (
+                    <li key={chapter} className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-bold">
+                      {chapter}
+                    </li>
+                  ))}
+                </ul>
+              </article>
             ))}
           </div>
         </div>
@@ -296,7 +363,7 @@ export default function Home() {
             隐私政策
           </Link>
           <span>版权所有者：{siteConfig.ownerName}</span>
-          <span>网站备案信息：{siteConfig.icpRecordNumber}</span>
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">网站备案信息：{siteConfig.icpRecordNumber}</a>
         </div>
         <p className="mt-4">
           Copyright © {new Date().getFullYear()} {siteConfig.ownerName}. All Rights Reserved.
