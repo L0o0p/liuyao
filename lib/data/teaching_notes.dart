@@ -45,13 +45,6 @@ class TeachingNotes {
           hint:
               '从甲起阳阴相间。阳：${_same(tianGan, 'yinYang', '阳')}。阴：${_same(tianGan, 'yinYang', '阴')}。',
         );
-      case 'gan_month':
-      case 'gan_time':
-        return TeachingNote(
-          title: KnowledgeCatalog.questionTypeLabel(item.questionType),
-          fact: '${item.input}对应${item.correctAnswer}',
-          hint: '十天干按甲到癸，月份从正月排到十月，时辰从寅时排到子时。',
-        );
       case 'zhi_wuxing':
         return TeachingNote(
           title: '地支五行',
@@ -70,7 +63,6 @@ class TeachingNotes {
       case 'zhi_direction':
       case 'zhi_season':
       case 'zhi_month':
-      case 'zhi_time':
       case 'zhi_hour':
         return TeachingNote(
           title: KnowledgeCatalog.questionTypeLabel(item.questionType),
@@ -166,9 +158,7 @@ class TeachingNotes {
         return TeachingNote(
           title: '摇卦方法',
           fact: yaoGuaFact(item.input),
-          hint:
-              '背面为阳，字面为阴。三背老阳动，两背一字少阴静，一背两字少阳静，三字老阴动。'
-              '摇六次，从下往上，第一次初爻，第六次上爻。',
+          hint: '$yaoGuaMnemonic老变少不变：老阳变阴，老阴变阳，少阳少阴保持原爻。',
         );
       case KnowledgeCatalog.guaGongType:
         return TeachingNote(
@@ -373,8 +363,6 @@ class TeachingNotes {
         return 'season';
       case 'zhi_month':
         return 'month';
-      case 'zhi_time':
-        return 'time';
       case 'zhi_hour':
         return 'hour';
       default:

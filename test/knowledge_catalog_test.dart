@@ -15,7 +15,6 @@ import 'package:liuyao/data/zhi_relations.dart';
 import 'package:liuyao/models/question.dart';
 import 'package:liuyao/models/wrong_question_record.dart';
 import 'package:liuyao/services/question_reconstructor.dart';
-import 'package:liuyao/services/questions.dart';
 import 'package:liuyao/services/rule_functions.dart';
 
 void main() {
@@ -31,22 +30,15 @@ void main() {
       'gan_yinyang',
       'gan_direction',
       'gan_season',
-      'gan_month',
-      'gan_time',
       'zhi_wuxing',
       'zhi_yinyang',
       'zhi_direction',
       'zhi_season',
       'zhi_month',
-      'zhi_time',
       'zhi_hour',
       'zhi_liuhe',
       'zhi_sanhe',
-      'zhi_sanxing',
-      'zhi_zixing',
       'zhi_liuchong',
-      'zhi_liuhai',
-      'zhi_poxiang',
       'finger_forward',
       'finger_reverse',
       'wuxing_sheng',
@@ -124,7 +116,7 @@ void main() {
     expect(wrongOf(first), isNot(wrongOf(second)));
   });
 
-  test('阴阳只有两个选项，时辰和钟点分开', () {
+  test('阴阳只有两个选项，时段是时间段', () {
     final yinYang = KnowledgeCatalog.generateQuestion(
       'gan_yinyang',
       '甲',
@@ -133,17 +125,9 @@ void main() {
     expect(yinYang.options.toSet(), {'阳', '阴'});
     expect(yinYang.correctAnswer, '阳');
 
-    final shiChen = KnowledgeCatalog.generateQuestion('zhi_time', '子');
-    expect(shiChen.correctAnswer, '子时');
-    expect(shiChen.itemKey, 'zhi_time:子');
-
     final hour = KnowledgeCatalog.generateQuestion('zhi_hour', '子');
     expect(hour.correctAnswer, '23-1');
     expect(hour.itemKey, 'zhi_hour:子');
-
-    final ganTime = Questions.generateGanTimeQuestion(gan: '甲');
-    expect(ganTime.correctAnswer, '寅时');
-    expect(ganTime.itemKey, 'gan_time:甲');
   });
 
   test('十二长生只有 17 张规则卡：12 个阶段和 5 个五行起点', () {
@@ -494,11 +478,6 @@ void main() {
     final chong = KnowledgeCatalog.generateQuestion('zhi_liuchong', '子');
     expect(chong.correctAnswer, '午');
     expect(chong.itemKey, 'zhi_liuchong:子');
-
-    final hai = KnowledgeCatalog.generateQuestion('zhi_liuhai', '子');
-    expect(hai.correctAnswer, '未');
-    final po = KnowledgeCatalog.generateQuestion('zhi_poxiang', '子');
-    expect(po.correctAnswer, '酉');
   });
 
   test('已知题型从目录重建，旧题干仍能反推', () {

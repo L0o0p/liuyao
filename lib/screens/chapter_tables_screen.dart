@@ -19,9 +19,9 @@ class ChapterTablesScreen extends StatelessWidget {
             children: [
               DetailHeader(title: chapter.title, icon: Icons.table_chart),
               Expanded(
-                child: ListView(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                  children: [AtlasChapterView(chapter: chapter.atlas)],
+                  child: AtlasChapterView(chapter: chapter.atlas),
                 ),
               ),
             ],

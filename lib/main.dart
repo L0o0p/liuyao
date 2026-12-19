@@ -4,8 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/chapters_screen.dart';
-import 'screens/mine_screen.dart';
-import 'screens/today_screen.dart';
+import 'services/sfx_service.dart';
 import 'services/storage_service.dart';
 import 'services/study_reminder.dart';
 import 'services/sync/sync_engine.dart';
@@ -28,7 +27,8 @@ void main() async {
 
   runApp(const MyApp());
 
-  // 启动后尝试同步。失败不能挡住界面。
+  // 启动后尝试同步与预热音效。失败不能挡住界面。
+  unawaited(SfxService.instance.initialize());
   unawaited(SyncEngine.instance.sync());
   unawaited(StudyReminder.instance.refresh());
 }
@@ -61,26 +61,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
-  int _selectedIndex = 0;
-
-  static const _navItems = [
-    AppNavItem(
-      icon: Icons.calendar_today_outlined,
-      activeIcon: Icons.calendar_today,
-      label: '今日',
-    ),
-    AppNavItem(
-      icon: Icons.auto_stories_outlined,
-      activeIcon: Icons.auto_stories,
-      label: '章节',
-    ),
-    AppNavItem(
-      icon: Icons.person_outline,
-      activeIcon: Icons.person,
-      label: '我的',
-    ),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -105,32 +85,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      TodayScreen(
-        onOpenChapters: () {
-          setState(() {
-            _selectedIndex = 1;
-          });
-        },
-      ),
-      const ChaptersScreen(),
-      const MineScreen(),
-    ];
-    return Scaffold(
-      body: AppBackground(child: pages[_selectedIndex]),
-      bottomNavigationBar: AppBottomNav(
-        items: _navItems,
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
-      ),
-    );
+    // 地图是唯一首页。复习、我的等入口都在地图顶栏。
+    // 底部栏组件 AppBottomNav 保留在 widgets/tactile.dart，日后加功能可接回。
+    return const Scaffold(body: AppBackground(child: ChaptersScreen()));
   }
 }

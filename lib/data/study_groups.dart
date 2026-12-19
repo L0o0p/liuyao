@@ -141,9 +141,7 @@ List<StudyGroup> _buildGroups() {
       title: '五行相生',
       chapterId: 'wuxing_shengke',
       types: ['wuxing_sheng'],
-      tables: [
-        _pick(_table(wuXing, '生与克'), ['五行', '所生']),
-      ],
+      tables: [_table(wuXing, '五行相生')],
       mnemonic: '木生火，火生土，土生金，金生水，水生木。',
     ),
     byTypes(
@@ -151,9 +149,7 @@ List<StudyGroup> _buildGroups() {
       title: '五行相克',
       chapterId: 'wuxing_shengke',
       types: ['wuxing_ke'],
-      tables: [
-        _pick(_table(wuXing, '生与克'), ['五行', '所克']),
-      ],
+      tables: [_table(wuXing, '五行相克')],
       mnemonic: '木克土，土克水，水克火，火克金，金克木。',
     ),
     ganGroup(
@@ -184,14 +180,6 @@ List<StudyGroup> _buildGroups() {
       '季节',
       '甲乙春，丙丁夏，戊己长夏，庚辛秋，壬癸冬。',
     ),
-    ganGroup('tiangan_month', '天干月份', 'gan_month', '月份', '从甲到癸，依次对应正月到十月。'),
-    ganGroup(
-      'tiangan_time',
-      '天干时辰',
-      'gan_time',
-      '时辰',
-      '甲寅乙卯，丙巳丁午，戊辰己未，庚申辛酉，壬亥癸子。',
-    ),
     zhiGroup(
       'dizhi_wuxing',
       '地支五行',
@@ -221,12 +209,11 @@ List<StudyGroup> _buildGroups() {
       '寅卯辰春，巳午未夏，申酉戌秋，亥子丑冬。',
     ),
     zhiGroup('dizhi_month', '地支月份', 'zhi_month', '月份', '寅为正月，卯为二月，依次数到丑为十二月。'),
-    zhiGroup('dizhi_time', '地支时辰', 'zhi_time', '时辰', '一支一个时辰，子时、丑时、寅时……亥时。'),
     zhiGroup(
       'dizhi_hour',
-      '地支钟点',
+      '地支时段',
       'zhi_hour',
-      '钟点',
+      '时段',
       '子时是 23 点到 1 点，之后每个时辰两小时：丑 1-3，寅 3-5……亥 21-23。',
     ),
     byTypes(
@@ -264,32 +251,11 @@ List<StudyGroup> _buildGroups() {
       '申子辰合水，亥卯未合木，寅午戌合火，巳酉丑合金。',
     ),
     relationGroup(
-      'sanxing_zixing',
-      '三刑与自刑',
-      ['zhi_sanxing', 'zhi_zixing'],
-      ['三刑', '自刑'],
-      '寅巳申无恩之刑，丑戌未持势之刑，子卯无礼之刑；辰午酉亥自刑。',
-    ),
-    relationGroup(
       'liuchong',
       '六冲',
       ['zhi_liuchong'],
       ['六冲'],
       '子午冲，丑未冲，寅申冲，卯酉冲，辰戌冲，巳亥冲。',
-    ),
-    relationGroup(
-      'liuhai',
-      '六害',
-      ['zhi_liuhai'],
-      ['六害'],
-      '子未害，丑午害，寅巳害，卯辰害，申亥害，酉戌害。',
-    ),
-    relationGroup(
-      'poxiang',
-      '相破',
-      ['zhi_poxiang'],
-      ['相破'],
-      '子酉破，丑辰破，寅亥破，卯午破，巳申破，未戌破。',
     ),
     // 阶段卡的推算题也要用到长生起点，所以两张表一起看。
     byTypes(
@@ -316,9 +282,7 @@ List<StudyGroup> _buildGroups() {
       chapterId: 'yaogua',
       types: [KnowledgeCatalog.yaoGuaType],
       tables: yaoGuaAtlas().tables,
-      mnemonic:
-          '背面为阳，字面为阴。三背老阳动，两背一字少阴静，一背两字少阳静，三字老阴动。'
-          '摇六次，从下往上，第一次初爻，第六次上爻。',
+      mnemonic: yaoGuaAtlas().summary,
     ),
     byTypes(
       id: 'kongwang',

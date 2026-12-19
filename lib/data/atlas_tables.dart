@@ -14,11 +14,13 @@ class AtlasTable {
   final String title;
   final List<String> columns;
   final List<List<String>> rows;
+  final String? note;
 
   const AtlasTable({
     required this.title,
     required this.columns,
     required this.rows,
+    this.note,
   });
 }
 
@@ -58,12 +60,19 @@ AtlasChapter wuXingAtlas() {
     title: '五行生克',
     summary: '木生火，火生土，土生金，金生水，水生木。木克土，土克水，水克火，火克金，金克木。',
     tables: [
+      // 这两张表在手册和课前卡里画成五行图（WuXingDiagram），行数据给出题用。
       AtlasTable(
-        title: '生与克',
-        columns: ['五行', '所生', '所克'],
+        title: '五行相生',
+        columns: ['五行', '所生'],
         rows: [
-          for (final name in wuXingSheng.keys)
-            [name, wuXingSheng[name]!, wuXingKe[name]!],
+          for (final entry in wuXingSheng.entries) [entry.key, entry.value],
+        ],
+      ),
+      AtlasTable(
+        title: '五行相克',
+        columns: ['五行', '所克'],
+        rows: [
+          for (final entry in wuXingKe.entries) [entry.key, entry.value],
         ],
       ),
     ],
@@ -102,7 +111,7 @@ AtlasChapter diZhiAtlas() {
     tables: [
       AtlasTable(
         title: '地支属性',
-        columns: ['地支', '阴阳', '五行', '方位', '季节', '月份', '时辰', '钟点'],
+        columns: ['地支', '阴阳', '五行', '方位', '季节', '月份', '时辰', '时段'],
         rows: [
           for (final row in diZhi)
             [
@@ -131,7 +140,7 @@ AtlasChapter diZhiAtlas() {
 AtlasChapter xingChongHeHaiAtlas() {
   return AtlasChapter(
     title: '刑冲合害',
-    summary: '六合六对，三合四局，另有三刑、自刑、六冲、六害、相破。',
+    summary: '六合六对，三合四局，六冲六对；另有三刑、自刑、六害、相破（实战少用，附于下方供查阅）。',
     tables: [
       AtlasTable(
         title: '六合',
@@ -150,8 +159,16 @@ AtlasChapter xingChongHeHaiAtlas() {
           ['巳 酉 丑', '金'],
         ],
       ),
+      AtlasTable(
+        title: '六冲',
+        columns: ['地支', '相冲'],
+        rows: [
+          for (final zhi in diZhiCycle) [zhi, liuChongOf(zhi)],
+        ],
+      ),
       const AtlasTable(
         title: '三刑',
+        note: '六爻实际预测中较少使用刑、害、破，以下仅作查阅保留，不设练习题。',
         columns: ['组合', '名称'],
         rows: [
           ['寅 巳 申', '无恩之刑'],
@@ -164,13 +181,6 @@ AtlasChapter xingChongHeHaiAtlas() {
         columns: ['地支'],
         rows: [
           for (final zhi in ziXing.keys) [zhi],
-        ],
-      ),
-      AtlasTable(
-        title: '六冲',
-        columns: ['地支', '相冲'],
-        rows: [
-          for (final zhi in diZhiCycle) [zhi, liuChongOf(zhi)],
         ],
       ),
       AtlasTable(
@@ -242,22 +252,28 @@ AtlasChapter kongWangAtlas() {
 AtlasChapter yaoGuaAtlas() {
   return AtlasChapter(
     title: '摇卦方法',
-    summary: '背面为阳，字面为阴。三背老阳，两背一字少阴，一背两字少阳，三字老阴。摇六次，从下往上装。',
+    summary: yaoGuaMnemonic,
     tables: [
       AtlasTable(
         title: '铜钱结果',
-        columns: ['摇出', '爻', '动静', '记号'],
+        columns: ['摇出', '爻', '动静', '记号', '变化'],
         rows: [
           for (final outcome in yaoGuaOutcomes)
-            [outcome.face, outcome.name, outcome.role, outcome.mark],
+            [
+              outcome.shortFace,
+              outcome.name,
+              outcome.role,
+              outcome.mark,
+              outcome.change,
+            ],
         ],
       ),
       AtlasTable(
         title: '装爻顺序',
-        columns: ['第几次', '爻位'],
+        columns: ['第几次', '爻位', '爻位说明'],
         rows: [
           for (var i = 0; i < yaoLineNames.length; i++)
-            ['第${yaoGuaOrdinals[i]}次', yaoLineNames[i]],
+            ['第${yaoGuaOrdinals[i]}次', yaoLineNames[i], yaoLineNotes[i]],
         ],
       ),
     ],

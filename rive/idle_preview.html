@@ -1,0 +1,65 @@
+<!doctype html><meta charset="utf-8"><title>Liuyao mascot idle preview</title><style>html,body{margin:0;background:#f5f0e8;height:100%;display:grid;place-items:center;font-family:system-ui;color:#463b2b}.wrap{width:min(92vw,720px);aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(145deg,#fffaf0,#f0e7d5);border-radius:36px;box-shadow:0 20px 60px #4a3b2b22;overflow:hidden}.stage{width:76%;height:auto;overflow:visible}.floatWrap{transform-box:fill-box;transform-origin:center;animation:float 2.8s ease-in-out infinite}.body{transform-box:fill-box;transform-origin:center;animation:breathe 2.8s ease-in-out infinite}.face{animation:breatheFace 2.8s ease-in-out infinite}.blinkWrap{transform-box:fill-box;transform-origin:center;animation:blink 4.7s ease-in-out infinite}.status{position:fixed;left:24px;bottom:20px;font-size:14px;opacity:.65}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,.988)}}@keyframes breatheFace{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}@keyframes blink{0%,89%,100%{transform:scaleY(1)}92%,96%{transform:scaleY(.12)}}</style><div class="wrap"><?xml version="1.0" encoding="UTF-8"?>
+<svg class="stage" xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+  <defs>
+    <radialGradient id="coinFill" cx="42%" cy="32%" r="78%">
+      <stop offset="0" stop-color="#FFD96B"/>
+      <stop offset="0.72" stop-color="#FFD15A"/>
+      <stop offset="1" stop-color="#F4C64D"/>
+    </radialGradient>
+    <linearGradient id="highlightFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B78928"/>
+      <stop offset="1" stop-color="#9A6D18"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Root is centered on the coin for animation transforms. -->
+  <g class="floatWrap"><g id="mascot" transform="translate(627 585)">
+    <!-- Rear appendages: pivot points are at their attachment to the body. -->
+    <g id="arm_left" transform="translate(-440 55)">
+      <path id="arm_left_stroke" d="M0 0 C-35 30 -60 78 -88 132"
+        fill="none" stroke="#050505" stroke-width="30" stroke-linecap="round"/>
+      <ellipse id="hand_left" cx="-90" cy="186" rx="53" ry="69" fill="#050505" transform="rotate(-18 -90 186)"/>
+    </g>
+    <g id="arm_right" transform="translate(438 10)">
+      <path id="arm_right_stroke" d="M0 0 C35 30 60 78 88 132"
+        fill="none" stroke="#050505" stroke-width="30" stroke-linecap="round"/>
+      <ellipse id="hand_right" cx="90" cy="186" rx="55" ry="69" fill="#050505" transform="rotate(28 90 186)"/>
+    </g>
+    <g id="leg_left" transform="translate(-170 415)">
+      <path id="leg_left_stroke" d="M0 0 C-10 45 -28 85 -10 130" fill="none" stroke="#050505" stroke-width="30" stroke-linecap="round"/>
+      <ellipse id="foot_left" cx="-38" cy="166" rx="74" ry="36" fill="#050505" transform="rotate(-7 -54 171)"/>
+    </g>
+    <g id="leg_right" transform="translate(136 415)">
+      <path id="leg_right_stroke" d="M0 0 C10 45 28 85 10 130" fill="none" stroke="#050505" stroke-width="30" stroke-linecap="round"/>
+      <ellipse id="foot_right" cx="38" cy="166" rx="76" ry="38" fill="#050505" transform="rotate(7 61 173)"/>
+    </g>
+
+    <!-- Main coin body. -->
+    <circle id="body" cx="0" cy="0" r="430" fill="url(#coinFill)" stroke="#050505" stroke-width="28"/>
+
+    <!-- Four raised coin marks. -->
+    <g id="body_highlights" fill="url(#highlightFill)">
+      <rect id="highlight_top" x="-102" y="-335" width="204" height="38" rx="19" transform="rotate(-2)"/>
+      <rect id="highlight_left" x="-313" y="-72" width="40" height="188" rx="20" transform="rotate(-2 -293 22)"/>
+      <rect id="highlight_right" x="273" y="-72" width="40" height="188" rx="20" transform="rotate(2 293 22)"/>
+      <rect id="highlight_bottom" x="-100" y="267" width="200" height="38" rx="19" transform="rotate(-2)"/>
+    </g>
+
+    <!-- Face. -->
+    <g id="face">
+      <g class="blinkWrap"><g id="eye_left" transform="translate(-122 -208) rotate(-9)">
+        <ellipse cx="0" cy="0" rx="30" ry="66" fill="#050505"/>
+        <ellipse cx="19" cy="24" rx="19" ry="34" fill="#050505"/>
+      </g></g>
+      <g class="blinkWrap"><g id="eye_right" transform="translate(72 -223) rotate(-7)">
+        <ellipse cx="0" cy="0" rx="30" ry="66" fill="#050505"/>
+        <ellipse cx="19" cy="24" rx="19" ry="34" fill="#050505"/>
+      </g></g>
+      <g id="mouth" transform="translate(-145 -93)">
+        <rect id="mouth_frame" x="0" y="0" width="290" height="265" rx="31" fill="#050505"/>
+        <rect id="mouth_inner" x="40" y="37" width="210" height="194" rx="2" fill="#0B0B0B"/>
+      </g>
+    </g>
+  </g>
+</g></g></svg>
+</div><div class="status">idle · breathe / float / synchronized blink</div>

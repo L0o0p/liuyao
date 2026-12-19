@@ -4,7 +4,10 @@ import { siteConfig } from "../siteConfig";
 
 export const metadata: Metadata = {
   title: "用户协议",
-  description: "六爻入门速记的服务范围、本机数据责任和知识产权说明。",
+  description: `${siteConfig.appName}（${siteConfig.productName}）的服务范围、本机数据责任和知识产权说明。`,
+  alternates: {
+    canonical: "/user-agreement",
+  },
 };
 
 export default function UserAgreementPage() {

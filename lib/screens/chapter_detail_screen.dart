@@ -8,7 +8,6 @@ import '../services/storage_service.dart';
 import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/atlas_table_view.dart';
-import '../widgets/mastery_counts.dart';
 import '../widgets/tactile.dart';
 import 'study_session_screen.dart';
 
@@ -102,66 +101,86 @@ class _ChapterDetailScreenState extends State<ChapterDetailScreen> {
             children: [
               Column(
                 children: [
-                  DetailHeader(
-                    title: chapter.title,
-                    trailing: PopupMenuButton<String>(
-                      tooltip: '更多操作',
-                      onSelected: (value) {
-                        if (value == 'clear') _clear();
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'clear',
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.restart_alt,
-                                size: 19,
-                                color: AppColors.wrong,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '清空本章卡片',
-                                style: Theme.of(context).textTheme.labelMedium
-                                    ?.copyWith(color: AppColors.wrong),
-                              ),
-                            ],
+                  SpringEntry(
+                    delay: const Duration(milliseconds: 40),
+                    child: DetailHeader(
+                      title: chapter.title,
+                      trailing: PopupMenuButton<String>(
+                        tooltip: '更多操作',
+                        onSelected: (value) {
+                          if (value == 'clear') _clear();
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'clear',
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.restart_alt,
+                                  size: 19,
+                                  color: AppColors.wrong,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '清空本章卡片',
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(color: AppColors.wrong),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                      child: TactileCard(
-                        padding: const EdgeInsets.all(8),
-                        radius: 20,
-                        depth: 3,
-                        color: scheme.surfaceContainerLowest,
-                        shadowColor: AppColors.border,
-                        child: Icon(
-                          Icons.more_horiz,
-                          size: 20,
-                          color: scheme.primary,
+                        ],
+                        child: TactileCard(
+                          padding: const EdgeInsets.all(8),
+                          radius: 20,
+                          depth: 3,
+                          color: scheme.surfaceContainerLowest,
+                          shadowColor: AppColors.border,
+                          child: Icon(
+                            Icons.more_horiz,
+                            size: 20,
+                            color: scheme.primary,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   Expanded(
-                    child: ListView(
+                    child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-                      children: [
-                        AtlasChapterView(chapter: chapter.atlas),
-                        const SizedBox(height: 12),
-                        if (_loading)
-                          const Center(child: CircularProgressIndicator())
-                        else ...[
-                          _ChapterProgressCard(
-                            counts: SrsScheduler.count(
-                              chapter.itemKeys,
-                              _cards,
-                            ),
-                          ),
+                      child: Column(
+                        children: [
+                          AtlasChapterView(chapter: chapter.atlas),
                           const SizedBox(height: 12),
-                          _GroupsCard(chapterId: chapter.id, cards: _cards),
+                          if (_loading)
+                            const Center(child: CircularProgressIndicator())
+                          else ...[
+                            SpringEntry(
+                              delay: Duration(
+                                milliseconds:
+                                    200 + 60 * chapter.atlas.tables.length,
+                              ),
+                              child: _ChapterProgressCard(
+                                counts: SrsScheduler.count(
+                                  chapter.itemKeys,
+                                  _cards,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SpringEntry(
+                              delay: Duration(
+                                milliseconds:
+                                    260 + 60 * chapter.atlas.tables.length,
+                              ),
+                              child: _GroupsCard(
+                                chapterId: chapter.id,
+                                cards: _cards,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ],
@@ -170,24 +189,27 @@ class _ChapterDetailScreenState extends State<ChapterDetailScreen> {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        AppColors.page,
-                        AppColors.page.withValues(alpha: 0.9),
-                        AppColors.page.withValues(alpha: 0),
-                      ],
+                child: SpringEntry(
+                  delay: const Duration(milliseconds: 320),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          AppColors.page,
+                          AppColors.page.withValues(alpha: 0.9),
+                          AppColors.page.withValues(alpha: 0),
+                        ],
+                      ),
                     ),
-                  ),
-                  child: TactileButton(
-                    label: '练这一章',
-                    trailingIcon: Icons.arrow_forward,
-                    large: true,
-                    onPressed: _practice,
+                    child: TactileButton(
+                      label: '练这一章',
+                      trailingIcon: Icons.arrow_forward,
+                      large: true,
+                      onPressed: _practice,
+                    ),
                   ),
                 ),
               ),
@@ -207,18 +229,57 @@ class _ChapterProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final percent = counts.total == 0
-        ? '0%'
-        : '${(counts.mastered * 100 / counts.total).toStringAsFixed(1)}%';
+    final percent = counts.total == 0 ? 0.0 : counts.mastered / counts.total;
+    final percentLabel = '${(percent * 100).toStringAsFixed(1)}%';
     return TactileCard(
       color: scheme.surface,
       shadowColor: AppColors.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionTitle(title: '本章掌握情况', dotColor: scheme.secondary),
+          SectionTitle(
+            title: '本章掌握情况',
+            dotColor: scheme.secondary,
+            trailing: Pill(
+              label: _statusLabel(counts),
+              background: scheme.secondaryFixed,
+              foreground: scheme.primary,
+              border: scheme.secondary.withValues(alpha: 0.4),
+            ),
+          ),
           const SizedBox(height: 12),
-          MasteryCountRow(counts: counts),
+          Row(
+            children: [
+              Expanded(
+                child: _QuietCount(
+                  label: '已掌握',
+                  value: counts.mastered,
+                  color: AppColors.correct,
+                  onTap: () =>
+                      showAppToast(context, '已掌握 ${counts.mastered} 条'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuietCount(
+                  label: '学习中',
+                  value: counts.learning,
+                  color: AppColors.learningNumber,
+                  onTap: () =>
+                      showAppToast(context, '正在复习 ${counts.learning} 条'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuietCount(
+                  label: '未学',
+                  value: counts.unseen,
+                  color: scheme.outline,
+                  onTap: () => showAppToast(context, '还有 ${counts.unseen} 条未学'),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -230,7 +291,7 @@ class _ChapterProgressCard extends StatelessWidget {
                 ).textTheme.labelSmall?.copyWith(color: scheme.primary),
               ),
               Text(
-                percent,
+                percentLabel,
                 style: Theme.of(
                   context,
                 ).textTheme.labelSmall?.copyWith(color: scheme.primary),
@@ -238,13 +299,90 @@ class _ChapterProgressCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          MasteryBar(counts: counts, height: 12),
+          TactileProgressBar(
+            value: percent,
+            color: AppColors.masteredBar,
+            height: 12,
+          ),
           const SizedBox(height: 12),
-          const InfoNote(text: '已掌握是进入复习且间隔不少于 21 天的知识点。'),
+          Divider(height: 1, color: AppColors.border.withValues(alpha: 0.1)),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.info_outline,
+                  size: 15,
+                  color: scheme.primary.withValues(alpha: 0.7),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '已掌握是进入复习且间隔不少于 21 天的知识点。',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
+}
+
+class _QuietCount extends StatelessWidget {
+  final String label;
+  final int value;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _QuietCount({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return TactileCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      radius: 16,
+      depth: 0,
+      color: scheme.surfaceContainerLowest,
+      borderColor: AppColors.border.withValues(alpha: 0.15),
+      shadowColor: Colors.transparent,
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          Text(
+            '$value',
+            style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _statusLabel(SrsCounts counts) {
+  if (counts.total == 0 || counts.unseen == counts.total) return '未开始';
+  if (counts.mastered == counts.total) return '已掌握';
+  if (counts.mastered * 10 >= counts.total * 3) return '良好';
+  return '学习中';
 }
 
 class _GroupsCard extends StatelessWidget {
@@ -265,11 +403,14 @@ class _GroupsCard extends StatelessWidget {
           const SectionTitle(title: '本章小组'),
           const SizedBox(height: 4),
           Text('今日按这个顺序每天引入一组。', style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           for (final group in StudyGroups.forChapter(chapterId))
-            _GroupRow(
-              title: group.title,
-              counts: SrsScheduler.count(group.itemKeys, cards),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _GroupRow(
+                title: group.title,
+                counts: SrsScheduler.count(group.itemKeys, cards),
+              ),
             ),
         ],
       ),
@@ -288,8 +429,16 @@ class _GroupRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final started = counts.total - counts.unseen;
     final done = counts.unseen == 0;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.border.withValues(alpha: done ? 0.35 : 0.15),
+          width: 2,
+        ),
+      ),
       child: Row(
         children: [
           Icon(
@@ -301,11 +450,13 @@ class _GroupRow extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             '已学 $started/${counts.total} · 已掌握 ${counts.mastered}',
             style: Theme.of(context).textTheme.bodySmall,

@@ -1,25 +1,33 @@
 import 'package:flutter/material.dart';
 
-import '../data/study_groups.dart';
+import '../data/atlas_tables.dart';
 import '../theme/app_theme.dart';
 import 'atlas_table_view.dart';
 import 'tactile.dart';
 
-/// 引入一组新知识前先看整组对照表和口诀。和教学卡同一布局，讲的是一整组。
-class GroupIntroCard extends StatelessWidget {
-  final StudyGroup group;
+/// 一课开始前先看本课的对照表和口诀。和教学卡同一布局，讲的是一整课。
+class LessonIntroCard extends StatelessWidget {
+  final String badge;
+  final String title;
+  final String subtitle;
+  final List<AtlasTable> tables;
+  final String mnemonic;
   final VoidCallback onContinue;
 
-  const GroupIntroCard({
+  const LessonIntroCard({
     super.key,
-    required this.group,
+    required this.badge,
+    required this.title,
+    required this.subtitle,
+    required this.tables,
+    required this.mnemonic,
     required this.onContinue,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final showTableTitles = group.tables.length > 1;
+    final showTableTitles = tables.length > 1;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -40,7 +48,7 @@ class GroupIntroCard extends StatelessWidget {
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Pill(
-                              label: '今日新学',
+                              label: badge,
                               icon: Icons.auto_awesome,
                               background: scheme.secondaryContainer,
                               foreground: scheme.onSecondaryContainer,
@@ -49,16 +57,16 @@ class GroupIntroCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            group.title,
+                            title,
                             style: Theme.of(context).textTheme.headlineMedium,
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '共 ${group.itemKeys.length} 条，先看一遍整组，再逐条练。',
+                            subtitle,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 16),
-                          for (final table in group.tables) ...[
+                          for (final table in tables) ...[
                             if (showTableTitles) ...[
                               SectionTitle(title: table.title),
                               const SizedBox(height: 8),
@@ -70,14 +78,14 @@ class GroupIntroCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    MnemonicCard(title: '口诀', text: group.mnemonic),
+                    MnemonicCard(title: '口诀', text: mnemonic),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 16),
             TactileButton(
-              label: '开始逐条练习',
+              label: '开始',
               trailingIcon: Icons.arrow_forward,
               large: true,
               onPressed: onContinue,

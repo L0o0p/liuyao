@@ -44,14 +44,86 @@ class Chapters {
     return null;
   }
 
+  static const _legacyXingHaiPoTypes = {
+    'zhi_sanxing',
+    'zhi_zixing',
+    'zhi_liuhai',
+    'zhi_poxiang',
+  };
+
   /// 题型所属的章节。目录里的每个题型都恰好属于一章，由单测保证。
-  /// 旧的十二长生题型已不在目录里，仍归到十二长生章。
+  /// 旧的十二长生题型和已归档的刑害破题型已不在目录里，仍归到对应章。
   static Chapter? forQuestionType(String questionType) {
     if (questionType == KnowledgeCatalog.legacyChangShengType) {
       return byId('changsheng');
     }
+    if (_legacyXingHaiPoTypes.contains(questionType)) {
+      return byId('xingchonghehai');
+    }
     for (final chapter in all) {
       if (chapter.questionTypes.contains(questionType)) return chapter;
+    }
+    return null;
+  }
+}
+
+/// 章节面板上的一段。三段拼起来必须正好是 [Chapters.all] 的顺序。
+class ChapterStage {
+  final String id;
+  final String title;
+
+  /// 顶部胶囊上的短名。
+  final String pill;
+  final List<String> chapterIds;
+
+  const ChapterStage({
+    required this.id,
+    required this.title,
+    required this.pill,
+    required this.chapterIds,
+  });
+
+  List<Chapter> get chapters => [
+    for (final id in chapterIds) Chapters.byId(id)!,
+  ];
+}
+
+class ChapterStages {
+  ChapterStages._();
+
+  static const symbols = ChapterStage(
+    id: 'symbols',
+    title: '符号基础',
+    pill: '符号要素',
+    chapterIds: [
+      'wuxing_shengke',
+      'tiangan',
+      'dizhi',
+      'xingchonghehai',
+      'changsheng',
+    ],
+  );
+
+  static const casting = ChapterStage(
+    id: 'casting',
+    title: '起卦装盘',
+    pill: '起卦装盘',
+    chapterIds: ['yaogua', 'kongwang', 'gua64', 'guagong', 'shiying', 'liuqin'],
+  );
+
+  static const reading = ChapterStage(
+    id: 'reading',
+    title: '断卦实战',
+    pill: '断卦实战',
+    chapterIds: ['yongshen', 'wangxiang'],
+  );
+
+  static const all = [symbols, casting, reading];
+
+  static ChapterStage? ofChapter(String? chapterId) {
+    if (chapterId == null) return null;
+    for (final stage in all) {
+      if (stage.chapterIds.contains(chapterId)) return stage;
     }
     return null;
   }
@@ -72,8 +144,6 @@ List<Chapter> _buildChapters() {
         'gan_yinyang',
         'gan_direction',
         'gan_season',
-        'gan_month',
-        'gan_time',
       ],
     ),
     Chapter(
@@ -85,7 +155,6 @@ List<Chapter> _buildChapters() {
         'zhi_direction',
         'zhi_season',
         'zhi_month',
-        'zhi_time',
         'zhi_hour',
         'finger_forward',
         'finger_reverse',
@@ -97,11 +166,7 @@ List<Chapter> _buildChapters() {
       questionTypes: const [
         'zhi_liuhe',
         'zhi_sanhe',
-        'zhi_sanxing',
-        'zhi_zixing',
         'zhi_liuchong',
-        'zhi_liuhai',
-        'zhi_poxiang',
       ],
     ),
     Chapter(

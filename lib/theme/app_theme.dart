@@ -14,11 +14,24 @@ class AppColors {
   static const cheese = Color(0xFFFECB4D);
   static const honey = Color(0xFFF1C042);
 
-  static const page = Color(0xFFE5F2E0);
-  static const pageDot = Color(0xFFD3E8CD);
+  /// 背景奶油网点纸，和官网 tokens.css 的 bg-paper-dots 一致（surface + outline-variant）。
+  static const page = Color(0xFFFDF9EE);
+  static const pageDot = Color(0xFFD6C3B8);
 
   /// 卡片的奶油白。
   static const card = Color(0xFFFFFDF7);
+
+  /// 关卡地图三个阶段的色板：base 是面色，ink 是压在上面的深色文字，
+  /// edge 是立体投影和进度环。和官网 website/app/design/tokens.css 的 stage-* 一致。
+  static const stageSymbols = Color(0xFF8CD04F); // 符号基础 · 抹茶
+  static const stageSymbolsEdge = Color(0xFF5C9632);
+  static const stageSymbolsInk = Color(0xFF1E3510);
+  static const stageCasting = Color(0xFFF5C24A); // 起卦装盘 · 蜂蜜
+  static const stageCastingEdge = Color(0xFFB9851A);
+  static const stageCastingInk = Color(0xFF3D2A00);
+  static const stageReading = Color(0xFFE39A6B); // 断卦实战 · 赭石
+  static const stageReadingEdge = Color(0xFFA8582F);
+  static const stageReadingInk = Color(0xFF3B1A06);
 
   static const masteredBg = Color(0xFFECF9EA);
   static const masteredBorder = Color(0xFF548050);
@@ -41,6 +54,21 @@ class AppColors {
   static const wrong = Color(0xFFBA1A1A);
   static const wrongBg = Color(0xFFFFF1F0);
   static const wrongShadow = Color(0xFF8B1313);
+
+  /// 对照表选中行、掌诀卡高亮。
+  static const highlight = Color(0xFFFEF9C3);
+  static const highlightRing = Color(0xFFEAB308);
+  static const learningNumber = Color(0xFFD97706);
+
+  /// 关卡地图节点。
+  static const mapGold = Color(0xFFFFC200);
+  static const mapGoldShadow = Color(0xFFD98200);
+  static const mapOrange = Color(0xFFFF9600);
+  static const mapOrangeShadow = Color(0xFFA85400);
+  static const mapNodeGreen = Color(0xFF4B6548);
+  static const mapStageGreen = Color(0xFFD8E8D4);
+  static const mapLocked = Color(0xFFE5E5E5);
+  static const mapLockedShadow = Color(0xFFAFAFAF);
 }
 
 /// 五行标签配色：背景、文字、描边。
