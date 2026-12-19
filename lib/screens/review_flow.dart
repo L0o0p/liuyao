@@ -5,6 +5,7 @@ import '../services/review_planner.dart';
 import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
+import '../services/study_widget.dart';
 import '../widgets/celebration_effects.dart';
 import '../widgets/copper_coin.dart';
 import '../widgets/tactile.dart';
@@ -81,6 +82,7 @@ MaterialPageRoute<void> _buildReviewSessionRoute({
           answered: result.answered,
           correct: result.correct,
         );
+        await StudyWidget.publishCurrent();
         final cardsAfter = await StorageService.loadCards();
         final remainingDueCount = ReviewPlanner.plan(
           cards: cardsAfter,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,7 @@ import '../services/review_planner.dart';
 import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
+import '../services/study_widget.dart';
 import '../services/sync/sync_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/coinny.dart';
@@ -119,6 +121,7 @@ class _ChaptersScreenState extends State<ChaptersScreen>
       settle: true,
       fallbackCards: cards.values,
     );
+    unawaited(StudyWidget.publish(ledger, now: now));
     String? lastWelcomeDay;
     final checkPrompts = !_checkedStartupPrompts;
     if (checkPrompts) {
