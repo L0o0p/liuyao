@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liuyao/data/lesson_path.dart';
 import 'package:liuyao/main.dart';
 import 'package:liuyao/models/srs_card.dart';
+import 'package:liuyao/services/learning_analytics.dart';
 import 'package:liuyao/services/sfx_service.dart';
 import 'package:liuyao/services/storage_service.dart';
 import 'package:liuyao/widgets/choice_label.dart';
@@ -14,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   Coinny.animationsEnabled = false;
+  LearningAnalytics.skipConsentPrompt = true;
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
@@ -211,8 +213,11 @@ void main() {
     expect(sfxLabel, findsOneWidget);
     expect(SfxService.instance.enabled.value, isTrue);
 
-    final switches = find.byType(Switch);
-    await tester.tap(switches.last);
+    final sfxSwitch = find.descendant(
+      of: find.ancestor(of: sfxLabel, matching: find.byType(Row)),
+      matching: find.byType(Switch),
+    );
+    await tester.tap(sfxSwitch);
     await settle(tester);
     expect(SfxService.instance.enabled.value, isFalse);
   });

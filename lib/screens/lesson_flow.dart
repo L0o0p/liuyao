@@ -21,6 +21,8 @@ Future<void> startLesson(BuildContext context, Lesson lesson) async {
     MaterialPageRoute(
       builder: (context) => StudySessionScreen(
         title: lesson.title,
+        analyticsMode: lesson.isTest ? 'test' : 'lesson',
+        lessonId: lesson.id,
         showTeachingCards: false,
         intro: lesson.isTest
             ? null

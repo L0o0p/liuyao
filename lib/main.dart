@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/chapters_screen.dart';
+import 'services/learning_analytics.dart';
 import 'services/sfx_service.dart';
 import 'services/storage_service.dart';
 import 'services/study_reminder.dart';
@@ -31,6 +32,8 @@ void main() async {
   unawaited(SfxService.instance.initialize());
   unawaited(SyncEngine.instance.sync());
   unawaited(StudyReminder.instance.refresh());
+  unawaited(LearningAnalytics.instance.recoverAbandonedSession());
+  unawaited(LearningAnalytics.instance.flush());
 }
 
 class MyApp extends StatelessWidget {
@@ -79,9 +82,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       unawaited(SyncEngine.instance.sync());
       unawaited(StudyReminder.instance.refresh());
+      unawaited(LearningAnalytics.instance.resumeFromBackground());
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       unawaited(StudyReminder.instance.refresh());
+      unawaited(LearningAnalytics.instance.markBackgrounded());
     }
   }
 

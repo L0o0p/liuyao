@@ -72,6 +72,7 @@ MaterialPageRoute<void> _buildReviewSessionRoute({
   return MaterialPageRoute<void>(
     builder: (context) => StudySessionScreen(
       title: title,
+      analyticsMode: kind.name,
       showTeachingCards: false,
       loadItemKeys: () async =>
           batchKeys ?? await _resolveBatchKeys(kind: kind),

@@ -70,7 +70,11 @@ class _TodayScreenState extends State<TodayScreen> {
       await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (context) =>
-              StudySessionScreen(title: '今日复习', loadItemKeys: () async => keys),
+              StudySessionScreen(
+                title: '今日复习',
+                analyticsMode: 'today_review',
+                loadItemKeys: () async => keys,
+              ),
         ),
       );
       if (mounted) await _load();

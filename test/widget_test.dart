@@ -15,6 +15,7 @@ import 'package:liuyao/widgets/di_zhi_palm_chart.dart';
 import 'package:liuyao/widgets/choice_label.dart';
 import 'package:liuyao/widgets/coinny.dart';
 import 'package:liuyao/widgets/wu_xing_diagram.dart';
+import 'package:liuyao/services/learning_analytics.dart';
 import 'package:liuyao/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,6 +23,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   // flutter_test 不加载 rive_native 的动态库，测试界面使用同构图静态占位图。
   Coinny.animationsEnabled = false;
+  LearningAnalytics.skipConsentPrompt = true;
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 5; i++) {

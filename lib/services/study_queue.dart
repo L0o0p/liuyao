@@ -9,6 +9,9 @@ abstract class StudyQueue {
   /// 本次总题数。课里答错会在末尾补题，总数随之增加。
   int get total;
 
+  /// 当前题所在阶段：first / second / fill / retry。
+  String get currentPhase;
+
   void record({required bool correct});
 }
 
@@ -27,6 +30,9 @@ class FixedStudyQueue implements StudyQueue {
 
   @override
   int get total => keys.length;
+
+  @override
+  String get currentPhase => 'first';
 
   @override
   void record({required bool correct}) {

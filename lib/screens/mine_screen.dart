@@ -9,6 +9,7 @@ import '../data/chapters.dart';
 import '../data/knowledge_catalog.dart';
 import '../data/lesson_path.dart';
 import '../models/srs_card.dart';
+import '../services/learning_analytics.dart';
 import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_reminder.dart';
@@ -33,6 +34,8 @@ class _MineScreenState extends State<MineScreen> {
   bool _transferring = false;
   bool _studiedToday = false;
   bool _reminderBusy = false;
+  bool _analyticsEnabled = false;
+  bool _analyticsBusy = false;
   StudyReminderSettings _reminder = StudyReminderSettings.defaults;
 
   @override
@@ -54,11 +57,13 @@ class _MineScreenState extends State<MineScreen> {
     final completed = await StorageService.loadCompletedLessons();
     final introduced = await StorageService.groupsIntroducedOn(now);
     final reminder = await StudyReminderPrefs.load();
+    final analyticsEnabled = await LearningAnalytics.instance.enabled;
     if (!mounted) return;
     setState(() {
       _cards = cards;
       _completed = completed;
       _reminder = reminder;
+      _analyticsEnabled = analyticsEnabled;
       _studiedToday =
           introduced.isNotEmpty ||
           StudyReminderPlan.reviewedOn(
@@ -66,6 +71,54 @@ class _MineScreenState extends State<MineScreen> {
             now,
           );
       _loading = false;
+    });
+  }
+
+  Future<void> _setAnalyticsEnabled(bool enabled) async {
+    if (_analyticsBusy) return;
+    setState(() {
+      _analyticsBusy = true;
+    });
+    try {
+      await LearningAnalytics.instance.setEnabled(enabled);
+      if (!mounted) return;
+      setState(() {
+        _analyticsEnabled = enabled;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _analyticsBusy = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _clearAnalytics() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('清除统计记录'),
+        content: const Text(
+          '会删掉这台设备上还没发出的记录，并请求删除服务器上这个随机编号下的记录。学习进度、复习卡片、连胜都还在。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('清除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await LearningAnalytics.instance.clearAndDisable();
+    if (!mounted) return;
+    setState(() {
+      _analyticsEnabled = false;
     });
   }
 
@@ -314,6 +367,10 @@ class _MineScreenState extends State<MineScreen> {
                             onPickTime: _pickReminderTime,
                             onExport: _exportLearningData,
                             onImport: _importLearningData,
+                            analyticsEnabled: _analyticsEnabled,
+                            analyticsBusy: _analyticsBusy,
+                            onAnalyticsEnabled: _setAnalyticsEnabled,
+                            onClearAnalytics: _clearAnalytics,
                           ),
                           const SizedBox(height: 8),
                           Center(
@@ -600,6 +657,10 @@ class _SettingsCard extends StatelessWidget {
   final VoidCallback onPickTime;
   final VoidCallback onExport;
   final VoidCallback onImport;
+  final bool analyticsEnabled;
+  final bool analyticsBusy;
+  final ValueChanged<bool> onAnalyticsEnabled;
+  final VoidCallback onClearAnalytics;
 
   const _SettingsCard({
     required this.reminder,
@@ -611,6 +672,10 @@ class _SettingsCard extends StatelessWidget {
     required this.onPickTime,
     required this.onExport,
     required this.onImport,
+    required this.analyticsEnabled,
+    required this.analyticsBusy,
+    required this.onAnalyticsEnabled,
+    required this.onClearAnalytics,
   });
 
   @override
@@ -701,6 +766,48 @@ class _SettingsCard extends StatelessWidget {
                 ),
               );
             },
+          ),
+          const _Hairline(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.insights_outlined,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '参与匿名学习统计',
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        '只用来看大家卡在哪里。关闭后不再记录，也不再上传。',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                Switch.adaptive(
+                  value: analyticsEnabled,
+                  activeTrackColor: AppColors.masteredBar,
+                  onChanged: analyticsBusy ? null : onAnalyticsEnabled,
+                ),
+              ],
+            ),
+          ),
+          const _Hairline(),
+          _SettingsRow(
+            icon: Icons.delete_outline,
+            label: '清除统计记录',
+            onTap: analyticsBusy ? null : onClearAnalytics,
           ),
           const _Hairline(),
           _SettingsRow(

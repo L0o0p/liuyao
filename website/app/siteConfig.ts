@@ -5,7 +5,7 @@ export const siteConfig = {
   icpRecordNumber: "粤ICP备2026022100号",
   contactEmail: "2947232977@qq.com",
   siteHost: "liuyao.loopshen.top",
-  policyUpdatedAt: "2026-10-28",
+  policyUpdatedAt: "2026-12-21",
   /** App Store 商店页链接（例如 "https://apps.apple.com/cn/app/id..."），留空时点击提示即将上架 */
   appStoreUrl: "https://apps.apple.com/cn/iphone/story/id6828478073",
   /** Android APK 下载直链（例如 "/liuyao.apk" 或 CDN 地址），留空时点击提示即将开放 */

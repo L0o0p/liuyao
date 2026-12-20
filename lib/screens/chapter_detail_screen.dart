@@ -53,6 +53,8 @@ class _ChapterDetailScreenState extends State<ChapterDetailScreen> {
       MaterialPageRoute(
         builder: (context) => StudySessionScreen(
           title: chapter.title,
+          analyticsMode: 'chapter',
+          chapterId: chapter.id,
           restEvery: chapter.restEvery,
           loadItemKeys: () => loadChapterQueue(chapter),
         ),

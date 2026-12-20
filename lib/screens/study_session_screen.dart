@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import '../data/atlas_tables.dart';
 import '../data/chapters.dart';
 import '../data/knowledge_catalog.dart';
+import '../data/lesson_path.dart';
 import '../data/teaching_notes.dart';
 import '../models/question.dart';
 import '../models/srs_card.dart';
 import '../services/sfx_service.dart';
 import '../services/srs_scheduler.dart';
+import '../services/learning_analytics.dart';
 import '../services/storage_service.dart';
 import '../services/study_queue.dart';
 import '../services/sync/sync_engine.dart';
@@ -65,6 +67,11 @@ class StudySessionScreen extends StatefulWidget {
   /// 做完最后一题时调用。返回的页面替换练习页；返回空则弹出默认的结束提示。
   final Future<Widget?> Function(SessionResult result)? onFinished;
 
+  /// 统计用的练习入口。未同意时不会上传。
+  final String analyticsMode;
+  final String? lessonId;
+  final String? chapterId;
+
   const StudySessionScreen({
     super.key,
     required this.title,
@@ -74,6 +81,9 @@ class StudySessionScreen extends StatefulWidget {
     this.intro,
     this.showTeachingCards = true,
     this.onFinished,
+    this.analyticsMode = 'practice',
+    this.lessonId,
+    this.chapterId,
   }) : assert((loadItemKeys == null) != (loadQueue == null));
 
   @override
@@ -81,7 +91,7 @@ class StudySessionScreen extends StatefulWidget {
 }
 
 class _StudySessionScreenState extends State<StudySessionScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final Map<String, SrsCard> _cards = {};
   final Set<String> _missedKeys = {};
   StudyQueue? _queue;
@@ -104,10 +114,15 @@ class _StudySessionScreenState extends State<StudySessionScreen>
 
   /// 当前这道题作答前在查表页停留的总时长，评分时从答题用时里扣掉。
   Duration _lookupTime = Duration.zero;
+  bool _openedTable = false;
+  AnalyticsSession? _analyticsSession;
+  var _analyticsEnded = false;
+  String? _exitReason;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _cheerController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
@@ -117,9 +132,31 @@ class _StudySessionScreenState extends State<StudySessionScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (!_analyticsEnded && _analyticsSession != null) {
+      unawaited(_endAnalytics(_exitReason ?? 'back'));
+    }
     _cheerController.dispose();
     unawaited(SyncEngine.instance.sync());
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(LearningAnalytics.instance.markBackgrounded());
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(_resumeAnalytics());
+    }
+  }
+
+  Future<void> _resumeAnalytics() async {
+    await LearningAnalytics.instance.resumeFromBackground();
+    final open = await LearningAnalytics.instance.openSession();
+    if (open == null && _analyticsSession != null && !_analyticsEnded) {
+      _analyticsEnded = true;
+    }
   }
 
   bool _shouldAnimate(BuildContext context) => Coinny.shouldAnimate(context);
@@ -153,6 +190,7 @@ class _StudySessionScreenState extends State<StudySessionScreen>
         _loading = false;
       });
       _schedulePrepare();
+      unawaited(_startAnalytics(queue.total));
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -169,6 +207,7 @@ class _StudySessionScreenState extends State<StudySessionScreen>
     _prepared = false;
     _showTeaching = false;
     _lookupTime = Duration.zero;
+    _openedTable = false;
     _ready = _prepareCurrent(key);
   }
 
@@ -192,6 +231,13 @@ class _StudySessionScreenState extends State<StudySessionScreen>
           card.reps == 0 &&
           card.lastReviewedAt == null;
     });
+    final session = _analyticsSession;
+    if (session != null) {
+      session.screen = _showIntro
+          ? 'intro'
+          : (_showTeaching ? 'teaching' : 'question');
+      unawaited(LearningAnalytics.instance.updateOpenSession(session));
+    }
   }
 
   Future<void> _grade(bool correct, Duration elapsed) async {
@@ -216,6 +262,7 @@ class _StudySessionScreenState extends State<StudySessionScreen>
     if (correct) _correct++;
     _cards[question.itemKey] = updated;
     await StorageService.saveCard(updated);
+    await _recordAnalyticsAnswer(question, correct, thinking);
   }
 
   Future<void> _handleCorrect(Duration elapsed) async {
@@ -278,6 +325,9 @@ class _StudySessionScreenState extends State<StudySessionScreen>
       );
       if (!mounted) return;
       if (keepGoing != true) {
+        _exitReason = 'rest_exit';
+        await _endAnalytics('rest_exit');
+        if (!mounted) return;
         Navigator.of(context).pop();
         return;
       }
@@ -299,6 +349,7 @@ class _StudySessionScreenState extends State<StudySessionScreen>
 
   Future<void> _finish() async {
     _finishing = true;
+    await _endAnalytics('completed');
     final onFinished = widget.onFinished;
     if (onFinished != null) {
       final page = await onFinished(
@@ -312,6 +363,7 @@ class _StudySessionScreenState extends State<StudySessionScreen>
         return;
       }
     }
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -349,7 +401,81 @@ class _StudySessionScreenState extends State<StudySessionScreen>
     );
     if (countsTowardAnswer && position == _queue?.position) {
       _lookupTime += DateTime.now().difference(openedAt);
+      _openedTable = true;
     }
+  }
+
+  Future<void> _startAnalytics(int plannedCount) async {
+    final lesson = widget.lessonId == null
+        ? null
+        : LessonPath.byId(widget.lessonId!);
+    final unit = lesson == null ? null : LessonPath.unitOf(lesson);
+    final session = AnalyticsSession(
+      sessionId: LearningAnalytics.randomUuid(),
+      mode: widget.analyticsMode,
+      plannedCount: plannedCount,
+      lessonId: widget.lessonId,
+      unitId: unit?.id,
+      stageId: unit?.stage.id,
+      chapterId: widget.chapterId,
+      screen: widget.intro != null ? 'intro' : 'question',
+    );
+    _analyticsSession = session;
+    await LearningAnalytics.instance.startSession(session);
+  }
+
+  Future<void> _recordAnalyticsAnswer(
+    Question question,
+    bool correct,
+    Duration thinking,
+  ) async {
+    final session = _analyticsSession;
+    final queue = _queue;
+    if (session == null || queue == null) return;
+    final ms = thinking.isNegative ? 0 : thinking.inMilliseconds;
+    session.answered += 1;
+    if (correct) session.correct += 1;
+    session.position = queue.position + 1;
+    session.screen = 'question';
+    session.lastItemKey = question.itemKey;
+    session.lastQuestionType = question.questionType;
+    session.lastCorrect = correct;
+    await LearningAnalytics.instance.updateOpenSession(session);
+    await LearningAnalytics.instance.recordAnswer(
+      session: session,
+      questionType: question.questionType,
+      itemKey: question.itemKey,
+      context: analyticsContext(question.context),
+      correct: correct,
+      phase: queue.currentPhase,
+      position: queue.position + 1,
+      thinkingMs: ms,
+      openedTable: _openedTable,
+    );
+  }
+
+  Future<void> _endAnalytics(String reason) async {
+    final session = _analyticsSession;
+    if (session == null || _analyticsEnded) return;
+    _analyticsEnded = true;
+    if (_showIntro) {
+      session.screen = 'intro';
+    } else if (_showTeaching) {
+      session.screen = 'teaching';
+    } else {
+      session.screen = 'question';
+    }
+    await LearningAnalytics.instance.endSession(
+      session: session,
+      reason: reason,
+      screen: session.screen,
+      answered: session.answered,
+      correct: session.correct,
+      position: session.position,
+      lastItemKey: session.lastItemKey,
+      lastQuestionType: session.lastQuestionType,
+      lastCorrect: session.lastCorrect,
+    );
   }
 
   @override
@@ -491,6 +617,11 @@ class _StudySessionScreenState extends State<StudySessionScreen>
           setState(() {
             _introSeen = true;
           });
+          final session = _analyticsSession;
+          if (session != null) {
+            session.screen = 'question';
+            unawaited(LearningAnalytics.instance.updateOpenSession(session));
+          }
         },
       );
     }
@@ -505,6 +636,11 @@ class _StudySessionScreenState extends State<StudySessionScreen>
           setState(() {
             _showTeaching = false;
           });
+          final session = _analyticsSession;
+          if (session != null) {
+            session.screen = 'question';
+            unawaited(LearningAnalytics.instance.updateOpenSession(session));
+          }
         },
       );
     }

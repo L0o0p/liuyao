@@ -37,6 +37,24 @@ void main() {
     expect(seen.skip(10).every((key) => key.startsWith('wuxing_ke:')), isTrue);
   });
 
+  test('课的阶段依次是第一轮、第二轮和补题', () {
+    final keys = LessonPath.byId('wuxing_sheng')!.itemKeys;
+    final run = LessonRun.lesson(
+      lessonKeys: keys,
+      reviewKeys: ['wuxing_ke:木', 'wuxing_ke:火', 'wuxing_ke:土'],
+      random: Random(1),
+    );
+    final phases = <String>[];
+    var guard = 0;
+    while (run.currentKey != null && guard++ < 100) {
+      phases.add(run.currentPhase);
+      run.record(correct: true);
+    }
+    expect(phases.take(5), everyElement('first'));
+    expect(phases.skip(5).take(5), everyElement('second'));
+    expect(phases.skip(10), everyElement('fill'));
+  });
+
   test('没有复习题可补时不补，全 App 第一课只有 10 题', () {
     final keys = LessonPath.byId('wuxing_sheng')!.itemKeys;
     final run = LessonRun.lesson(

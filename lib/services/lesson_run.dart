@@ -18,6 +18,7 @@ class LessonRun implements StudyQueue {
   final Random _random;
   final List<String> _lessonKeys;
   final List<String> _queue;
+  final List<String> _phases;
   final List<String> _fill;
   final int _secondRoundSize;
 
@@ -38,6 +39,7 @@ class LessonRun implements StudyQueue {
   }) : _random = random,
        _lessonKeys = lessonKeys,
        _queue = firstRound,
+       _phases = [for (final _ in firstRound) 'first'],
        _fill = fill,
        _secondRoundSize = secondRoundSize {
     _advancePhases();
@@ -103,6 +105,10 @@ class LessonRun implements StudyQueue {
   int get position => _position;
 
   @override
+  String get currentPhase =>
+      _position < _phases.length ? _phases[_position] : 'first';
+
+  @override
   int get total {
     final second = _secondRoundAdded ? 0 : _secondRoundSize;
     final fill = _fillAdded ? 0 : _fill.length;
@@ -129,13 +135,13 @@ class LessonRun implements StudyQueue {
     while (_position >= _queue.length) {
       if (!_secondRoundAdded) {
         _secondRoundAdded = true;
-        _append(_secondRound());
+        _append(_secondRound(), 'second');
       } else if (!_fillAdded) {
         _fillAdded = true;
-        _append(_fill);
+        _append(_fill, 'fill');
       } else if (!_retriesAdded) {
         _retriesAdded = true;
-        _append(_retries);
+        _append(_retries, 'retry');
       } else {
         return;
       }
@@ -156,10 +162,12 @@ class LessonRun implements StudyQueue {
       ..shuffle(_random);
   }
 
-  void _append(List<String> keys) {
+  void _append(List<String> keys, String phase) {
     if (keys.isEmpty) return;
     final previous = _queue.isEmpty ? null : _queue.last;
-    _queue.addAll(spreadQueue(List.of(keys), _random, previous: previous));
+    final spread = spreadQueue(List.of(keys), _random, previous: previous);
+    _queue.addAll(spread);
+    _phases.addAll([for (final _ in spread) phase]);
   }
 }
 

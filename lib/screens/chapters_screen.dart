@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../data/chapters.dart';
 import '../data/lesson_path.dart';
+import '../services/learning_analytics.dart';
 import '../services/review_planner.dart';
 import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
@@ -17,6 +18,7 @@ import '../widgets/coinny.dart';
 import '../widgets/copper_coin.dart';
 import '../widgets/streak_sheet.dart';
 import '../widgets/tactile.dart';
+import '../widgets/analytics_consent_dialog.dart';
 import '../widgets/welcome_back_sheet.dart';
 import 'chapter_detail_screen.dart';
 import 'lesson_flow.dart';
@@ -180,6 +182,11 @@ class _ChaptersScreenState extends State<ChaptersScreen>
     required ReviewPlan reviewPlan,
     required String? lastWelcomeDay,
   }) async {
+    if (!mounted) return;
+    if (await LearningAnalytics.instance.shouldShowConsentPrompt()) {
+      if (!mounted) return;
+      await showAnalyticsConsentDialog(context);
+    }
     if (!mounted) return;
     if (ledger.autoUsedFreezes > 0) {
       showAppToast(
