@@ -3,17 +3,6 @@ import WidgetKit
 
 private let appGroupId = "group.com.loop.liuyao"
 
-private enum Palette {
-  static let page = Color(red: 253 / 255, green: 249 / 255, blue: 238 / 255)
-  static let ink = Color(red: 96 / 255, green: 55 / 255, blue: 24 / 255)
-  static let border = Color(red: 123 / 255, green: 78 / 255, blue: 45 / 255)
-  static let flame = Color(red: 255 / 255, green: 150 / 255, blue: 0 / 255)
-  static let doneInk = Color(red: 20 / 255, green: 83 / 255, blue: 45 / 255)
-  static let doneFill = Color(red: 187 / 255, green: 247 / 255, blue: 208 / 255)
-  static let remindInk = Color(red: 153 / 255, green: 27 / 255, blue: 27 / 255)
-  static let remindFill = Color(red: 254 / 255, green: 202 / 255, blue: 202 / 255)
-}
-
 struct StreakEntry: TimelineEntry {
   let date: Date
   let streak: Int
@@ -61,44 +50,34 @@ struct StreakProvider: TimelineProvider {
   }
 }
 
+enum CoinnyArt {
+  static func image(_ pose: CoinnyPose) -> Image {
+    switch pose {
+    case .wave: return Image("CoinnyWave")
+    case .stand: return Image("CoinnyStand")
+    }
+  }
+}
+
 struct LiuyaoStreakWidgetView: View {
+  @Environment(\.widgetFamily) private var family
   var entry: StreakEntry
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(spacing: 4) {
-        Image(systemName: "flame.fill")
-          .font(.system(size: 16, weight: .bold))
-          .foregroundStyle(entry.streak > 0 ? Palette.flame : Palette.border.opacity(0.45))
-        Text("连胜")
-          .font(.system(size: 13, weight: .semibold))
-          .foregroundStyle(Palette.ink.opacity(0.72))
-      }
-      Text("\(entry.streak)")
-        .font(.system(size: 40, weight: .heavy, design: .rounded))
-        .foregroundStyle(Palette.ink)
-        .minimumScaleFactor(0.6)
-        .lineLimit(1)
-      Text(entry.streak > 0 ? "天" : "还没开始")
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(Palette.ink.opacity(0.7))
-      Spacer(minLength: 0)
-      Text(entry.studiedToday ? "今天学过了" : "今天还没学")
-        .font(.system(size: 13, weight: .bold))
-        .foregroundStyle(entry.studiedToday ? Palette.doneInk : Palette.remindInk)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(
-          Capsule().fill(entry.studiedToday ? Palette.doneFill : Palette.remindFill)
-        )
-      if !entry.studiedToday {
-        Text("去学一课")
-          .font(.system(size: 12, weight: .semibold))
-          .foregroundStyle(Palette.remindInk)
+    let model = StreakEntryModel(
+      date: entry.date,
+      streak: entry.streak,
+      studiedToday: entry.studiedToday
+    )
+    Group {
+      switch family {
+      case .systemMedium:
+        MediumStreakView(entry: model)
+      default:
+        SmallStreakView(entry: model)
       }
     }
-    .padding(14)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .widgetURL(URL(string: "liuyao://map"))
   }
 }
@@ -110,15 +89,17 @@ struct LiuyaoStreakWidget: Widget {
     StaticConfiguration(kind: kind, provider: StreakProvider()) { entry in
       if #available(iOS 17.0, *) {
         LiuyaoStreakWidgetView(entry: entry)
-          .containerBackground(Palette.page, for: .widget)
+          .containerBackground(for: .widget) { WidgetBackdrop() }
       } else {
         LiuyaoStreakWidgetView(entry: entry)
-          .background(Palette.page)
+          .background(WidgetBackdrop())
       }
     }
-    .configurationDisplayName("连胜")
-    .description("看连续学习天数，以及今天学了没有。")
-    .supportedFamilies([.systemSmall])
+    .configurationDisplayName("Coinny 连胜")
+    .description("Coinny 陪你看连胜天数和本周打卡，今天学了没有一眼就知道。")
+    .supportedFamilies([.systemSmall, .systemMedium])
+    // 自己控制留白，Coinny 可以贴着边站。
+    .contentMarginsDisabled()
   }
 }
 
