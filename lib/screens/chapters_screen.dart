@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -11,13 +12,16 @@ import '../services/review_planner.dart';
 import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
+import '../services/study_widget.dart';
 import '../services/sync/sync_engine.dart';
+import '../services/widget_guide.dart';
 import '../theme/app_theme.dart';
 import '../widgets/coinny.dart';
 import '../widgets/copper_coin.dart';
 import '../widgets/streak_sheet.dart';
 import '../widgets/tactile.dart';
 import '../widgets/welcome_back_sheet.dart';
+import '../widgets/widget_guide_sheet.dart';
 import 'chapter_detail_screen.dart';
 import 'lesson_flow.dart';
 import 'mine_screen.dart';
@@ -66,6 +70,7 @@ class _ChaptersScreenState extends State<ChaptersScreen>
   var _handoffLandSoundPlayed = false;
   var _didScrollToCurrent = false;
   var _checkedStartupPrompts = false;
+  var _widgetGuideBusy = false;
   var _userScrolling = false;
   _Jump? _jump;
 
@@ -119,6 +124,7 @@ class _ChaptersScreenState extends State<ChaptersScreen>
       settle: true,
       fallbackCards: cards.values,
     );
+    unawaited(StudyWidget.publish(ledger, now: now));
     String? lastWelcomeDay;
     final checkPrompts = !_checkedStartupPrompts;
     if (checkPrompts) {
@@ -163,15 +169,46 @@ class _ChaptersScreenState extends State<ChaptersScreen>
       if (shouldHandoff) {
         _handoffController.forward(from: 0);
       }
-      if (checkPrompts) {
-        _handleStartupPrompts(
-          now: now,
-          ledger: ledger,
-          reviewPlan: reviewPlan,
-          lastWelcomeDay: lastWelcomeDay,
-        );
-      }
+      unawaited(() async {
+        if (checkPrompts) {
+          await _handleStartupPrompts(
+            now: now,
+            ledger: ledger,
+            reviewPlan: reviewPlan,
+            lastWelcomeDay: lastWelcomeDay,
+          );
+        }
+        if (mounted) {
+          await _maybeShowWidgetGuide(
+            now: now,
+            completed: completed,
+            streak: ledger.currentStreak,
+          );
+        }
+      }());
     });
+  }
+
+  Future<void> _maybeShowWidgetGuide({
+    required DateTime now,
+    required Set<String> completed,
+    required int streak,
+  }) async {
+    if (_widgetGuideBusy || !mounted) return;
+    _widgetGuideBusy = true;
+    try {
+      final show = await WidgetGuide.shouldAutoShow(
+        completed: completed,
+        streak: streak,
+        now: now,
+      );
+      if (!show || !mounted) return;
+      await WidgetGuide.markAutoShown(now: now);
+      if (!mounted) return;
+      await showWidgetGuideSheet(context);
+    } finally {
+      _widgetGuideBusy = false;
+    }
   }
 
   Future<void> _handleStartupPrompts({
@@ -182,10 +219,7 @@ class _ChaptersScreenState extends State<ChaptersScreen>
   }) async {
     if (!mounted) return;
     if (ledger.autoUsedFreezes > 0) {
-      showAppToast(
-        context,
-        '连胜护身符已自动为你护住 ${ledger.autoUsedFreezes} 天连胜',
-      );
+      showAppToast(context, '连胜护身符已自动为你护住 ${ledger.autoUsedFreezes} 天连胜');
     }
     if (!ReviewPlanner.shouldShowWelcomeBack(
       ledger: ledger,
@@ -660,9 +694,7 @@ class _MapHeader extends StatelessWidget {
                 iconColor: canRepair
                     ? AppColors.mapOrange
                     : (streak > 0 ? tone.node : scheme.outline),
-                label: canRepair
-                    ? '可补连胜'
-                    : (streak > 0 ? '$streak 天' : '开始连胜'),
+                label: canRepair ? '可补连胜' : (streak > 0 ? '$streak 天' : '开始连胜'),
                 highlighted: canRepair,
               ),
             ),
@@ -802,8 +834,9 @@ class _UnitBar extends StatelessWidget {
                         ),
                       Text(
                         '$done/${unit.lessons.length}',
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: tone.onBanner),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.labelMedium?.copyWith(color: tone.onBanner),
                       ),
                     ],
                   ),
@@ -1334,12 +1367,16 @@ class _Node extends StatelessWidget {
         ? ((handoffProgress - 0.50) / 0.45).clamp(0.0, 1.0)
         : 1.0;
     final bubbleOpacity = isToCurrent
-        ? Curves.easeOut.transform(((handoffProgress - 0.52) / 0.28).clamp(0.0, 1.0))
+        ? Curves.easeOut.transform(
+            ((handoffProgress - 0.52) / 0.28).clamp(0.0, 1.0),
+          )
         : 1.0;
     final nodeScale = isToCurrent
         ? (0.86 + 0.14 * Curves.easeOutBack.transform(landT))
         : isFromCompleted
-        ? (1.0 + 0.10 * math.sin((handoffProgress / 0.42).clamp(0.0, 1.0) * math.pi))
+        ? (1.0 +
+              0.10 *
+                  math.sin((handoffProgress / 0.42).clamp(0.0, 1.0) * math.pi))
         : 1.0;
     final effectiveRingProgress = isToCurrent
         ? unitProgress * Curves.easeOutCubic.transform(landT)
