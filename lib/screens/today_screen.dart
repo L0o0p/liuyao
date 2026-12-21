@@ -414,8 +414,6 @@ class _NextLessonCard extends StatelessWidget {
           const SizedBox(height: 10),
           TactileProgressBar(
             value: total == 0 ? 0 : done / total,
-            color: scheme.secondary,
-            height: 12,
           ),
           const SizedBox(height: 14),
           Text(

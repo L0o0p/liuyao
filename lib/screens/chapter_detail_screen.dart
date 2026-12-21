@@ -302,7 +302,7 @@ class _ChapterProgressCard extends StatelessWidget {
           TactileProgressBar(
             value: percent,
             color: AppColors.masteredBar,
-            height: 12,
+            height: 14,
           ),
           const SizedBox(height: 12),
           Divider(height: 1, color: AppColors.border.withValues(alpha: 0.1)),

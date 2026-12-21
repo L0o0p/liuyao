@@ -476,16 +476,10 @@ class _StageLine extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: SizedBox(
-            height: 8,
-            child: LinearProgressIndicator(
-              value: ratio,
-              backgroundColor: scheme.surfaceContainerHigh,
-              color: fill,
-            ),
-          ),
+        TactileProgressBar(
+          value: ratio,
+          color: fill,
+          height: 14,
         ),
       ],
     );

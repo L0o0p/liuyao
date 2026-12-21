@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -606,26 +608,203 @@ class _NavButton extends StatelessWidget {
   }
 }
 
-/// 带描边的圆角进度条。
+/// 全站统一的手绘触感立体进度条：
+/// 2px 棕褐描边 + 实色底影 + 凹槽轨道 + 3D 高光胶囊填充 + 可选答对扫光。
 class TactileProgressBar extends StatelessWidget {
   final double value;
   final Color color;
+  final Color? rimColor;
   final double height;
+  final bool animate;
+  final int pulseTick;
 
   const TactileProgressBar({
     super.key,
     required this.value,
-    required this.color,
-    this.height = 12,
+    this.color = AppColors.stageSymbols,
+    this.rimColor,
+    this.height = 16,
+    this.animate = true,
+    this.pulseTick = 0,
   });
+
+  static Color _resolveRimColor(Color fill) {
+    if (fill == AppColors.stageSymbols) return AppColors.stageSymbolsEdge;
+    if (fill == AppColors.stageCasting) return AppColors.stageCastingEdge;
+    if (fill == AppColors.stageReading) return AppColors.stageReadingEdge;
+    if (fill == AppColors.cheese) return AppColors.stageCastingEdge;
+    if (fill == AppColors.mapGold) return AppColors.mapOrange;
+    final hsl = HSLColor.fromColor(fill);
+    return hsl.withLightness((hsl.lightness - 0.16).clamp(0.0, 1.0)).toColor();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return TactileSegmentBar(
-      segments: [(value.clamp(0.0, 1.0), color)],
-      height: height,
+    final clamped = value.clamp(0.0, 1.0);
+    final effectiveRim = rimColor ?? _resolveRimColor(color);
+    final shadowDepth = (height * 0.14).clamp(1.5, 2.5);
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: shadowDepth),
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: AppColors.unseenBg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppColors.border, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.border.withValues(alpha: 0.24),
+              offset: Offset(0, shadowDepth),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // 轨道顶部微凹槽阴影，做出压进纸面的槽感。
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: (height * 0.17).clamp(2.0, 3.0),
+                child: ColoredBox(
+                  color: AppColors.unseenBar.withValues(alpha: 0.45),
+                ),
+              ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxWidth = constraints.maxWidth;
+                  final innerHeight = constraints.maxHeight;
+                  final targetWidth = clamped <= 0
+                      ? 0.0
+                      : math.min(
+                          maxWidth,
+                          math.max(innerHeight, maxWidth * clamped),
+                        );
+
+                  return Align(
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedContainer(
+                      duration: animate
+                          ? const Duration(milliseconds: 360)
+                          : Duration.zero,
+                      curve: Curves.easeOutCubic,
+                      width: targetWidth,
+                      height: innerHeight,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, fillConstraints) {
+                          final w = fillConstraints.maxWidth;
+                          if (w < 6) return const SizedBox.shrink();
+                          final rimHeight = (innerHeight * 0.25).clamp(
+                            2.0,
+                            3.5,
+                          );
+                          final highlightTop = (innerHeight * 0.18).clamp(
+                            1.5,
+                            2.5,
+                          );
+                          final highlightHeight = (innerHeight * 0.25).clamp(
+                            2.0,
+                            3.5,
+                          );
+                          return Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              // 底部 3D 暗边，呼应全站立体触感。
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                height: rimHeight,
+                                child: AnimatedContainer(
+                                  duration: animate
+                                      ? const Duration(milliseconds: 260)
+                                      : Duration.zero,
+                                  color: effectiveRim.withValues(alpha: 0.42),
+                                ),
+                              ),
+                              // 顶部手绘胶囊高光条。
+                              if (w >= 14)
+                                Positioned(
+                                  top: highlightTop,
+                                  left: 5,
+                                  right: 5,
+                                  height: highlightHeight,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.52,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                  ),
+                                ),
+                              // 答对时一道利落的斜向高光扫过进度条。
+                              if (animate && pulseTick > 0)
+                                TweenAnimationBuilder<double>(
+                                  key: ValueKey(pulseTick),
+                                  tween: Tween(begin: 0.0, end: 1.0),
+                                  duration: const Duration(milliseconds: 380),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, t, _) {
+                                    if (t >= 1.0) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return CustomPaint(
+                                      painter: _BarShinePainter(progress: t),
+                                    );
+                                  },
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
+}
+
+class _BarShinePainter extends CustomPainter {
+  final double progress;
+
+  const _BarShinePainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bandWidth = (size.height * 1.4).clamp(18.0, 32.0);
+    final startX = -bandWidth + (size.width + bandWidth * 2) * progress;
+    final fade = math.sin(progress * math.pi).clamp(0.0, 1.0);
+    final skew = size.height * 0.45;
+    final path = Path()
+      ..moveTo(startX + skew, 0)
+      ..lineTo(startX + bandWidth + skew, 0)
+      ..lineTo(startX + bandWidth, size.height)
+      ..lineTo(startX, size.height)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()..color = Colors.white.withValues(alpha: 0.45 * fade),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _BarShinePainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 /// 多段进度条，各段比例之和不超过 1，剩下的露出底色。
