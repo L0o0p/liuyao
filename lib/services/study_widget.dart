@@ -20,6 +20,10 @@ class StudyWidget {
   /// 测试里关掉，避免碰到没有注册的插件通道。
   static bool enabled = true;
 
+  /// 测试里直接给出是否已安装。为空时走 [HomeWidget.getInstalledWidgets]。
+  @visibleForTesting
+  static Future<bool> Function()? debugInstalledCheck;
+
   static final navigatorKey = GlobalKey<NavigatorState>();
   static StreamSubscription<Uri?>? _clicks;
 
@@ -77,5 +81,26 @@ class StudyWidget {
     final clock = now ?? DateTime.now();
     final snapshot = await StudyLedger.load(now: clock, settle: true);
     await publish(snapshot, now: clock);
+  }
+
+  /// 桌面上是否已经有本应用的连胜小组件。查不到时当作还没装，引导仍可出现。
+  static Future<bool> isInstalled() async {
+    final override = debugInstalledCheck;
+    if (override != null) return override();
+    if (!enabled || kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+      return false;
+    }
+    try {
+      await HomeWidget.setAppGroupId(
+        appGroupId,
+      ).timeout(const Duration(seconds: 2));
+      final widgets = await HomeWidget.getInstalledWidgets().timeout(
+        const Duration(seconds: 2),
+      );
+      return widgets.any((widget) => widget.iOSKind == iOSWidgetName);
+    } catch (error) {
+      debugPrint('小组件安装状态读取失败: $error');
+      return false;
+    }
   }
 }
