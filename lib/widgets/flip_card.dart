@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import 'choice_label.dart';
 import 'coinny.dart';
 import 'tactile.dart';
+import 'yao_gua_icon.dart';
 
 class FlipCard extends StatefulWidget {
   final Question question;
@@ -212,6 +213,7 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
                   animate: animate,
                   child: _OptionButton(
                     label: choiceLabel(option),
+                    leading: YaoGuaFishIcon.forOption(option),
                     compact: isSmallScreen,
                     state: !hasAnswered
                         ? _OptionState.idle
@@ -229,6 +231,10 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
               _Feedback(
                 correct: isCorrect,
                 answer: choiceLabel(widget.question.correctAnswer),
+                answerIcon: YaoGuaFishIcon.forOption(
+                  widget.question.correctAnswer,
+                  size: 22,
+                ),
                 hint: isCorrect ? null : widget.wrongHint,
                 compact: isSmallScreen,
               ),
@@ -300,13 +306,36 @@ class _OptionSparklePainter extends CustomPainter {
 
   const _OptionSparklePainter({required this.progress});
 
-  static const List<({double ax, double ay, double dx, double dy, Color color, double size})>
+  static const List<
+    ({double ax, double ay, double dx, double dy, Color color, double size})
+  >
   _sparks = [
     (ax: 0.03, ay: 0.15, dx: -14, dy: -12, color: AppColors.cheese, size: 5.5),
-    (ax: 0.14, ay: 0.0, dx: -6, dy: -16, color: AppColors.stageSymbols, size: 4.5),
+    (
+      ax: 0.14,
+      ay: 0.0,
+      dx: -6,
+      dy: -16,
+      color: AppColors.stageSymbols,
+      size: 4.5,
+    ),
     (ax: 0.86, ay: 0.0, dx: 7, dy: -15, color: AppColors.mapGold, size: 5.0),
-    (ax: 0.97, ay: 0.18, dx: 15, dy: -11, color: AppColors.stageSymbols, size: 5.5),
-    (ax: 0.04, ay: 0.85, dx: -13, dy: 11, color: AppColors.masteredBar, size: 4.5),
+    (
+      ax: 0.97,
+      ay: 0.18,
+      dx: 15,
+      dy: -11,
+      color: AppColors.stageSymbols,
+      size: 5.5,
+    ),
+    (
+      ax: 0.04,
+      ay: 0.85,
+      dx: -13,
+      dy: 11,
+      color: AppColors.masteredBar,
+      size: 4.5,
+    ),
     (ax: 0.22, ay: 1.0, dx: -5, dy: 14, color: AppColors.cheese, size: 4.0),
     (ax: 0.78, ay: 1.0, dx: 6, dy: 14, color: AppColors.masteredBar, size: 4.0),
     (ax: 0.96, ay: 0.82, dx: 14, dy: 12, color: AppColors.cheese, size: 5.0),
@@ -360,12 +389,14 @@ enum _OptionState { idle, correct, wrong, faded }
 
 class _OptionButton extends StatelessWidget {
   final String label;
+  final Widget? leading;
   final _OptionState state;
   final bool compact;
   final VoidCallback? onPressed;
 
   const _OptionButton({
     required this.label,
+    this.leading,
     required this.state,
     required this.compact,
     required this.onPressed,
@@ -439,6 +470,13 @@ class _OptionButton extends StatelessWidget {
               const Icon(Icons.cancel, size: 20),
               const SizedBox(width: 6),
             ],
+            if (leading case final leading?) ...[
+              Opacity(
+                opacity: state == _OptionState.faded ? 0.45 : 1,
+                child: leading,
+              ),
+              const SizedBox(width: 8),
+            ],
             Flexible(child: Text(label, textAlign: TextAlign.center)),
           ],
         ),
@@ -450,12 +488,14 @@ class _OptionButton extends StatelessWidget {
 class _Feedback extends StatelessWidget {
   final bool correct;
   final String answer;
+  final Widget? answerIcon;
   final String? hint;
   final bool compact;
 
   const _Feedback({
     required this.correct,
     required this.answer,
+    this.answerIcon,
     required this.hint,
     required this.compact,
   });
@@ -496,8 +536,20 @@ class _Feedback extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            '正确答案：$answer',
+          Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: '正确答案：'),
+                if (answerIcon case final icon?) ...[
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: icon,
+                  ),
+                  const TextSpan(text: ' '),
+                ],
+                TextSpan(text: answer),
+              ],
+            ),
             textAlign: TextAlign.center,
             style: textTheme.bodyLarge?.copyWith(
               color: Theme.of(context).colorScheme.primary,

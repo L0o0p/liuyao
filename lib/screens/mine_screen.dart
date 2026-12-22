@@ -15,8 +15,10 @@ import '../services/storage_service.dart';
 import '../services/study_reminder.dart';
 import '../services/study_reminder_plan.dart';
 import '../services/sync/sync_engine.dart';
+import '../services/widget_guide.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tactile.dart';
+import '../widgets/widget_guide_sheet.dart';
 import 'review_flow.dart';
 
 /// 从地图右上角进入：学完进度、薄弱点、提醒和数据。
@@ -531,16 +533,10 @@ class _StageLine extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: SizedBox(
-            height: 8,
-            child: LinearProgressIndicator(
-              value: ratio,
-              backgroundColor: scheme.surfaceContainerHigh,
-              color: fill,
-            ),
-          ),
+        TactileProgressBar(
+          value: ratio,
+          color: fill,
+          height: 14,
         ),
       ],
     );
@@ -767,6 +763,14 @@ class _SettingsCard extends StatelessWidget {
               );
             },
           ),
+          if (WidgetGuide.isSupported) ...[
+            const _Hairline(),
+            _SettingsRow(
+              icon: Icons.widgets_outlined,
+              label: '添加桌面小组件',
+              onTap: () => showWidgetGuideSheet(context),
+            ),
+          ],
           const _Hairline(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),

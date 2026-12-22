@@ -8,6 +8,7 @@ import 'services/learning_analytics.dart';
 import 'services/sfx_service.dart';
 import 'services/storage_service.dart';
 import 'services/study_reminder.dart';
+import 'services/study_widget.dart';
 import 'services/sync/sync_engine.dart';
 import 'theme/app_theme.dart';
 import 'widgets/tactile.dart';
@@ -26,6 +27,9 @@ void main() async {
     }
   }
 
+  // 打开 App 时把连胜和今天是否已学写给桌面小组件。失败不影响进入。
+  unawaited(StudyWidget.publishCurrent());
+
   runApp(const MyApp());
 
   // 启动后尝试同步与预热音效。失败不能挡住界面。
@@ -42,6 +46,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: StudyWidget.navigatorKey,
       title: '六爻学习 App',
       theme: buildAppTheme(),
       locale: const Locale('zh', 'CN'),
@@ -68,6 +73,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    StudyWidget.listenForOpenMap();
   }
 
   @override

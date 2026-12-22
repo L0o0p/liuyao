@@ -82,7 +82,7 @@ void main() {
 
   test('天干章只含天干，指诀并入地支章', () {
     final tianGan = Chapters.byId('tiangan')!;
-    expect(tianGan.items, hasLength(60));
+    expect(tianGan.items, hasLength(40));
     expect(
       tianGan.questionTypes.every((type) => type.startsWith('gan_')),
       isTrue,

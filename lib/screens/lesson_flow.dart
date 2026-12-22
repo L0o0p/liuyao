@@ -6,6 +6,7 @@ import '../services/lesson_run.dart';
 import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_ledger.dart';
+import '../services/study_widget.dart';
 import '../widgets/atlas_table_view.dart';
 import '../widgets/celebration_effects.dart';
 import '../widgets/copper_coin.dart';
@@ -67,6 +68,7 @@ Future<void> startLesson(BuildContext context, Lesson lesson) async {
             answered: result.answered,
             correct: result.correct,
           );
+          await StudyWidget.publishCurrent();
           return LessonCompleteScreen(
             lesson: lesson,
             result: result,
@@ -281,7 +283,6 @@ class _UnitProgress extends StatelessWidget {
           const SizedBox(height: 10),
           TactileProgressBar(
             value: total == 0 ? 0 : done / total,
-            color: scheme.secondary,
           ),
         ],
       ),

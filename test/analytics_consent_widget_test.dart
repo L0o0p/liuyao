@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liuyao/main.dart';
 import 'package:liuyao/services/learning_analytics.dart';
+import 'package:liuyao/services/study_widget.dart';
 import 'package:liuyao/widgets/coinny.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   Coinny.animationsEnabled = false;
+  StudyWidget.enabled = false;
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
