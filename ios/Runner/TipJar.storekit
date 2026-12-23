@@ -1,0 +1,84 @@
+{
+  "identifier" : "A7C3E91B",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "6.00",
+      "familyShareable" : false,
+      "internalID" : "A1B2C3D4",
+      "localizations" : [
+        {
+          "description" : "一杯热茶，刚好暖手。",
+          "displayName" : "请爻爻喝杯茶",
+          "locale" : "zh_CN"
+        },
+        {
+          "description" : "A warm cup of tea.",
+          "displayName" : "Tea for Yaoyao",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.loop.liuyao.tip.small",
+      "referenceName" : "Tip Small",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "18.00",
+      "familyShareable" : false,
+      "internalID" : "B2C3D4E5",
+      "localizations" : [
+        {
+          "description" : "再添一杯，爻爻慢慢喝。",
+          "displayName" : "再请爻爻一杯",
+          "locale" : "zh_CN"
+        },
+        {
+          "description" : "Another cup, sip by sip.",
+          "displayName" : "Another tea",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.loop.liuyao.tip.medium",
+      "referenceName" : "Tip Medium",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "30.00",
+      "familyShareable" : false,
+      "internalID" : "C3D4E5F6",
+      "localizations" : [
+        {
+          "description" : "今天多喝一杯，谢谢你还在。",
+          "displayName" : "请爻爻多喝一杯",
+          "locale" : "zh_CN"
+        },
+        {
+          "description" : "One more cup today. Thank you.",
+          "displayName" : "One more tea",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.loop.liuyao.tip.large",
+      "referenceName" : "Tip Large",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_disableDialogs" : true,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "zh_CN",
+    "_storefront" : "CHN",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

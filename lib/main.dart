@@ -10,6 +10,7 @@ import 'services/storage_service.dart';
 import 'services/study_reminder.dart';
 import 'services/study_widget.dart';
 import 'services/sync/sync_engine.dart';
+import 'services/tip_jar.dart';
 import 'theme/app_theme.dart';
 import 'widgets/tactile.dart';
 
@@ -38,6 +39,15 @@ void main() async {
   unawaited(StudyReminder.instance.refresh());
   unawaited(LearningAnalytics.instance.recoverAbandonedSession());
   unawaited(LearningAnalytics.instance.flush());
+  unawaited(() async {
+    try {
+      await TipJarRecovery.start();
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('打赏购买恢复失败: $e');
+      }
+    }
+  }());
 }
 
 class MyApp extends StatelessWidget {

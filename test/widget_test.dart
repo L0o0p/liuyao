@@ -418,6 +418,8 @@ void main() {
     );
     expect(find.text('导出学习数据'), findsOneWidget);
     expect(find.text('导入学习数据'), findsOneWidget);
+    // 列表高度是按已建出的条目估算的，先让布局稳定，滚动位置才会回到真实范围内。
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('清空全部卡片'),
       300,

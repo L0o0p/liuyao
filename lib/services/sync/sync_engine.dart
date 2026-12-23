@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../local_store.dart';
+import '../tip_jar.dart';
 import 'sync_backend.dart';
 
 /// 导入结果：applied 是写入本地的条数，keptLocal 是因本地较新而保留的条数。
@@ -95,11 +96,16 @@ class SyncEngine {
         }
       }
     }
-    return {
+    final document = <String, dynamic>{
       'schema_version': LocalStore.currentSchemaVersion,
       'exportedAt': DateTime.now().millisecondsSinceEpoch,
       'items': items,
     };
+    final tipJar = await TipLedger.exportData();
+    if (tipJar != null) {
+      document['tip_jar'] = tipJar;
+    }
+    return document;
   }
 
   /// 校验导出文件，再按合并规则写入。不会覆盖本地较新的数据。
@@ -178,7 +184,12 @@ class SyncEngine {
         withRules[entry.key] = entry.value;
       }
     }
-    return _applyIncoming(withRules);
+    final result = await _applyIncoming(withRules);
+    final tipChanged = await TipLedger.importData(document['tip_jar']);
+    if (tipChanged && result.applied == 0) {
+      dataVersion.value++;
+    }
+    return result;
   }
 
   Future<void> _sync() async {
