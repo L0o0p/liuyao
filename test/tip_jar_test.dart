@@ -10,10 +10,17 @@ import 'package:liuyao/widgets/tip_jar_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeTipStore implements TipStore {
-  FakeTipStore({this.available = true, this.products = const []});
+  FakeTipStore({
+    this.available = true,
+    this.products = const [],
+    this.historyIds = const [],
+    this.throwOnHistory = false,
+  });
 
   final bool available;
   final List<ProductDetails> products;
+  final List<String> historyIds;
+  final bool throwOnHistory;
   final _controller = StreamController<List<PurchaseDetails>>.broadcast();
   final finished = <String>[];
   String? boughtId;
@@ -43,6 +50,14 @@ class FakeTipStore implements TipStore {
   @override
   Future<void> finish(PurchaseDetails purchase) async {
     finished.add(purchase.productID);
+  }
+
+  @override
+  Future<List<String>> fetchHistoryIds() async {
+    if (throwOnHistory) {
+      throw StateError('StoreKit 历史不可用');
+    }
+    return historyIds;
   }
 
   void emit(PurchaseDetails purchase) => _controller.add([purchase]);
@@ -91,6 +106,77 @@ void main() {
     expect(await TipLedger.record('txn-1'), 1);
     expect(await TipLedger.record('txn-1'), 1);
     expect(await TipLedger.record('txn-2'), 2);
+    expect(await TipLedger.count(), 2);
+  });
+
+  test('历史交易回读幂等去重，异常不影响正常打开打赏', () async {
+    await TipLedger.record('txn-1');
+
+    final store = FakeTipStore(
+      products: [_details('com.loop.liuyao.tip.small', '¥6.00')],
+      historyIds: const ['txn-1', 'txn-2', 'txn-2', 'txn-3'],
+    );
+    expect(await TipJarRecovery.syncHistory(store: store), 3);
+    expect(await TipJarRecovery.syncHistory(store: store), 3);
+
+    final checkout = TipCheckout(
+      store: FakeTipStore(
+        products: [_details('com.loop.liuyao.tip.small', '¥6.00')],
+        throwOnHistory: true,
+      ),
+    );
+    await checkout.start();
+    expect(checkout.storeReady, isTrue);
+    expect(checkout.tipCount, 3);
+    expect(checkout.products.first.price, '¥6.00');
+
+    checkout.dispose();
+    await store.close();
+  });
+
+  test('已退款交易 JSON 会被识别并跳过，无效 JSON 不误杀', () {
+    expect(
+      StoreKitTipStore.isRevokedTransactionJson(
+        '{"transactionId":"1","revocationDate":1730000000000}',
+      ),
+      isTrue,
+    );
+    expect(
+      StoreKitTipStore.isRevokedTransactionJson('{"transactionId":"1"}'),
+      isFalse,
+    );
+    expect(StoreKitTipStore.isRevokedTransactionJson('not-json'), isFalse);
+    expect(StoreKitTipStore.isRevokedTransactionJson(null), isFalse);
+  });
+
+  test('打赏记录导出与合入按交易 ID 取并集且不回退', () async {
+    expect(await TipLedger.exportData(), isNull);
+
+    await TipLedger.record('txn-a');
+    final exported = await TipLedger.exportData();
+    expect(exported, {
+      'count': 1,
+      'handledPurchases': ['txn-a'],
+    });
+
+    // 另一台设备有一笔不同打赏，合入后累加为 2
+    SharedPreferences.setMockInitialValues({});
+    await TipLedger.record('txn-b');
+    expect(await TipLedger.importData(exported), isTrue);
+    expect(await TipLedger.count(), 2);
+
+    // 重复导入同一份备份不会重复加次数
+    expect(await TipLedger.importData(exported), isFalse);
+    expect(await TipLedger.count(), 2);
+
+    // 更旧的备份不会降低已有次数
+    expect(
+      await TipLedger.importData({
+        'count': 1,
+        'handledPurchases': ['txn-a'],
+      }),
+      isFalse,
+    );
     expect(await TipLedger.count(), 2);
   });
 

@@ -30,6 +30,8 @@
 		<true/>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>导入学习进度时，需要从照片图库中选择你保存的备份文件。</string>
+		<key>SKIncludeConsumableInAppPurchaseHistory</key>
+		<true/>
 		<key>UIApplicationSceneManifest</key>
 		<dict>
 			<key>UIApplicationSupportsMultipleScenes</key>

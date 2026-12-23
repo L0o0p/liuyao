@@ -6,6 +6,7 @@ import 'package:liuyao/services/local_store.dart';
 import 'package:liuyao/services/storage_service.dart';
 import 'package:liuyao/services/sync/sync_backend.dart';
 import 'package:liuyao/services/sync/sync_engine.dart';
+import 'package:liuyao/services/tip_jar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MemoryBackend implements SyncBackend {
@@ -319,6 +320,36 @@ void main() {
 
     await SyncEngine(backend: _FailingBackend()).sync();
     expect((await StorageService.loadCard('demo'))!.reps, 9);
+  });
+
+  test('导出与导入会携带并合入打赏记录，且兼容无打赏字段的旧备份', () async {
+    await TipLedger.record('txn-1');
+    await TipLedger.record('txn-2');
+
+    final exported = await SyncEngine.instance.exportDocument();
+    expect(exported['schema_version'], 6);
+    expect(exported['tip_jar'], {
+      'count': 2,
+      'handledPurchases': ['txn-1', 'txn-2'],
+    });
+
+    // 全新设备导回后恢复打赏次数
+    SharedPreferences.setMockInitialValues({});
+    await StorageService.initialize();
+    final versionBefore = SyncEngine.dataVersion.value;
+    await SyncEngine.instance.importJson(jsonEncode(exported));
+    expect(await TipLedger.count(), 2);
+    expect(SyncEngine.dataVersion.value, greaterThan(versionBefore));
+
+    // 导入不含 tip_jar 字段的旧备份不会清掉本地打赏次数
+    await SyncEngine.instance.importJson(
+      jsonEncode({
+        'schema_version': 6,
+        'exportedAt': 1,
+        'items': <String, dynamic>{},
+      }),
+    );
+    expect(await TipLedger.count(), 2);
   });
 
   test('空同步实现不会改动本地数据', () async {

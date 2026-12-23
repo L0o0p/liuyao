@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 三档消耗型打赏。价格以商店返回为准，商店还没返回时用这里的标价。
@@ -65,12 +68,36 @@ class TipProduct {
   const TipProduct({required this.offer, required this.price, this.details});
 }
 
-/// 本机累计打赏次数。不进同步，也不解锁内容。
+bool _isTipProduct(String productId) {
+  return tipOffers.any((offer) => offer.productId == productId);
+}
+
+/// 本机累计打赏次数。可从 StoreKit 2 历史回读，也随学习数据备份一并导出/合入。
 class TipLedger {
   TipLedger._();
 
   static const countKey = 'tip_count';
   static const handledKey = 'tip_handled_purchases';
+
+  static Future<void>? _serial;
+
+  static Future<T> _serialized<T>(Future<T> Function() action) async {
+    final previous = _serial;
+    final gate = Completer<void>();
+    final current = gate.future;
+    _serial = current;
+    if (previous != null) {
+      await previous;
+    }
+    try {
+      return await action();
+    } finally {
+      if (identical(_serial, current)) {
+        _serial = null;
+      }
+      gate.complete();
+    }
+  }
 
   static Future<int> count() async {
     final prefs = await SharedPreferences.getInstance();
@@ -78,19 +105,105 @@ class TipLedger {
   }
 
   /// 同一笔购买只记一次。返回记账后的次数。
-  static Future<int> record(String purchaseId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final handled = prefs.getStringList(handledKey) ?? <String>[];
-    if (purchaseId.isNotEmpty && handled.contains(purchaseId)) {
-      return prefs.getInt(countKey) ?? 0;
-    }
-    final next = (prefs.getInt(countKey) ?? 0) + 1;
-    await prefs.setInt(countKey, next);
-    if (purchaseId.isNotEmpty) {
-      handled.add(purchaseId);
+  static Future<int> record(String purchaseId) {
+    return _serialized(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final handled = List<String>.from(
+        prefs.getStringList(handledKey) ?? const <String>[],
+      );
+      if (purchaseId.isNotEmpty && handled.contains(purchaseId)) {
+        return prefs.getInt(countKey) ?? 0;
+      }
+      final next = (prefs.getInt(countKey) ?? 0) + 1;
+      await prefs.setInt(countKey, next);
+      if (purchaseId.isNotEmpty) {
+        handled.add(purchaseId);
+        await prefs.setStringList(handledKey, handled);
+      }
+      return next;
+    });
+  }
+
+  /// 批量幂等补录历史交易 ID，已记录的会自动跳过。返回记账后的次数。
+  static Future<int> recordAll(Iterable<String> purchaseIds) {
+    return _serialized(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final handled = List<String>.from(
+        prefs.getStringList(handledKey) ?? const <String>[],
+      );
+      final seen = handled.toSet();
+      var added = 0;
+      for (final rawId in purchaseIds) {
+        final id = rawId.trim();
+        if (id.isEmpty || !seen.add(id)) continue;
+        handled.add(id);
+        added++;
+      }
+      final current = prefs.getInt(countKey) ?? 0;
+      if (added == 0) return current;
+      final next = current + added;
+      await prefs.setInt(countKey, next);
       await prefs.setStringList(handledKey, handled);
-    }
-    return next;
+      return next;
+    });
+  }
+
+  /// 导出本地打赏记录，供学习数据备份附带。未打赏过时返回 null。
+  static Future<Map<String, dynamic>?> exportData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final count = prefs.getInt(countKey) ?? 0;
+    final handled = List<String>.from(
+      prefs.getStringList(handledKey) ?? const <String>[],
+    );
+    if (count <= 0 && handled.isEmpty) return null;
+    return {'count': count, 'handledPurchases': handled};
+  }
+
+  /// 合入备份里的打赏记录：按交易 ID 取并集，不重复计数，也不降低本地已有次数。
+  /// 返回本地记录是否发生变化。
+  static Future<bool> importData(Object? raw) {
+    return _serialized(() async {
+      if (raw is! Map) return false;
+      final importedCountRaw = raw['count'];
+      final importedCount = importedCountRaw is num
+          ? importedCountRaw.toInt().clamp(0, 1 << 30)
+          : 0;
+      final importedHandledRaw = raw['handledPurchases'];
+      final importedHandled = <String>[
+        if (importedHandledRaw is List)
+          for (final item in importedHandledRaw)
+            if (item is String && item.trim().isNotEmpty) item.trim(),
+      ];
+      if (importedCount == 0 && importedHandled.isEmpty) return false;
+
+      final prefs = await SharedPreferences.getInstance();
+      final localCount = prefs.getInt(countKey) ?? 0;
+      final mergedHandled = List<String>.from(
+        prefs.getStringList(handledKey) ?? const <String>[],
+      );
+      final seen = mergedHandled.toSet();
+      var added = 0;
+      for (final id in importedHandled) {
+        if (seen.add(id)) {
+          mergedHandled.add(id);
+          added++;
+        }
+      }
+
+      var nextCount = localCount + added;
+      if (importedCount > nextCount) {
+        nextCount = importedCount;
+      }
+      if (mergedHandled.length > nextCount) {
+        nextCount = mergedHandled.length;
+      }
+
+      final changed = nextCount != localCount || added > 0;
+      if (!changed) return false;
+      await prefs.setInt(countKey, nextCount);
+      await prefs.setStringList(handledKey, mergedHandled);
+      return true;
+    });
   }
 }
 
@@ -101,6 +214,7 @@ abstract class TipStore {
   Future<ProductDetailsResponse> query(Set<String> ids);
   Future<void> buy(ProductDetails product);
   Future<void> finish(PurchaseDetails purchase);
+  Future<List<String>> fetchHistoryIds();
 }
 
 class StoreKitTipStore implements TipStore {
@@ -134,6 +248,49 @@ class StoreKitTipStore implements TipStore {
       await _iap.completePurchase(purchase);
     }
   }
+
+  /// 只读 StoreKit 2 `Transaction.all` 历史中的打赏订单 ID（iOS 18+ 配合 Info.plist 可含消耗型）。
+  /// 不弹窗、不调用 finish，任何异常静默忽略以免影响启动或购买。
+  @override
+  Future<List<String>> fetchHistoryIds() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+      return const [];
+    }
+    if (!InAppPurchaseStoreKitPlatform.isStoreKit2Enabled) {
+      return const [];
+    }
+    try {
+      final transactions = await SK2Transaction.transactions();
+      final ids = <String>[];
+      for (final txn in transactions) {
+        if (!_isTipProduct(txn.productId)) continue;
+        if (isRevokedTransactionJson(txn.jsonRepresentation)) continue;
+        if (txn.id.isNotEmpty) {
+          ids.add(txn.id);
+        }
+      }
+      return ids;
+    } catch (error) {
+      debugPrint('同步历史打赏记录失败: $error');
+      return const [];
+    }
+  }
+
+  @visibleForTesting
+  static bool isRevokedTransactionJson(String? jsonRepresentation) {
+    if (jsonRepresentation == null || jsonRepresentation.isEmpty) {
+      return false;
+    }
+    try {
+      final decoded = jsonDecode(jsonRepresentation);
+      if (decoded is Map) {
+        return decoded['revocationDate'] != null;
+      }
+    } catch (_) {
+      // 无法解析时不误杀有效交易
+    }
+    return false;
+  }
 }
 
 class TipCheckout extends ChangeNotifier {
@@ -153,6 +310,14 @@ class TipCheckout extends ChangeNotifier {
 
   Future<void> start() async {
     tipCount = await TipLedger.count();
+    try {
+      final historyIds = await _store.fetchHistoryIds();
+      if (historyIds.isNotEmpty) {
+        tipCount = await TipLedger.recordAll(historyIds);
+      }
+    } catch (error) {
+      debugPrint('同步历史打赏记录失败: $error');
+    }
     try {
       _sub ??= _store.purchases.listen(
         _onPurchases,
@@ -214,7 +379,7 @@ class TipCheckout extends ChangeNotifier {
 
   Future<void> _onPurchases(List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
-      if (!tipOffers.any((offer) => offer.productId == purchase.productID)) {
+      if (!_isTipProduct(purchase.productID)) {
         continue;
       }
       switch (purchase.status) {
@@ -250,7 +415,7 @@ class TipCheckout extends ChangeNotifier {
   }
 }
 
-/// 启动时收掉上次没完成的消耗型购买，避免商店反复重投。
+/// 启动时收掉上次没完成的消耗型购买，并静默同步 StoreKit 2 历史打赏记录。
 class TipJarRecovery {
   TipJarRecovery._();
 
@@ -260,7 +425,7 @@ class TipJarRecovery {
     final tipStore = store ?? StoreKitTipStore();
     _sub ??= tipStore.purchases.listen((purchases) async {
       for (final purchase in purchases) {
-        if (!tipOffers.any((offer) => offer.productId == purchase.productID)) {
+        if (!_isTipProduct(purchase.productID)) {
           continue;
         }
         if (purchase.status == PurchaseStatus.purchased) {
@@ -271,5 +436,20 @@ class TipJarRecovery {
         }
       }
     });
+    await syncHistory(store: tipStore);
+  }
+
+  /// 从 StoreKit 2 交易历史补录本机缺失的打赏次数（仅只读同步，失败静默）。
+  static Future<int> syncHistory({TipStore? store}) async {
+    final tipStore = store ?? StoreKitTipStore();
+    try {
+      final ids = await tipStore.fetchHistoryIds();
+      if (ids.isNotEmpty) {
+        return await TipLedger.recordAll(ids);
+      }
+    } catch (error) {
+      debugPrint('同步历史打赏记录失败: $error');
+    }
+    return TipLedger.count();
   }
 }
