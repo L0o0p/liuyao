@@ -168,21 +168,81 @@ void main() {
     await tester.tap(find.text('请爻爻喝杯茶'));
     await tester.pumpAndSettle();
 
-    expect(find.text('中杯'), findsOneWidget);
-    expect(find.text('大杯'), findsOneWidget);
-    expect(find.text('超大杯'), findsOneWidget);
+    final smallCup = find.bySemanticsLabel('中杯');
+    final mediumCup = find.bySemanticsLabel('大杯');
+    final largeCup = find.bySemanticsLabel('超大杯');
+    expect(smallCup, findsOneWidget);
+    expect(mediumCup, findsOneWidget);
+    expect(largeCup, findsOneWidget);
     expect(
-      tester.getCenter(find.text('中杯')).dx,
-      lessThan(tester.getCenter(find.text('大杯')).dx),
+      tester.getCenter(smallCup).dx,
+      lessThan(tester.getCenter(mediumCup).dx),
     );
     expect(
-      tester.getCenter(find.text('大杯')).dx,
-      lessThan(tester.getCenter(find.text('超大杯')).dx),
+      tester.getCenter(mediumCup).dx,
+      lessThan(tester.getCenter(largeCup).dx),
     );
-    expect(find.text('¥6'), findsOneWidget);
-    expect(find.text('¥18'), findsOneWidget);
-    expect(find.text('¥30'), findsOneWidget);
+
+    // 默认选中中间杯：顾客贴纸「我要这个中杯」，店员气泡纠正「这是大杯」，停留后自动淡出
+    expect(find.text('我要这个中杯'), findsOneWidget);
+    expect(find.text('这是大杯'), findsOneWidget);
+    expect(find.text('请喝这杯 · ¥18'), findsOneWidget);
+    expect(find.text('¥6'), findsNothing);
+    expect(find.text('¥30'), findsNothing);
     expect(find.text('恢复购买'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 1800));
+    await tester.pumpAndSettle();
+    expect(find.text('这是大杯'), findsNothing);
+
+    // 第 1 次切左杯：顾客「我要这个小杯」↔ 店员「这是中杯」
+    await tester.tap(smallCup);
+    await tester.pumpAndSettle();
+    expect(find.text('我要这个小杯'), findsOneWidget);
+    expect(find.text('这是中杯'), findsOneWidget);
+    expect(find.text('请喝这杯 · ¥6'), findsOneWidget);
+
+    // 第 2 次切右杯：顾客「我要这个大杯」↔ 店员「这是超大杯」
+    await tester.tap(largeCup);
+    await tester.pumpAndSettle();
+    expect(find.text('我要这个大杯'), findsOneWidget);
+    expect(find.text('这是超大杯'), findsOneWidget);
+    expect(find.text('请喝这杯 · ¥30'), findsOneWidget);
+
+    // 第 3 次切回中杯：店员再纠正最后一次「这是大杯」
+    await tester.tap(mediumCup);
+    await tester.pumpAndSettle();
+    expect(find.text('这是大杯'), findsOneWidget);
+
+    // 第 4 次再切左杯：店员放弃挣扎「…您说是啥就是啥」
+    await tester.tap(smallCup);
+    await tester.pumpAndSettle();
+    expect(find.text('…您说是啥就是啥'), findsOneWidget);
+
+    // 第 5 次继续切杯：店员彻底闭嘴不再弹窗
+    await tester.tap(mediumCup);
+    await tester.pumpAndSettle();
+    expect(find.text('这是大杯'), findsNothing);
+    expect(find.text('…您说是啥就是啥'), findsNothing);
+  });
+
+  testWidgets('已经打赏过的老熟客打开弹窗时不主动弹纠正气泡', (tester) async {
+    SharedPreferences.setMockInitialValues({TipLedger.countKey: 2});
+    final store = FakeTipStore();
+    final checkout = TipCheckout(store: store);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: TipJarSheet(checkout: checkout)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('我要这个中杯'), findsOneWidget);
+    expect(find.text('这是大杯'), findsNothing);
+    expect(find.textContaining('已请 2 次'), findsOneWidget);
+
+    checkout.dispose();
+    await store.close();
   });
 
   testWidgets('打赏成功后 Coinny 道谢', (tester) async {
@@ -197,7 +257,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('中杯'));
+    await tester.tap(find.bySemanticsLabel('中杯'));
+    await tester.pumpAndSettle();
+    expect(find.text('请喝这杯 · ¥6.00'), findsOneWidget);
+
+    await tester.tap(find.text('请喝这杯 · ¥6.00'));
     await tester.pump();
     expect(find.text('正在打开 App Store…'), findsOneWidget);
 

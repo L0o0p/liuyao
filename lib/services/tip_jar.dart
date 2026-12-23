@@ -9,13 +9,19 @@ class TipOffer {
   final String productId;
   final String fallbackPrice;
   final String line;
+  final String stickerLine;
+  final String baristaLine;
   final String assetPath;
+  final String selectedAssetPath;
 
   const TipOffer({
     required this.productId,
     required this.fallbackPrice,
     required this.line,
+    required this.stickerLine,
+    required this.baristaLine,
     required this.assetPath,
+    required this.selectedAssetPath,
   });
 }
 
@@ -24,19 +30,28 @@ const tipOffers = [
     productId: 'com.loop.liuyao.tip.small',
     fallbackPrice: '¥6',
     line: '中杯',
-    assetPath: 'assets/images/tip/tip_cup_medium.png',
+    stickerLine: '我要这个小杯',
+    baristaLine: '这是中杯',
+    assetPath: 'assets/images/tip/tip_cup_small.png',
+    selectedAssetPath: 'assets/images/tip/tip_cup_small_selected.png',
   ),
   TipOffer(
     productId: 'com.loop.liuyao.tip.medium',
     fallbackPrice: '¥18',
     line: '大杯',
-    assetPath: 'assets/images/tip/tip_cup_large.png',
+    stickerLine: '我要这个中杯',
+    baristaLine: '这是大杯',
+    assetPath: 'assets/images/tip/tip_cup_medium.png',
+    selectedAssetPath: 'assets/images/tip/tip_cup_medium_selected.png',
   ),
   TipOffer(
     productId: 'com.loop.liuyao.tip.large',
     fallbackPrice: '¥30',
     line: '超大杯',
-    assetPath: 'assets/images/tip/tip_cup_xlarge.png',
+    stickerLine: '我要这个大杯',
+    baristaLine: '这是超大杯',
+    assetPath: 'assets/images/tip/tip_cup_large.png',
+    selectedAssetPath: 'assets/images/tip/tip_cup_large_selected.png',
   ),
 ];
 

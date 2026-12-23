@@ -36,8 +36,9 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(seconds: 2));
 
-    expect(find.text('中杯'), findsOneWidget);
-    expect(find.text('大杯'), findsOneWidget);
-    expect(find.text('超大杯'), findsOneWidget);
+    expect(find.bySemanticsLabel('中杯'), findsOneWidget);
+    expect(find.bySemanticsLabel('大杯'), findsOneWidget);
+    expect(find.bySemanticsLabel('超大杯'), findsOneWidget);
+    expect(find.text('我要这个中杯'), findsOneWidget);
   });
 }
