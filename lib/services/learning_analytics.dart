@@ -18,11 +18,11 @@ class LearningAnalytics {
 
   static final LearningAnalytics instance = LearningAnalytics();
 
-  /// 对外地址还没定。联调默认打本机；打包时用
-  /// `--dart-define=LEARNING_ANALYTICS_BASE_URL=https://...` 覆盖。
+  /// 默认打线上。本机联调时用
+  /// `--dart-define=LEARNING_ANALYTICS_BASE_URL=http://127.0.0.1:3000` 覆盖。
   static const String configuredBaseUrl = String.fromEnvironment(
     'LEARNING_ANALYTICS_BASE_URL',
-    defaultValue: 'http://127.0.0.1:3000',
+    defaultValue: 'https://hexnote.loopshen.top',
   );
 
   static const String appVersion = String.fromEnvironment(
