@@ -253,10 +253,15 @@ void main() {
     await tester.ensureVisible(find.text('请爻爻喝杯茶'));
     await tester.pumpAndSettle();
     expect(find.text('请爻爻喝杯茶'), findsOneWidget);
-    expect(find.text('随意就好，不影响学习。'), findsOneWidget);
+    expect(find.text('打赏支持作者，予以鼓励'), findsOneWidget);
 
     await tester.tap(find.text('请爻爻喝杯茶'));
     await tester.pumpAndSettle();
+
+    expect(
+      find.text('消耗型打赏，购买后不解锁任何内容，仅表示支持开发者。'),
+      findsOneWidget,
+    );
 
     final smallCup = find.bySemanticsLabel('中杯');
     final mediumCup = find.bySemanticsLabel('大杯');
@@ -329,7 +334,11 @@ void main() {
 
     expect(find.text('我要这个中杯'), findsOneWidget);
     expect(find.text('这是大杯'), findsNothing);
-    expect(find.textContaining('已请 2 次'), findsOneWidget);
+    expect(find.textContaining('已请'), findsNothing);
+    expect(
+      find.text('消耗型打赏，购买后不解锁任何内容，仅表示支持开发者。'),
+      findsOneWidget,
+    );
 
     checkout.dispose();
     await store.close();

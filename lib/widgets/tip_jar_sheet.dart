@@ -139,27 +139,29 @@ class _TipJarSheetState extends State<TipJarSheet> {
         ),
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 42,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: _handleColor,
-                  borderRadius: BorderRadius.circular(99),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 42,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: _handleColor,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              if (thanks)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
-                  child: _thanks(context),
-                )
-              else
-                _offers(context, scheme),
-            ],
+                const SizedBox(height: 10),
+                if (thanks)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+                    child: _thanks(context),
+                  )
+                else
+                  _offers(context, scheme),
+              ],
+            ),
           ),
         ),
       ),
@@ -218,32 +220,23 @@ class _TipJarSheetState extends State<TipJarSheet> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 18, 16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _RoastConfirmButton(
-                      label: '请喝这杯 · ${selected.price}',
-                      onPressed: busy ? null : () => _checkout.buy(selected),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Text(
-                    _checkout.tipCount > 0
-                        ? '已请 ${_checkout.tipCount} 次\n不影响学习'
-                        : '随意就好\n不影响学习',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF6E5A48),
-                      height: 1.38,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+              _RoastConfirmButton(
+                label: '请喝这杯 · ${selected.price}',
+                onPressed: busy ? null : () => _checkout.buy(selected),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '消耗型打赏，购买后不解锁任何内容，仅表示支持开发者。',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF6E5A48),
+                  height: 1.4,
+                ),
               ),
               if (_checkout.message != null) ...[
                 const SizedBox(height: 8),

@@ -3,9 +3,12 @@ import { siteConfig } from "../siteConfig";
 
 export function LegalDocument({
   title,
+  updatedAt = siteConfig.policyUpdatedAt,
   children,
 }: {
   title: string;
+  /** 页面自己的更新日期，不传时用 siteConfig.policyUpdatedAt */
+  updatedAt?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -16,7 +19,7 @@ export function LegalDocument({
         </p>
         <h1 className="mt-3 text-3xl font-extrabold text-[#603718]">{title}</h1>
         <p className="mt-3 text-sm text-[#83746b]">
-          更新日期：{siteConfig.policyUpdatedAt}
+          更新日期：{updatedAt}
         </p>
         <section className="mt-6 space-y-4 text-sm leading-7 text-[#51443c]">
           {children}

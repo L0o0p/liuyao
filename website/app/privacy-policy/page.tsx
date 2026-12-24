@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { LegalDocument } from "../components/legal-document";
 import { siteConfig } from "../siteConfig";
 
+/** 本页更新日期。用户协议仍用 siteConfig.policyUpdatedAt。 */
+const privacyUpdatedAt = "2026-12-24";
+
 export const metadata: Metadata = {
   title: "隐私政策",
   description: `${siteConfig.appName}（${siteConfig.productName}）如何保存学习数据，以及可选的匿名学习统计。`,
@@ -12,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalDocument title={`${siteConfig.productName} 隐私政策`}>
+    <LegalDocument title={`${siteConfig.productName} 隐私政策`} updatedAt={privacyUpdatedAt}>
       <p>
         {siteConfig.productName}（下称「本应用」）是一款学习工具，用来记忆六爻断卦需要的基础对应关系。
         本政策说明本应用实际处理哪些信息。开发者是 {siteConfig.ownerName}。
@@ -56,7 +59,14 @@ export default function PrivacyPolicyPage() {
         本应用没有账号，因此没有线上账号可注销。对政策有疑问，请用下面的邮箱联系。
       </p>
       <p>
-        7. 联系方式：{siteConfig.contactEmail}。官方网站：{siteConfig.siteHost}。
+        7. 自愿打赏与 Apple 应用内购买：本应用提供自愿的打赏，打赏是消耗型应用内购买（Consumable IAP），只表示对开发者的支持。
+        打不打赏完全由你决定，不打赏也可以使用全部学习功能。打赏不会解锁任何内容。
+        支付与交易由 Apple App Store（StoreKit）处理。本应用不收集、也不存储银行卡号、支付账号或账单信息。
+        为了避免同一笔交易被重复记账，并记录本机的打赏次数，本应用只在你的设备本地保存必要的交易完成记录，包括交易编号和累计打赏次数，不会把这些记录上传到开发者的服务器。
+        如果你导出学习数据备份，打赏过的情况下备份文件会附带这份本地打赏记录；备份经系统分享发出后如何保存，由接收方决定。
+      </p>
+      <p>
+        8. 联系方式：{siteConfig.contactEmail}。官方网站：{siteConfig.siteHost}。
       </p>
     </LegalDocument>
   );

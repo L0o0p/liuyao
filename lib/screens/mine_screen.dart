@@ -15,7 +15,6 @@ import '../services/storage_service.dart';
 import '../services/study_reminder.dart';
 import '../services/study_reminder_plan.dart';
 import '../services/sync/sync_engine.dart';
-import '../services/tip_jar.dart';
 import '../services/widget_guide.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tactile.dart';
@@ -41,7 +40,6 @@ class _MineScreenState extends State<MineScreen> {
   bool _analyticsEnabled = false;
   bool _analyticsBusy = false;
   StudyReminderSettings _reminder = StudyReminderSettings.defaults;
-  int _tipCount = 0;
 
   @override
   void initState() {
@@ -63,14 +61,12 @@ class _MineScreenState extends State<MineScreen> {
     final introduced = await StorageService.groupsIntroducedOn(now);
     final reminder = await StudyReminderPrefs.load();
     final analyticsEnabled = await LearningAnalytics.instance.enabled;
-    final tipCount = await TipLedger.count();
     if (!mounted) return;
     setState(() {
       _cards = cards;
       _completed = completed;
       _reminder = reminder;
       _analyticsEnabled = analyticsEnabled;
-      _tipCount = tipCount;
       _studiedToday =
           introduced.isNotEmpty ||
           StudyReminderPlan.reviewedOn(
@@ -390,7 +386,7 @@ class _MineScreenState extends State<MineScreen> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          _TipJarCard(count: _tipCount, onTap: _openTipJar),
+                          _TipJarCard(onTap: _openTipJar),
                         ],
                       ),
               ),
@@ -435,10 +431,6 @@ class _MineScreenState extends State<MineScreen> {
 
   Future<void> _openTipJar() async {
     await showTipJarSheet(context);
-    if (!mounted) return;
-    final tipCount = await TipLedger.count();
-    if (!mounted) return;
-    setState(() => _tipCount = tipCount);
   }
 }
 
@@ -898,9 +890,8 @@ class _SettingsRow extends StatelessWidget {
 
 /// 打赏入口。不解锁内容，也不和宝石、连胜挂钩。
 class _TipJarCard extends StatelessWidget {
-  const _TipJarCard({required this.count, required this.onTap});
+  const _TipJarCard({required this.onTap});
 
-  final int count;
   final VoidCallback onTap;
 
   @override
@@ -926,7 +917,7 @@ class _TipJarCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  count == 0 ? '随意就好，不影响学习。' : '已经请过 $count 次',
+                  '打赏支持作者，予以鼓励',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: AppColors.learningText,
                   ),
