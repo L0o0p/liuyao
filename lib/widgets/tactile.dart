@@ -7,12 +7,41 @@ import '../theme/app_theme.dart';
 /// 浅绿底加圆点纹理的页面背景。
 class AppBackground extends StatelessWidget {
   final Widget child;
+  final bool constrainContent;
 
-  const AppBackground({super.key, required this.child});
+  const AppBackground({
+    super.key,
+    required this.child,
+    this.constrainContent = true,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: const _DotPainter(), child: child);
+    return CustomPaint(
+      painter: const _DotPainter(),
+      child: constrainContent ? AppContent(child: child) : child,
+    );
+  }
+}
+
+/// 按窗口可用宽度布局，兼容 iPad 横竖屏和分屏。
+/// 背景铺满窗口，阅读、答题和地图内容保持合适的行宽。
+class AppContent extends StatelessWidget {
+  static const maxWidth = 760.0;
+
+  final Widget child;
+
+  const AppContent({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: maxWidth),
+        child: SizedBox(width: double.infinity, child: child),
+      ),
+    );
   }
 }
 

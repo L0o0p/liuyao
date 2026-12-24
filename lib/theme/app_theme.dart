@@ -214,6 +214,9 @@ ThemeData buildAppTheme() {
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.page,
     primaryColor: _scheme.primary,
+    bottomSheetTheme: const BottomSheetThemeData(
+      constraints: BoxConstraints(maxWidth: 640),
+    ),
     textTheme: text.copyWith(
       bodyMedium: text.bodyMedium?.copyWith(color: _scheme.onSurfaceVariant),
       bodySmall: text.bodySmall?.copyWith(color: _scheme.onSurfaceVariant),
