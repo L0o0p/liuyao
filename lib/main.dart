@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/chapters_screen.dart';
+import 'services/fold_regions.dart';
 import 'services/learning_analytics.dart';
 import 'services/sfx_service.dart';
 import 'services/storage_service.dart';
@@ -30,6 +32,8 @@ void main() async {
 
   // 打开 App 时把连胜和今天是否已学写给桌面小组件。失败不影响进入。
   unawaited(StudyWidget.publishCurrent());
+
+  unawaited(FoldRegions.start());
 
   runApp(const MyApp());
 
@@ -60,6 +64,26 @@ class MyApp extends StatelessWidget {
       title: '六爻学习 App',
       theme: buildAppTheme(),
       locale: const Locale('zh', 'CN'),
+      builder: (context, child) {
+        return ValueListenableBuilder<List<FoldRegion>>(
+          valueListenable: FoldRegions.regions,
+          builder: (context, regions, _) {
+            final media = MediaQuery.of(context);
+            final features = <DisplayFeature>[
+              ...media.displayFeatures.where(
+                (feature) =>
+                    feature.type != DisplayFeatureType.fold &&
+                    feature.type != DisplayFeatureType.cutout,
+              ),
+              for (final region in regions) region.toDisplayFeature(),
+            ];
+            return MediaQuery(
+              data: media.copyWith(displayFeatures: features),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+        );
+      },
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

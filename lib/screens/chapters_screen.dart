@@ -1823,63 +1823,68 @@ class _LessonCard extends StatelessWidget {
     final detail = lesson.isTest
         ? '混合考本单元 ${unit.regularLessons.length} 课的内容。'
         : lesson.mnemonic;
-    return TactileCard(
-      color: scheme.surfaceContainerLowest,
-      shadowColor: tone.nodeShadow.withValues(alpha: 0.55),
-      depth: 5,
-      radius: 24,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Flexible(
-                child: Pill(
-                  label: lesson.isTest
-                      ? '单元测验'
-                      : '第 $number 课，共 ${unit.lessons.length} 课',
-                  icon: lesson.isTest
-                      ? Icons.emoji_events_rounded
-                      : Icons.local_fire_department,
-                  background: tone.node.withValues(alpha: 0.18),
-                  foreground: tone.nodeShadow,
-                  border: tone.node.withValues(alpha: 0.35),
+    return FoldClearance(
+      child: TactileCard(
+        color: scheme.surfaceContainerLowest,
+        shadowColor: tone.nodeShadow.withValues(alpha: 0.55),
+        depth: 5,
+        radius: 24,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: Pill(
+                    label: lesson.isTest
+                        ? '单元测验'
+                        : '第 $number 课，共 ${unit.lessons.length} 课',
+                    icon: lesson.isTest
+                        ? Icons.emoji_events_rounded
+                        : Icons.local_fire_department,
+                    background: tone.node.withValues(alpha: 0.18),
+                    foreground: tone.nodeShadow,
+                    border: tone.node.withValues(alpha: 0.35),
+                  ),
                 ),
-              ),
-              if (done) ...[
-                const SizedBox(width: 8),
-                Icon(Icons.check_circle, size: 18, color: tone.nodeShadow),
-                const SizedBox(width: 2),
-                Text('已完成', style: Theme.of(context).textTheme.labelSmall),
+                if (done) ...[
+                  const SizedBox(width: 8),
+                  Icon(Icons.check_circle, size: 18, color: tone.nodeShadow),
+                  const SizedBox(width: 2),
+                  Text('已完成', style: Theme.of(context).textTheme.labelSmall),
+                ],
               ],
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(lesson.title, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: tone.node.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: tone.node.withValues(alpha: 0.45)),
             ),
-            child: Text(
-              detail,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: scheme.primary),
+            const SizedBox(height: 10),
+            Text(
+              lesson.title,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-          ),
-          const SizedBox(height: 14),
-          _StartButton(
-            label: done ? '再练一次' : '开始',
-            fill: tone.node,
-            shadow: tone.nodeShadow,
-            onTap: onStart,
-          ),
-        ],
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: tone.node.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: tone.node.withValues(alpha: 0.45)),
+              ),
+              child: Text(
+                detail,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.primary),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _StartButton(
+              label: done ? '再练一次' : '开始',
+              fill: tone.node,
+              shadow: tone.nodeShadow,
+              onTap: onStart,
+            ),
+          ],
+        ),
       ),
     );
   }

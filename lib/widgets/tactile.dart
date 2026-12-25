@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -35,6 +36,14 @@ class AppContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fold = verticalDivision(context);
+    // 竖折痕把窗口分成左右两半。内容留在左半边，避免正文和按钮压在折痕上。
+    if (fold != null) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: fold.left, child: child),
+      );
+    }
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -45,19 +54,47 @@ class AppContent extends StatelessWidget {
   }
 }
 
-/// 短边不小于 600 视为平板。下面两项调整只对平板生效，手机布局不变。
+/// 短边不小于 600 视为宽窗口。Duo 内屏满足这个条件，外屏仍走手机布局。
 bool isTabletWindow(BuildContext context) =>
     MediaQuery.sizeOf(context).shortestSide >= 600;
 
+/// 当前生效的折痕。没有折痕，或系统还没给出区域时返回 null。
+Rect? activeDivision(BuildContext context) {
+  for (final feature in MediaQuery.displayFeaturesOf(context)) {
+    if (feature.bounds.isEmpty) continue;
+    if (feature.type != DisplayFeatureType.fold &&
+        feature.type != DisplayFeatureType.hinge) {
+      continue;
+    }
+    return feature.bounds;
+  }
+  return null;
+}
+
+/// 竖折痕：左右分栏。
+Rect? verticalDivision(BuildContext context) {
+  final fold = activeDivision(context);
+  if (fold == null || fold.height < fold.width) return null;
+  return fold;
+}
+
+/// 横折痕：上下分栏。
+Rect? horizontalDivision(BuildContext context) {
+  final fold = activeDivision(context);
+  if (fold == null || fold.width <= fold.height) return null;
+  return fold;
+}
+
 /// 平板窗口高时把题卡往下放一些，避免内容全挤在屏幕上半部分。
 /// 按窗口高度而不是内容高度算，答题后反馈展开时题目不会跳动。
+/// 横折痕出现时不再下移，改由 [FoldClearance] 把题卡放到折痕下面。
 double tabletTopInset(BuildContext context) {
-  if (!isTabletWindow(context)) return 0;
+  if (!isTabletWindow(context) || horizontalDivision(context) != null) return 0;
   return math.max(0, (MediaQuery.sizeOf(context).height - 750) * 0.45);
 }
 
-/// 方形图示在宽栏里会跟着变得很高。平板上按窗口高度收窄，
-/// 横屏时给口诀和底部按钮留出位置。
+/// 方形图示在宽栏里会跟着变得很高。窗口偏矮时按高度收窄，
+/// 给口诀和底部按钮留出位置。
 class FigureBounds extends StatelessWidget {
   final Widget child;
 
@@ -65,14 +102,67 @@ class FigureBounds extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!isTabletWindow(context)) return child;
-    final height = MediaQuery.sizeOf(context).height;
+    final size = MediaQuery.sizeOf(context);
+    final short = size.height < 760;
+    if (!isTabletWindow(context) && !short) return child;
+    // 课前页还有标题栏。窗口偏矮时图示再收一些，口诀才不会被开始按钮挡住。
+    final fold = horizontalDivision(context);
+    final cap = fold != null
+        ? math.min(220.0, math.max(108.0, fold.top * 0.42))
+        : size.height < 760
+        ? math.max(108.0, size.height * 0.18)
+        : math.max(360.0, size.height * 0.47);
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: math.max(360, height * 0.47)),
+        constraints: BoxConstraints(maxWidth: cap),
         child: child,
       ),
     );
+  }
+}
+
+/// 这个 Flutter 版本的对话框不会自己躲开折痕。有折痕时把弹窗放到左上半屏。
+Widget foldSafeDialog(Widget dialog) {
+  return DisplayFeatureSubScreen(child: dialog);
+}
+
+/// 横折痕穿过这块内容时，把它整体移到折痕下方。
+class FoldClearance extends StatefulWidget {
+  final Widget child;
+
+  const FoldClearance({super.key, required this.child});
+
+  @override
+  State<FoldClearance> createState() => _FoldClearanceState();
+}
+
+class _FoldClearanceState extends State<FoldClearance> {
+  final _key = GlobalKey();
+  double _top = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final fold = horizontalDivision(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure(fold));
+    return Padding(
+      padding: EdgeInsets.only(top: fold == null ? 0 : _top),
+      child: KeyedSubtree(key: _key, child: widget.child),
+    );
+  }
+
+  void _measure(Rect? fold) {
+    if (!mounted) return;
+    if (fold == null) {
+      if (_top != 0) setState(() => _top = 0);
+      return;
+    }
+    final box = _key.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy - _top;
+    final bottom = top + box.size.height;
+    final crosses = bottom > fold.top && top < fold.bottom;
+    final next = crosses ? math.max(0.0, fold.bottom - top) : 0.0;
+    if ((next - _top).abs() > 0.5) setState(() => _top = next);
   }
 }
 

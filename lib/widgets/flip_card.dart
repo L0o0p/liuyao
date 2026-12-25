@@ -185,105 +185,114 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
         padding,
         padding,
       ),
-      child: TactileCard(
-        padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
-        shadowColor: AppColors.border,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AppColors.border.withValues(alpha: 0.25),
-                  width: 2,
+      child: FoldClearance(
+        child: TactileCard(
+          padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+          shadowColor: AppColors.border,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 18,
+                  horizontal: 16,
                 ),
-              ),
-              child: Text(
-                widget.question.text,
-                style: TextStyle(
-                  fontSize: questionFontSize,
-                  fontWeight: FontWeight.w800,
-                  color: scheme.primary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            SizedBox(height: verticalSpacing),
-            for (final option in widget.question.options)
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 5 : 6),
-                child: _wrapSelectedOption(
-                  option: option,
-                  animate: animate,
-                  child: _OptionButton(
-                    label: choiceLabel(option),
-                    leading: YaoGuaFishIcon.forOption(option),
-                    compact: isSmallScreen,
-                    state: !hasAnswered
-                        ? _OptionState.idle
-                        : option == widget.question.correctAnswer
-                        ? _OptionState.correct
-                        : option == selectedOption
-                        ? _OptionState.wrong
-                        : _OptionState.faded,
-                    onPressed: hasAnswered ? null : () => _choose(option),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppColors.border.withValues(alpha: 0.25),
+                    width: 2,
                   ),
                 ),
-              ),
-            if (hasAnswered) ...[
-              SizedBox(height: isSmallScreen ? 12 : 16),
-              _Feedback(
-                correct: isCorrect,
-                answer: choiceLabel(widget.question.correctAnswer),
-                answerIcon: YaoGuaFishIcon.forOption(
-                  widget.question.correctAnswer,
-                  size: 22,
-                ),
-                hint: isCorrect ? null : widget.wrongHint,
-                compact: isSmallScreen,
-              ),
-              if (!isCorrect && widget.onLookup != null) ...[
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    SfxService.instance.playTap();
-                    widget.onLookup!();
-                  },
-                  icon: const Icon(Icons.table_chart_outlined),
-                  label: const Text('查表'),
-                ),
-              ],
-              // 答错时由用户确认看清答案后再进入下一题
-              if (!isCorrect && widget.onNext != null) ...[
-                const SizedBox(height: 12),
-                TactileButton(
-                  label: '下一题',
-                  trailingIcon: Icons.arrow_forward,
-                  onPressed: hasRequestedNext
-                      ? null
-                      : () {
-                          SfxService.instance.playTap();
-                          setState(() {
-                            hasRequestedNext = true;
-                          });
-                          widget.onNext!();
-                        },
-                ),
-              ],
-            ],
-            if (!hasAnswered)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  '选出正确答案',
+                  widget.question.text,
+                  style: TextStyle(
+                    fontSize: questionFontSize,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
                   textAlign: TextAlign.center,
-                  style: textTheme.labelSmall?.copyWith(color: scheme.outline),
                 ),
               ),
-          ],
+              SizedBox(height: verticalSpacing),
+              for (final option in widget.question.options)
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    vertical: isSmallScreen ? 5 : 6,
+                  ),
+                  child: _wrapSelectedOption(
+                    option: option,
+                    animate: animate,
+                    child: _OptionButton(
+                      label: choiceLabel(option),
+                      leading: YaoGuaFishIcon.forOption(option),
+                      compact: isSmallScreen,
+                      state: !hasAnswered
+                          ? _OptionState.idle
+                          : option == widget.question.correctAnswer
+                          ? _OptionState.correct
+                          : option == selectedOption
+                          ? _OptionState.wrong
+                          : _OptionState.faded,
+                      onPressed: hasAnswered ? null : () => _choose(option),
+                    ),
+                  ),
+                ),
+              if (hasAnswered) ...[
+                SizedBox(height: isSmallScreen ? 12 : 16),
+                _Feedback(
+                  correct: isCorrect,
+                  answer: choiceLabel(widget.question.correctAnswer),
+                  answerIcon: YaoGuaFishIcon.forOption(
+                    widget.question.correctAnswer,
+                    size: 22,
+                  ),
+                  hint: isCorrect ? null : widget.wrongHint,
+                  compact: isSmallScreen,
+                ),
+                if (!isCorrect && widget.onLookup != null) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      SfxService.instance.playTap();
+                      widget.onLookup!();
+                    },
+                    icon: const Icon(Icons.table_chart_outlined),
+                    label: const Text('查表'),
+                  ),
+                ],
+                // 答错时由用户确认看清答案后再进入下一题
+                if (!isCorrect && widget.onNext != null) ...[
+                  const SizedBox(height: 12),
+                  TactileButton(
+                    label: '下一题',
+                    trailingIcon: Icons.arrow_forward,
+                    onPressed: hasRequestedNext
+                        ? null
+                        : () {
+                            SfxService.instance.playTap();
+                            setState(() {
+                              hasRequestedNext = true;
+                            });
+                            widget.onNext!();
+                          },
+                  ),
+                ],
+              ],
+              if (!hasAnswered)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    '选出正确答案',
+                    textAlign: TextAlign.center,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: scheme.outline,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

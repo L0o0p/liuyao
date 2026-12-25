@@ -67,20 +67,22 @@ class _ChapterDetailScreenState extends State<ChapterDetailScreen> {
     final title = widget.chapter.title;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('清空卡片'),
-        content: Text('确定要清掉「$title」的复习卡片吗？这些知识点会变成未学。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.wrong),
-            child: const Text('清空'),
-          ),
-        ],
+      builder: (context) => foldSafeDialog(
+        AlertDialog(
+          title: const Text('清空卡片'),
+          content: Text('确定要清掉「$title」的复习卡片吗？这些知识点会变成未学。'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.wrong),
+              child: const Text('清空'),
+            ),
+          ],
+        ),
       ),
     );
     if (confirmed != true) return;

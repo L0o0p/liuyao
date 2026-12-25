@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -100,21 +101,23 @@ class _MineScreenState extends State<MineScreen> {
   Future<void> _clearAnalytics() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('清除统计记录'),
-        content: const Text(
-          '会删掉这台设备上还没发出的记录，并请求删除服务器上这个随机编号下的记录。学习进度、复习卡片、连胜都还在。',
+      builder: (context) => foldSafeDialog(
+        AlertDialog(
+          title: const Text('清除统计记录'),
+          content: const Text(
+            '会删掉这台设备上还没发出的记录，并请求删除服务器上这个随机编号下的记录。学习进度、复习卡片、连胜都还在。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('清除'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('清除'),
-          ),
-        ],
       ),
     );
     if (confirmed != true) return;
@@ -288,20 +291,22 @@ class _MineScreenState extends State<MineScreen> {
   Future<void> _clearAll() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('清空全部卡片'),
-        content: const Text('复习记录和课程进度都会清掉，知识点变成未学，地图上的课重新锁定。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.wrong),
-            child: const Text('清空'),
-          ),
-        ],
+      builder: (context) => foldSafeDialog(
+        AlertDialog(
+          title: const Text('清空全部卡片'),
+          content: const Text('复习记录和课程进度都会清掉，知识点变成未学，地图上的课重新锁定。'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.wrong),
+              child: const Text('清空'),
+            ),
+          ],
+        ),
       ),
     );
     if (confirmed != true) return;
@@ -318,11 +323,14 @@ class _MineScreenState extends State<MineScreen> {
     final weak = _weakPoints();
     final scheme = Theme.of(context).colorScheme;
     final size = MediaQuery.sizeOf(context);
-    // 平板横屏单栏时下半部分卡片要滚动才看得到，改成左右两栏。
+    final fold = verticalDivision(context);
+    // 宽窗口横过来时单栏要滚动才看得到设置，改成左右两栏。
+    // 竖折痕出现时，两栏分别落在折痕两侧。
     final twoColumns =
-        isTabletWindow(context) &&
-        size.width > size.height &&
-        size.width >= 1000;
+        fold != null ||
+        (isTabletWindow(context) &&
+            size.width > size.height &&
+            size.width >= 900);
     final page = SafeArea(
       bottom: false,
       child: Column(
@@ -349,7 +357,12 @@ class _MineScreenState extends State<MineScreen> {
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
-                : _buildCards(context, weak, twoColumns: twoColumns),
+                : _buildCards(
+                    context,
+                    weak,
+                    twoColumns: twoColumns,
+                    fold: fold,
+                  ),
           ),
         ],
       ),
@@ -361,7 +374,9 @@ class _MineScreenState extends State<MineScreen> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: twoColumns ? 1120 : AppContent.maxWidth,
+              maxWidth: fold != null
+                  ? size.width
+                  : (twoColumns ? 1120 : AppContent.maxWidth),
             ),
             child: page,
           ),
@@ -374,6 +389,7 @@ class _MineScreenState extends State<MineScreen> {
     BuildContext context,
     List<_WeakItem> weak, {
     required bool twoColumns,
+    Rect? fold,
   }) {
     final progress = <Widget>[
       _MilestonesCard(completed: _completed),
@@ -422,18 +438,30 @@ class _MineScreenState extends State<MineScreen> {
         children: [...progress, const SizedBox(height: 16), ...settings],
       );
     }
+    final leftWidth = fold == null
+        ? null
+        : math.max(0.0, fold.left - padding.horizontal);
     return SingleChildScrollView(
       padding: padding,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: progress,
+          if (leftWidth != null)
+            SizedBox(
+              width: leftWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: progress,
+              ),
+            )
+          else
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: progress,
+              ),
             ),
-          ),
-          const SizedBox(width: 16),
+          SizedBox(width: fold?.width ?? 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
