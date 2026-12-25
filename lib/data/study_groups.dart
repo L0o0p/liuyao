@@ -1,4 +1,5 @@
 import 'atlas_tables.dart';
+import 'ba_gua.dart';
 import 'gua_data.dart';
 import 'knowledge_catalog.dart';
 
@@ -285,6 +286,14 @@ List<StudyGroup> _buildGroups() {
       mnemonic: yaoGuaAtlas().summary,
     ),
     byTypes(
+      id: 'bagua',
+      title: '八经卦与成卦',
+      chapterId: 'bagua',
+      types: [KnowledgeCatalog.baGuaType],
+      tables: baGuaAtlas().tables,
+      mnemonic: baGuaMnemonic,
+    ),
+    byTypes(
       id: 'kongwang',
       title: '算空亡',
       chapterId: 'kongwang',
@@ -296,12 +305,12 @@ List<StudyGroup> _buildGroups() {
     ),
     ..._guaPalaceGroups(_table(gua, '卦名与卦象')),
     byTypes(
-      id: 'guagong',
-      title: '寻找卦宫',
-      chapterId: 'guagong',
-      types: [KnowledgeCatalog.guaGongType],
-      tables: guaGongAtlas().tables,
-      mnemonic: '八宫顺序是乾、坤、震、巽、坎、离、艮、兑。每宫从本宫、一世、二世、三世、四世、五世、游魂数到归魂。',
+      id: 'najia',
+      title: '纳甲装地支',
+      chapterId: 'najia',
+      types: [KnowledgeCatalog.naJiaType],
+      tables: naJiaAtlas().tables,
+      mnemonic: naJiaMnemonic,
     ),
     byTypes(
       id: 'shiying',
@@ -309,9 +318,15 @@ List<StudyGroup> _buildGroups() {
       chapterId: 'shiying',
       types: [KnowledgeCatalog.shiYingType],
       tables: shiYingAtlas().tables,
-      mnemonic:
-          '本宫在上爻，一世在初爻，二世在二爻，三世在三爻，四世在四爻，五世在五爻，'
-          '游魂同四世，归魂同三世。应爻与世爻隔两位。',
+      mnemonic: xunShiMnemonic,
+    ),
+    byTypes(
+      id: 'guagong',
+      title: '寻找卦宫',
+      chapterId: 'guagong',
+      types: [KnowledgeCatalog.guaGongType],
+      tables: guaGongAtlas().tables,
+      mnemonic: renGongMnemonic,
     ),
     byTypes(
       id: 'liuqin',

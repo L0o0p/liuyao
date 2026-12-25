@@ -52,3 +52,4 @@ app.*.map.json
 /website/.next
 /website/out
 /website/.vercel
+/website/posters/*.png

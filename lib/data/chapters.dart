@@ -108,7 +108,16 @@ class ChapterStages {
     id: 'casting',
     title: '起卦装盘',
     pill: '起卦装盘',
-    chapterIds: ['yaogua', 'kongwang', 'gua64', 'guagong', 'shiying', 'liuqin'],
+    chapterIds: [
+      'yaogua',
+      'bagua',
+      'kongwang',
+      'gua64',
+      'najia',
+      'shiying',
+      'guagong',
+      'liuqin',
+    ],
   );
 
   static const reading = ChapterStage(
@@ -183,6 +192,11 @@ List<Chapter> _buildChapters() {
       questionTypes: const [KnowledgeCatalog.yaoGuaType],
     ),
     Chapter(
+      id: 'bagua',
+      atlas: baGuaAtlas(),
+      questionTypes: const [KnowledgeCatalog.baGuaType],
+    ),
+    Chapter(
       id: 'kongwang',
       atlas: kongWangAtlas(),
       questionTypes: const [KnowledgeCatalog.kongWangType],
@@ -194,14 +208,19 @@ List<Chapter> _buildChapters() {
       restEvery: KnowledgeCatalog.module('64gua')?.partSize,
     ),
     Chapter(
-      id: 'guagong',
-      atlas: guaGongAtlas(),
-      questionTypes: const [KnowledgeCatalog.guaGongType],
+      id: 'najia',
+      atlas: naJiaAtlas(),
+      questionTypes: const [KnowledgeCatalog.naJiaType],
     ),
     Chapter(
       id: 'shiying',
       atlas: shiYingAtlas(),
       questionTypes: const [KnowledgeCatalog.shiYingType],
+    ),
+    Chapter(
+      id: 'guagong',
+      atlas: guaGongAtlas(),
+      questionTypes: const [KnowledgeCatalog.guaGongType],
     ),
     Chapter(
       id: 'liuqin',

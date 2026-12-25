@@ -7,6 +7,7 @@ import '../services/sfx_service.dart';
 import '../theme/app_theme.dart';
 import 'choice_label.dart';
 import 'coinny.dart';
+import 'gua_diagram.dart';
 import 'tactile.dart';
 import 'yao_gua_icon.dart';
 
@@ -176,6 +177,8 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
     final verticalSpacing = isSmallScreen ? 16.0 : 24.0;
     final animate = _shouldAnimate(context);
 
+    final guaVisual = QuestionGuaVisual.forQuestion(widget.question);
+
     final content = SingleChildScrollView(
       padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
       child: TactileCard(
@@ -194,14 +197,23 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
                   width: 2,
                 ),
               ),
-              child: Text(
-                widget.question.text,
-                style: TextStyle(
-                  fontSize: questionFontSize,
-                  fontWeight: FontWeight.w800,
-                  color: scheme.primary,
-                ),
-                textAlign: TextAlign.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (guaVisual != null) ...[
+                    guaVisual,
+                    const SizedBox(height: 12),
+                  ],
+                  Text(
+                    widget.question.text,
+                    style: TextStyle(
+                      fontSize: questionFontSize,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
             SizedBox(height: verticalSpacing),

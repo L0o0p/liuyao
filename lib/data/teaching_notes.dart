@@ -1,4 +1,5 @@
 import '../models/question.dart';
+import 'ba_gua.dart';
 import 'di_zhi.dart';
 import 'gua_data.dart';
 import 'knowledge_catalog.dart';
@@ -160,12 +161,30 @@ class TeachingNotes {
           fact: yaoGuaFact(item.input),
           hint: '$yaoGuaMnemonic老变少不变：老阳变阴，老阴变阳，少阳少阴保持原爻。',
         );
+      case KnowledgeCatalog.baGuaType:
+        final info = baGuaByName(item.input);
+        return TeachingNote(
+          title: '八经卦与成卦',
+          fact: info == null
+              ? item.correctAnswer
+              : '${info.symbol} 是${info.fullLabel}，${info.mnemonic}',
+          hint: baGuaMnemonic,
+        );
+      case KnowledgeCatalog.naJiaType:
+        final info = baGuaByName(item.input);
+        return TeachingNote(
+          title: '纳甲装地支',
+          fact: info == null
+              ? item.correctAnswer
+              : '${info.fullLabel}：下卦${info.innerZhi.join('、')}，上卦${info.outerZhi.join('、')}',
+          hint: naJiaMnemonic,
+        );
       case KnowledgeCatalog.guaGongType:
         return TeachingNote(
           title: '寻找卦宫',
           fact:
               '${item.correctAnswer}从本宫到归魂是${guasInPalace(item.input).join('、')}',
-          hint: '八宫顺序是乾、坤、震、巽、坎、离、艮、兑。每宫从本宫、一世、二世、三世、四世、五世、游魂数到归魂。',
+          hint: renGongMnemonic,
         );
       case KnowledgeCatalog.kongWangType:
         return TeachingNote(
@@ -199,9 +218,7 @@ class TeachingNotes {
         return TeachingNote(
           title: '寻世应',
           fact: '${item.input}卦${item.correctAnswer}',
-          hint:
-              '本宫在上爻，一世在初爻，二世在二爻，三世在三爻，四世在四爻，五世在五爻，'
-              '游魂同四世，归魂同三世。应爻与世爻隔两位。',
+          hint: xunShiMnemonic,
         );
       case 'gua_to_xiang':
         return TeachingNote(
@@ -242,6 +259,23 @@ class TeachingNotes {
     final yaoZhi = question.context['yaoZhi'];
     final gua = question.context['gua'];
     final monthZhi = question.context['monthZhi'];
+    final trigram = question.context['trigram'];
+    final rawYaoIndex = question.context['yaoIndex'];
+    final yaoIndex = rawYaoIndex == null ? null : int.tryParse(rawYaoIndex);
+    if (question.questionType == KnowledgeCatalog.naJiaType &&
+        trigram != null &&
+        yaoIndex != null) {
+      final steps = naJiaSteps(trigram, yaoIndex);
+      if (steps.isNotEmpty) {
+        final half = yaoIndex < 3 ? '下卦' : '上卦';
+        return TeachingNote(
+          title: '纳甲装地支',
+          fact:
+              '$half$trigram，${yaoPositionNames[yaoIndex]}装${question.correctAnswer}',
+          hint: steps.join(' → '),
+        );
+      }
+    }
     if (question.questionType == KnowledgeCatalog.liuQinType &&
         gua != null &&
         yaoZhi != null) {

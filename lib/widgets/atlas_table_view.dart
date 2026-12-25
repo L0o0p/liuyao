@@ -9,6 +9,7 @@ import 'di_zhi_liuhe_chart.dart';
 import 'di_zhi_month_chart.dart';
 import 'di_zhi_palm_chart.dart';
 import 'di_zhi_time_chart.dart';
+import 'gua_diagram.dart';
 import 'tian_gan_chart.dart';
 import 'tian_gan_direction_chart.dart';
 import 'wu_xing_diagram.dart';
@@ -448,6 +449,8 @@ class AtlasTableView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (table.title == '铜钱结果') return const YaoGuaCoinList();
     if (table.title == '装爻顺序') return const YaoGuaOrderList();
+    if (table.title == '八经卦') return const BaGuaAtlasChart();
+    if (table.title == '纳甲装地支') return const NaJiaAtlasChart();
     if (table.title == '五行相生') {
       return const WuXingDiagram(relation: WuXingRelation.sheng);
     }

@@ -1,3 +1,4 @@
+import 'ba_gua.dart';
 import 'gua_data.dart';
 
 /// 八宫里的世次，顺序与 [guaMap] 每一宫的八卦一致。
@@ -94,25 +95,16 @@ List<String> shiYingPairs() {
   ];
 }
 
-/// 先定位宫和世次，再按世次取世爻，应爻隔两位。
+/// 用寻世诀对比上下卦的天、人、地三组爻，推出世次、世爻和应爻。
 List<String> shiYingSteps(String guaName) {
-  final names = getAllGuaNames();
-  final index = names.indexOf(guaName);
-  final generation = generationOf(guaName);
-  if (index < 0 || generation == null) return const [];
-  final palaceIndex = index ~/ shiCiNames.length;
-  final palace = palaceNames[palaceIndex];
-  final mates = names.sublist(
-    palaceIndex * shiCiNames.length,
-    palaceIndex * shiCiNames.length + shiCiNames.length,
-  );
-  final shi = shiYaoIndex[generation];
-  final ying = (shi + 3) % yaoPositionNames.length;
-  final ci = shiCiNames[generation];
+  final deduced = deduceHexagram(guaName);
+  if (deduced == null) return const [];
+  final shi = deduced.shiIndex;
+  final ying = deduced.yingIndex;
   return [
-    '${guaTitle(guaName)}是$palace宫$ci卦',
-    '$palace宫依次是${mates.join('、')}，$guaName排第${generation + 1}位',
-    '$ci卦世在${yaoPositionNames[shi]}，应在${yaoPositionNames[ying]}',
-    shiYingAnswerFor(generation),
+    '${guaTitle(guaName)}：上${deduced.upper.name}（${deduced.upper.nature}）下${deduced.lower.name}（${deduced.lower.nature}）',
+    deduced.shiRule,
+    '${deduced.shiCi}世在${yaoPositionNames[shi]}，隔两位应在${yaoPositionNames[ying]}',
+    shiYingAnswerFor(deduced.generation),
   ];
 }
