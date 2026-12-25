@@ -308,19 +308,21 @@ class _StudySessionScreenState extends State<StudySessionScreen>
       final keepGoing = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('休息一下'),
-          content: Text('已完成 $answered 题。'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('暂时退出'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('继续'),
-            ),
-          ],
+        builder: (context) => foldSafeDialog(
+          AlertDialog(
+            title: const Text('休息一下'),
+            content: Text('已完成 $answered 题。'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('暂时退出'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('继续'),
+              ),
+            ],
+          ),
         ),
       );
       if (!mounted) return;
@@ -367,15 +369,17 @@ class _StudySessionScreenState extends State<StudySessionScreen>
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('本次练完了'),
-        content: const Text('这批知识点已经过了一遍。'),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('返回'),
-          ),
-        ],
+      builder: (context) => foldSafeDialog(
+        AlertDialog(
+          title: const Text('本次练完了'),
+          content: const Text('这批知识点已经过了一遍。'),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('返回'),
+            ),
+          ],
+        ),
       ),
     );
     if (!mounted) return;
