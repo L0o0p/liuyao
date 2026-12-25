@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,14 +10,17 @@ import '../data/chapters.dart';
 import '../data/knowledge_catalog.dart';
 import '../data/lesson_path.dart';
 import '../models/srs_card.dart';
+import '../services/app_icon_service.dart';
 import '../services/learning_analytics.dart';
 import '../services/sfx_service.dart';
 import '../services/storage_service.dart';
 import '../services/study_reminder.dart';
 import '../services/study_reminder_plan.dart';
 import '../services/sync/sync_engine.dart';
+import '../services/tip_jar.dart';
 import '../services/widget_guide.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_icon_sheet.dart';
 import '../widgets/tactile.dart';
 import '../widgets/tip_jar_sheet.dart';
 import '../widgets/widget_guide_sheet.dart';
@@ -39,19 +43,36 @@ class _MineScreenState extends State<MineScreen> {
   bool _reminderBusy = false;
   bool _analyticsEnabled = false;
   bool _analyticsBusy = false;
+  int _tipCount = 0;
   StudyReminderSettings _reminder = StudyReminderSettings.defaults;
 
   @override
   void initState() {
     super.initState();
     SyncEngine.dataVersion.addListener(_load);
+    TipLedger.changes.addListener(_onTipLedgerChanged);
+    AppIconService.instance.currentIconId.addListener(_onAppIconChanged);
     _load();
   }
 
   @override
   void dispose() {
     SyncEngine.dataVersion.removeListener(_load);
+    TipLedger.changes.removeListener(_onTipLedgerChanged);
+    AppIconService.instance.currentIconId.removeListener(_onAppIconChanged);
     super.dispose();
+  }
+
+  Future<void> _onTipLedgerChanged() async {
+    final count = await TipLedger.count();
+    if (!mounted) return;
+    setState(() {
+      _tipCount = count;
+    });
+  }
+
+  void _onAppIconChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
@@ -61,12 +82,19 @@ class _MineScreenState extends State<MineScreen> {
     final introduced = await StorageService.groupsIntroducedOn(now);
     final reminder = await StudyReminderPrefs.load();
     final analyticsEnabled = await LearningAnalytics.instance.enabled;
+    final tipCount = await TipLedger.count();
+    unawaited(
+      AppIconService.instance.refresh().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
     if (!mounted) return;
     setState(() {
       _cards = cards;
       _completed = completed;
       _reminder = reminder;
       _analyticsEnabled = analyticsEnabled;
+      _tipCount = tipCount;
       _studiedToday =
           introduced.isNotEmpty ||
           StudyReminderPlan.reviewedOn(
@@ -408,7 +436,7 @@ class _MineScreenState extends State<MineScreen> {
         ),
       ),
       const SizedBox(height: 16),
-      _TipJarCard(onTap: _openTipJar),
+      _TipJarCard(tipCount: _tipCount, onTap: _openTipJar),
     ];
     final padding = EdgeInsets.fromLTRB(
       20,
@@ -479,6 +507,7 @@ class _MineScreenState extends State<MineScreen> {
 
   Future<void> _openTipJar() async {
     await showTipJarSheet(context);
+    if (mounted) await _load();
   }
 }
 
@@ -932,44 +961,184 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
-/// 打赏入口。不解锁内容，也不和宝石、连胜挂钩。
+/// 打赏入口。不解锁学习内容，也不和宝石、连胜挂钩；熟客可展示印章并更换致谢桌面图标。
 class _TipJarCard extends StatelessWidget {
-  const _TipJarCard({required this.onTap});
+  const _TipJarCard({required this.tipCount, required this.onTap});
 
+  final int tipCount;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    if (tipCount <= 0) {
+      return TactileCard(
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        color: AppColors.learningBg,
+        borderColor: AppColors.learningBorder,
+        shadowColor: AppColors.learningShadow,
+        radius: 18,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '请爻爻喝杯茶',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: AppColors.learningText,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '打赏支持作者，予以鼓励',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.learningText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.local_cafe_outlined,
+              color: AppColors.learningBorder,
+            ),
+          ],
+        ),
+      );
+    }
+
+    final showIconRow = AppIconService.instance.isSupported;
+    final currentOption = AppIconService.instance.currentOption;
+    final topContent = Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      '请爻爻喝杯茶',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.learningText,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SupporterSealBadge(tipCount: tipCount, compact: true),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '爻爻记着这 $tipCount 杯茶呢 · 谢谢款待',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.learningText),
+              ),
+            ],
+          ),
+        ),
+        const Icon(Icons.local_cafe_outlined, color: AppColors.learningBorder),
+      ],
+    );
+
+    if (!showIconRow) {
+      return TactileCard(
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        color: AppColors.learningBg,
+        borderColor: AppColors.learningBorder,
+        shadowColor: AppColors.learningShadow,
+        radius: 18,
+        child: topContent,
+      );
+    }
+
     return TactileCard(
-      onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: EdgeInsets.zero,
+      clip: true,
       color: AppColors.learningBg,
       borderColor: AppColors.learningBorder,
       shadowColor: AppColors.learningShadow,
       radius: 18,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '请爻爻喝杯茶',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.learningText,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '打赏支持作者，予以鼓励',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.learningText,
-                  ),
-                ),
-              ],
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: topContent,
             ),
           ),
-          Icon(Icons.local_cafe_outlined, color: AppColors.learningBorder),
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: 16,
+            endIndent: 16,
+            color: AppColors.learningBorder.withValues(alpha: 0.25),
+          ),
+          GestureDetector(
+            key: const ValueKey('mine_app_icon_row'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showAppIconSheet(context, tipCount: tipCount),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 11, 12, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: AppColors.learningBorder.withValues(alpha: 0.35),
+                        width: 1,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(7),
+                      child: Image.asset(
+                        currentOption.previewAsset,
+                        width: 32,
+                        height: 32,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.medium,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '桌面图标 · ${currentOption.title}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.learningText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '换衣裳',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: AppColors.learningText,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: AppColors.learningBorder,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

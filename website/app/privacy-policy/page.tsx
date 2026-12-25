@@ -3,7 +3,7 @@ import { LegalDocument } from "../components/legal-document";
 import { siteConfig } from "../siteConfig";
 
 /** 本页更新日期。用户协议仍用 siteConfig.policyUpdatedAt。 */
-const privacyUpdatedAt = "2026-12-24";
+const privacyUpdatedAt = "2026-12-26";
 
 export const metadata: Metadata = {
   title: "隐私政策",
@@ -60,7 +60,7 @@ export default function PrivacyPolicyPage() {
       </p>
       <p>
         7. 自愿打赏与 Apple 应用内购买：本应用提供自愿的打赏，打赏是消耗型应用内购买（Consumable IAP），只表示对开发者的支持。
-        打不打赏完全由你决定，不打赏也可以使用全部学习功能。打赏不会解锁任何内容。
+        打不打赏完全由你决定，不打赏也可以使用全部学习功能。打赏不会解锁任何学习功能或课程内容，仅在本地提供致谢纪念外观（如熟客印记与桌面图标切换）。
         支付与交易由 Apple App Store（StoreKit）处理。本应用不收集、也不存储银行卡号、支付账号或账单信息。
         为了避免同一笔交易被重复记账，并记录本机的打赏次数，本应用只在你的设备本地保存必要的交易完成记录，包括交易编号和累计打赏次数，不会把这些记录上传到开发者的服务器。
         如果你导出学习数据备份，打赏过的情况下备份文件会附带这份本地打赏记录；备份经系统分享发出后如何保存，由接收方决定。

@@ -79,6 +79,9 @@ class TipLedger {
   static const countKey = 'tip_count';
   static const handledKey = 'tip_handled_purchases';
 
+  /// 本地打赏次数变化时递增，供「我的」等页面在后台历史同步后自动刷新。
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
   static Future<void>? _serial;
 
   static Future<T> _serialized<T>(Future<T> Function() action) async {
@@ -120,6 +123,7 @@ class TipLedger {
         handled.add(purchaseId);
         await prefs.setStringList(handledKey, handled);
       }
+      changes.value++;
       return next;
     });
   }
@@ -144,6 +148,7 @@ class TipLedger {
       final next = current + added;
       await prefs.setInt(countKey, next);
       await prefs.setStringList(handledKey, handled);
+      changes.value++;
       return next;
     });
   }
@@ -202,6 +207,9 @@ class TipLedger {
       if (!changed) return false;
       await prefs.setInt(countKey, nextCount);
       await prefs.setStringList(handledKey, mergedHandled);
+      if (nextCount != localCount) {
+        changes.value++;
+      }
       return true;
     });
   }

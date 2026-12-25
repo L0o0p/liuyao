@@ -2,9 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../services/app_icon_service.dart';
+import '../services/sfx_service.dart';
 import '../services/tip_jar.dart';
 import '../theme/app_theme.dart';
+import 'app_icon_sheet.dart';
 import 'coinny.dart';
 import 'tactile.dart';
 
@@ -45,13 +49,18 @@ class _TipJarSheetState extends State<TipJarSheet> {
   int _switchCount = 0;
   bool _baristaGaveUp = false;
   bool _userSwitched = false;
+  late TipPurchasePhase _lastPhase = _checkout.phase;
 
   @override
   void initState() {
     super.initState();
+    _lastPhase = _checkout.phase;
     _checkout.addListener(_onCheckout);
     _checkout.start();
     _initOpeningBubble();
+    AppIconService.instance.refresh().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _initOpeningBubble() async {
@@ -61,10 +70,13 @@ class _TipJarSheetState extends State<TipJarSheet> {
         _checkout.phase == TipPurchasePhase.thanks) {
       return;
     }
-    // 老熟客（已打赏过）打开弹窗时不主动弹纠正气泡；新用户首次打开轻轻提醒一句「这是大杯」。
     if (count == 0) {
       final idx = _selectedIndex.clamp(0, _checkout.products.length - 1);
       _showBaristaBubble(_checkout.products[idx].offer.baristaLine);
+    } else if (count >= 3) {
+      _showBaristaBubble('老主顾来啦，快请坐');
+    } else {
+      _showBaristaBubble('熟客来啦，今天喝点啥');
     }
   }
 
@@ -103,6 +115,15 @@ class _TipJarSheetState extends State<TipJarSheet> {
   }
 
   void _onCheckout() {
+    final currentPhase = _checkout.phase;
+    final enteredThanks =
+        _lastPhase != TipPurchasePhase.thanks &&
+        currentPhase == TipPurchasePhase.thanks;
+    _lastPhase = currentPhase;
+    if (enteredThanks) {
+      SfxService.instance.playCoin(rate: 1.12, volume: 0.7);
+      unawaited(HapticFeedback.mediumImpact());
+    }
     if (mounted) setState(() {});
   }
 
@@ -169,32 +190,146 @@ class _TipJarSheetState extends State<TipJarSheet> {
   }
 
   Widget _thanks(BuildContext context) {
+    final supporterIcons = [
+      for (final option in appIconOptions)
+        if (option.unlockRule == IconUnlockRule.tipSupporter) option,
+    ];
+    final canPickIcon = AppIconService.instance.isSupported;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Coinny(
-          size: 120,
-          mood: CoinnyMood.greet,
-          autoReplay: false,
-          semanticLabel: 'Coinny 挥手道谢',
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '谢谢你，爻爻记住了',
-          style: Theme.of(context).textTheme.titleLarge,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 16),
-        TactileCard(
-          onTap: () => Navigator.of(context).pop(),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          color: AppColors.cheese,
-          borderColor: AppColors.border,
-          shadowColor: AppColors.shadow,
-          child: Center(
-            child: Text('好', style: Theme.of(context).textTheme.titleMedium),
+        const Center(
+          child: Coinny(
+            size: 112,
+            mood: CoinnyMood.celebrate,
+            autoReplay: false,
+            semanticLabel: 'Coinny 挥手道谢',
           ),
         ),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            Text(
+              '谢谢你，爻爻记住了',
+              style: Theme.of(context).textTheme.titleLarge,
+              textAlign: TextAlign.center,
+            ),
+            SupporterSealBadge(tipCount: _checkout.tipCount),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: AppColors.learningBorder.withValues(alpha: 0.6),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.border.withValues(alpha: 0.08),
+                offset: const Offset(0, 3),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '茶寮回礼',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.learningText,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < supporterIcons.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 12),
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.border.withValues(alpha: 0.28),
+                          width: 1.1,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10.9),
+                        child: Image.asset(
+                          supporterIcons[i].previewAsset,
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.medium,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '无以为报，送你几身我的桌面新衣裳。',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: const Color(0xFF5A3E28),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (canPickIcon) ...[
+          TactileCard(
+            onTap: () =>
+                showAppIconSheet(context, tipCount: _checkout.tipCount),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            color: AppColors.cheese,
+            borderColor: AppColors.border,
+            shadowColor: AppColors.shadow,
+            child: Center(
+              child: Text(
+                '挑个桌面图标',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TactileCard(
+            onTap: () => Navigator.of(context).pop(),
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            color: AppColors.card,
+            borderColor: AppColors.border,
+            shadowColor: AppColors.border.withValues(alpha: 0.28),
+            child: Center(
+              child: Text('好', style: Theme.of(context).textTheme.titleMedium),
+            ),
+          ),
+        ] else
+          TactileCard(
+            onTap: () => Navigator.of(context).pop(),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            color: AppColors.cheese,
+            borderColor: AppColors.border,
+            shadowColor: AppColors.shadow,
+            child: Center(
+              child: Text('好', style: Theme.of(context).textTheme.titleMedium),
+            ),
+          ),
       ],
     );
   }
@@ -231,7 +366,7 @@ class _TipJarSheetState extends State<TipJarSheet> {
               ),
               const SizedBox(height: 10),
               Text(
-                '消耗型打赏，购买后不解锁任何内容，仅表示支持开发者。',
+                '消耗型打赏，购买后不解锁任何学习功能或课程内容，仅表示支持开发者。',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: const Color(0xFF6E5A48),
@@ -571,19 +706,25 @@ class _BaristaSpeechBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final longLine = text.length > 6;
     return CustomPaint(
       painter: const _BaristaBubblePainter(),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(13, 7, 13, 13),
+        padding: EdgeInsets.fromLTRB(
+          longLine ? 10 : 13,
+          7,
+          longLine ? 10 : 13,
+          13,
+        ),
         child: Text(
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: const Color(0xFF5A371B),
-            fontSize: 13.5,
+            fontSize: longLine ? 12.0 : 13.5,
             fontWeight: FontWeight.w700,
-            letterSpacing: 0.2,
+            letterSpacing: longLine ? 0.0 : 0.2,
           ),
         ),
       ),

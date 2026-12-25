@@ -6,6 +6,7 @@ import UserNotifications
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let sfxPlayer = NativeSfxPlayer()
+  private let appIconHandler = NativeAppIconHandler()
 
   override func application(
     _ application: UIApplication,
@@ -24,6 +25,13 @@ import UserNotifications
         binaryMessenger: registrar.messenger()
       )
       sfxPlayer.attach(to: channel)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LiuyaoAppIconPlugin") {
+      let channel = FlutterMethodChannel(
+        name: "liuyao/app_icon",
+        binaryMessenger: registrar.messenger()
+      )
+      appIconHandler.attach(to: channel)
     }
   }
 }
@@ -73,6 +81,58 @@ private final class NativeSfxPlayer {
       activePlayers.append(player)
     } catch {
       // 忽略解码或音频会话异常，不影响学习交互。
+    }
+  }
+}
+
+private final class NativeAppIconHandler {
+  func attach(to channel: FlutterMethodChannel) {
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "isSupported":
+        DispatchQueue.main.async {
+          result(UIApplication.shared.supportsAlternateIcons)
+        }
+      case "getAlternateIconName":
+        DispatchQueue.main.async {
+          result(UIApplication.shared.alternateIconName)
+        }
+      case "setAlternateIconName":
+        let args = call.arguments as? [String: Any]
+        let rawName = args?["iconName"] as? String
+        let target = (rawName?.isEmpty == false) ? rawName : nil
+        DispatchQueue.main.async {
+          guard UIApplication.shared.supportsAlternateIcons else {
+            result(
+              FlutterError(
+                code: "UNSUPPORTED",
+                message: "当前设备不支持更换应用图标",
+                details: nil
+              )
+            )
+            return
+          }
+          if UIApplication.shared.alternateIconName == target {
+            result(nil)
+            return
+          }
+          UIApplication.shared.setAlternateIconName(target) { error in
+            if let error = error {
+              result(
+                FlutterError(
+                  code: "ICON_CHANGE_FAILED",
+                  message: error.localizedDescription,
+                  details: nil
+                )
+              )
+            } else {
+              result(nil)
+            }
+          }
+        }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
     }
   }
 }

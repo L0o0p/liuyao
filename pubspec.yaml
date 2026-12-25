@@ -77,8 +77,10 @@ flutter:
     # Coinny 的 Rive 动画：idle、wave、celebrate，使用方式见 lib/widgets/coinny.dart。
     - assets/rive/coinny.riv
     # 动画加载前的占位图，分别对应 celebrate 和 idle 的第一帧。
+    - assets/icon.png
     - assets/images/coinny.png
     - assets/images/coinny_idle.png
+    - assets/images/app_icons/
     - assets/images/tip/
     - assets/images/zodiac/
     - assets/images/bagua/
