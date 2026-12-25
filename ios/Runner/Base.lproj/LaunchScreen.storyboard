@@ -13,22 +13,55 @@
                         <viewControllerLayoutGuide type="top" id="Ydg-fD-yQy"/>
                         <viewControllerLayoutGuide type="bottom" id="xbc-2k-c8Z"/>
                     </layoutGuides>
+                    <!-- 分层排版，适配任意屏幕比例：文字按比例居中，云朵和铜钱贴屏幕边缘。
+                         各层图片与 assets/splash.png 同高，因此高度和 frame 一致即可保持原图的纵向位置。 -->
                     <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchBackground" translatesAutoresizingMaskIntoConstraints="NO" id="tWc-Dq-wcI"/>
-                            <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" image="LaunchImage" translatesAutoresizingMaskIntoConstraints="NO" id="YRO-k0-Ey4"></imageView>
+                            <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="frm-SP-001" userLabel="Art Frame">
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="frm-SP-001" secondAttribute="height" multiplier="1536:2730" id="frm-AR-001"/>
+                                </constraints>
+                            </view>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="SplashContent" translatesAutoresizingMaskIntoConstraints="NO" id="cnt-SP-001"/>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="SplashCloudTop" translatesAutoresizingMaskIntoConstraints="NO" id="ctp-SP-001"/>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="SplashCloudMiddle" translatesAutoresizingMaskIntoConstraints="NO" id="cmd-SP-001"/>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="SplashCloudRight" translatesAutoresizingMaskIntoConstraints="NO" id="crt-SP-001"/>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="SplashCoins" translatesAutoresizingMaskIntoConstraints="NO" id="cns-SP-001"/>
                         </subviews>
-                        <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <color key="backgroundColor" red="0.99215686274509807" green="0.97647058823529409" blue="0.92941176470588238" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
-                            <constraint firstItem="YRO-k0-Ey4" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" id="3T2-ad-Qdv"/>
-                            <constraint firstItem="tWc-Dq-wcI" firstAttribute="bottom" secondItem="Ze5-6b-2t3" secondAttribute="bottom" id="RPx-PI-7Xg"/>
-                            <constraint firstItem="tWc-Dq-wcI" firstAttribute="top" secondItem="Ze5-6b-2t3" secondAttribute="top" id="SdS-ul-q2q"/>
-                            <constraint firstAttribute="trailing" secondItem="tWc-Dq-wcI" secondAttribute="trailing" id="Swv-Gf-Rwn"/>
-                            <constraint firstAttribute="trailing" secondItem="YRO-k0-Ey4" secondAttribute="trailing" id="TQA-XW-tRk"/>
-                            <constraint firstItem="YRO-k0-Ey4" firstAttribute="bottom" secondItem="Ze5-6b-2t3" secondAttribute="bottom" id="duK-uY-Gun"/>
-                            <constraint firstItem="tWc-Dq-wcI" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" id="kV7-tw-vXt"/>
-                            <constraint firstItem="YRO-k0-Ey4" firstAttribute="top" secondItem="Ze5-6b-2t3" secondAttribute="top" id="xPn-NY-SIU"/>
+                            <constraint firstItem="frm-SP-001" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="frm-CX-001"/>
+                            <constraint firstItem="frm-SP-001" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="frm-CY-001"/>
+                            <constraint firstItem="frm-SP-001" firstAttribute="width" relation="lessThanOrEqual" secondItem="Ze5-6b-2t3" secondAttribute="width" id="frm-WL-001"/>
+                            <constraint firstItem="frm-SP-001" firstAttribute="height" relation="lessThanOrEqual" secondItem="Ze5-6b-2t3" secondAttribute="height" id="frm-HL-001"/>
+                            <constraint firstItem="frm-SP-001" firstAttribute="width" secondItem="Ze5-6b-2t3" secondAttribute="width" priority="750" id="frm-WE-001"/>
+                            <constraint firstItem="frm-SP-001" firstAttribute="height" secondItem="Ze5-6b-2t3" secondAttribute="height" priority="750" id="frm-HE-001"/>
+
+                            <constraint firstItem="cnt-SP-001" firstAttribute="leading" secondItem="frm-SP-001" secondAttribute="leading" id="cnt-LE-001"/>
+                            <constraint firstItem="cnt-SP-001" firstAttribute="trailing" secondItem="frm-SP-001" secondAttribute="trailing" id="cnt-TR-001"/>
+                            <constraint firstItem="cnt-SP-001" firstAttribute="top" secondItem="frm-SP-001" secondAttribute="top" id="cnt-TP-001"/>
+                            <constraint firstItem="cnt-SP-001" firstAttribute="bottom" secondItem="frm-SP-001" secondAttribute="bottom" id="cnt-BT-001"/>
+
+                            <constraint firstItem="ctp-SP-001" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" id="ctp-LE-001"/>
+                            <constraint firstItem="ctp-SP-001" firstAttribute="centerY" secondItem="frm-SP-001" secondAttribute="centerY" id="ctp-CY-001"/>
+                            <constraint firstItem="ctp-SP-001" firstAttribute="height" secondItem="frm-SP-001" secondAttribute="height" id="ctp-HE-001"/>
+                            <constraint firstItem="ctp-SP-001" firstAttribute="width" secondItem="frm-SP-001" secondAttribute="width" multiplier="732:1536" id="ctp-WI-001"/>
+
+                            <constraint firstItem="cmd-SP-001" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" id="cmd-LE-001"/>
+                            <constraint firstItem="cmd-SP-001" firstAttribute="centerY" secondItem="frm-SP-001" secondAttribute="centerY" id="cmd-CY-001"/>
+                            <constraint firstItem="cmd-SP-001" firstAttribute="height" secondItem="frm-SP-001" secondAttribute="height" id="cmd-HE-001"/>
+                            <constraint firstItem="cmd-SP-001" firstAttribute="width" secondItem="frm-SP-001" secondAttribute="width" multiplier="608:1536" id="cmd-WI-001"/>
+
+                            <constraint firstItem="crt-SP-001" firstAttribute="trailing" secondItem="Ze5-6b-2t3" secondAttribute="trailing" id="crt-TR-001"/>
+                            <constraint firstItem="crt-SP-001" firstAttribute="centerY" secondItem="frm-SP-001" secondAttribute="centerY" id="crt-CY-001"/>
+                            <constraint firstItem="crt-SP-001" firstAttribute="height" secondItem="frm-SP-001" secondAttribute="height" id="crt-HE-001"/>
+                            <constraint firstItem="crt-SP-001" firstAttribute="width" secondItem="frm-SP-001" secondAttribute="width" multiplier="450:1536" id="crt-WI-001"/>
+
+                            <constraint firstItem="cns-SP-001" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" id="cns-LE-001"/>
+                            <constraint firstItem="cns-SP-001" firstAttribute="bottom" secondItem="Ze5-6b-2t3" secondAttribute="bottom" id="cns-BT-001"/>
+                            <constraint firstItem="cns-SP-001" firstAttribute="height" secondItem="frm-SP-001" secondAttribute="height" id="cns-HE-001"/>
+                            <constraint firstItem="cns-SP-001" firstAttribute="width" secondItem="frm-SP-001" secondAttribute="width" multiplier="760:1536" id="cns-WI-001"/>
                         </constraints>
                     </view>
                 </viewController>
@@ -38,7 +71,10 @@
         </scene>
     </scenes>
     <resources>
-        <image name="LaunchImage" width="1536" height="2730"/>
-        <image name="LaunchBackground" width="1" height="1"/>
+        <image name="SplashContent" width="1536" height="2730"/>
+        <image name="SplashCloudTop" width="732" height="2730"/>
+        <image name="SplashCloudMiddle" width="608" height="2730"/>
+        <image name="SplashCloudRight" width="450" height="2730"/>
+        <image name="SplashCoins" width="760" height="2730"/>
     </resources>
 </document>

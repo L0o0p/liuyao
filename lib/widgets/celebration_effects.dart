@@ -387,6 +387,7 @@ class _TwoStageCelebrationLayoutState extends State<TwoStageCelebrationLayout>
 
     return Scaffold(
       body: AppBackground(
+        constrainContent: false,
         child: controller == null
             ? buildFrame(1.0, 1.0)
             : AnimatedBuilder(

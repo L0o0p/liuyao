@@ -7,12 +7,72 @@ import '../theme/app_theme.dart';
 /// 浅绿底加圆点纹理的页面背景。
 class AppBackground extends StatelessWidget {
   final Widget child;
+  final bool constrainContent;
 
-  const AppBackground({super.key, required this.child});
+  const AppBackground({
+    super.key,
+    required this.child,
+    this.constrainContent = true,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: const _DotPainter(), child: child);
+    return CustomPaint(
+      painter: const _DotPainter(),
+      child: constrainContent ? AppContent(child: child) : child,
+    );
+  }
+}
+
+/// 按窗口可用宽度布局，兼容 iPad 横竖屏和分屏。
+/// 背景铺满窗口，阅读、答题和地图内容保持合适的行宽。
+class AppContent extends StatelessWidget {
+  static const maxWidth = 760.0;
+
+  final Widget child;
+
+  const AppContent({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: maxWidth),
+        child: SizedBox(width: double.infinity, child: child),
+      ),
+    );
+  }
+}
+
+/// 短边不小于 600 视为平板。下面两项调整只对平板生效，手机布局不变。
+bool isTabletWindow(BuildContext context) =>
+    MediaQuery.sizeOf(context).shortestSide >= 600;
+
+/// 平板窗口高时把题卡往下放一些，避免内容全挤在屏幕上半部分。
+/// 按窗口高度而不是内容高度算，答题后反馈展开时题目不会跳动。
+double tabletTopInset(BuildContext context) {
+  if (!isTabletWindow(context)) return 0;
+  return math.max(0, (MediaQuery.sizeOf(context).height - 750) * 0.45);
+}
+
+/// 方形图示在宽栏里会跟着变得很高。平板上按窗口高度收窄，
+/// 横屏时给口诀和底部按钮留出位置。
+class FigureBounds extends StatelessWidget {
+  final Widget child;
+
+  const FigureBounds({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isTabletWindow(context)) return child;
+    final height = MediaQuery.sizeOf(context).height;
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: math.max(360, height * 0.47)),
+        child: child,
+      ),
+    );
   }
 }
 

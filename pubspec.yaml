@@ -142,7 +142,9 @@ flutter_native_splash:
   image: assets/splash.png
   
   android: true
-  ios: true
+  # iOS 启动页是手工维护的分层 LaunchScreen.storyboard（适配 iPad 各种比例），
+  # 不要让生成器覆盖。改 assets/splash.png 后需同步更新 Assets.xcassets 里的 Splash* 图层。
+  ios: false
   web: false
   
   # Android 12+ 配置

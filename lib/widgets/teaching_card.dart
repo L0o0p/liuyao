@@ -28,6 +28,7 @@ class TeachingCard extends StatelessWidget {
           children: [
             Expanded(
               child: SingleChildScrollView(
+                padding: EdgeInsets.only(top: tabletTopInset(context)),
                 child: TactileCard(
                   padding: const EdgeInsets.all(20),
                   shadowColor: AppColors.border,

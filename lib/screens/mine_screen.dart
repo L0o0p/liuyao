@@ -317,82 +317,130 @@ class _MineScreenState extends State<MineScreen> {
   Widget build(BuildContext context) {
     final weak = _weakPoints();
     final scheme = Theme.of(context).colorScheme;
+    final size = MediaQuery.sizeOf(context);
+    // 平板横屏单栏时下半部分卡片要滚动才看得到，改成左右两栏。
+    final twoColumns =
+        isTabletWindow(context) &&
+        size.width > size.height &&
+        size.width >= 1000;
+    final page = SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
+            child: Row(
+              children: [
+                RoundIconButton(
+                  icon: Icons.arrow_back,
+                  tooltip: '返回',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '我的',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.headlineMedium?.copyWith(color: scheme.primary),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _buildCards(context, weak, twoColumns: twoColumns),
+          ),
+        ],
+      ),
+    );
     return Scaffold(
       body: AppBackground(
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
-                child: Row(
-                  children: [
-                    RoundIconButton(
-                      icon: Icons.arrow_back,
-                      tooltip: '返回',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '我的',
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(color: scheme.primary),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : ListView(
-                        padding: EdgeInsets.fromLTRB(
-                          20,
-                          12,
-                          20,
-                          16 + MediaQuery.paddingOf(context).bottom,
-                        ),
-                        children: [
-                          _MilestonesCard(completed: _completed),
-                          const SizedBox(height: 16),
-                          _WeakPointsCard(
-                            items: weak,
-                            onPractice: () =>
-                                _practiceWeak([for (final w in weak) w.key]),
-                          ),
-                          const SizedBox(height: 16),
-                          _SettingsCard(
-                            reminder: _reminder,
-                            cards: _cards,
-                            studiedToday: _studiedToday,
-                            reminderBusy: _reminderBusy,
-                            transferring: _transferring,
-                            onReminderEnabled: _setReminderEnabled,
-                            onPickTime: _pickReminderTime,
-                            onExport: _exportLearningData,
-                            onImport: _importLearningData,
-                            analyticsEnabled: _analyticsEnabled,
-                            analyticsBusy: _analyticsBusy,
-                            onAnalyticsEnabled: _setAnalyticsEnabled,
-                            onClearAnalytics: _clearAnalytics,
-                          ),
-                          const SizedBox(height: 8),
-                          Center(
-                            child: TextButton(
-                              onPressed: _clearAll,
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.wrong,
-                              ),
-                              child: const Text('清空全部卡片'),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          _TipJarCard(onTap: _openTipJar),
-                        ],
-                      ),
-              ),
-            ],
+        constrainContent: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: twoColumns ? 1120 : AppContent.maxWidth,
+            ),
+            child: page,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCards(
+    BuildContext context,
+    List<_WeakItem> weak, {
+    required bool twoColumns,
+  }) {
+    final progress = <Widget>[
+      _MilestonesCard(completed: _completed),
+      const SizedBox(height: 16),
+      _WeakPointsCard(
+        items: weak,
+        onPractice: () => _practiceWeak([for (final w in weak) w.key]),
+      ),
+    ];
+    final settings = <Widget>[
+      _SettingsCard(
+        reminder: _reminder,
+        cards: _cards,
+        studiedToday: _studiedToday,
+        reminderBusy: _reminderBusy,
+        transferring: _transferring,
+        onReminderEnabled: _setReminderEnabled,
+        onPickTime: _pickReminderTime,
+        onExport: _exportLearningData,
+        onImport: _importLearningData,
+        analyticsEnabled: _analyticsEnabled,
+        analyticsBusy: _analyticsBusy,
+        onAnalyticsEnabled: _setAnalyticsEnabled,
+        onClearAnalytics: _clearAnalytics,
+      ),
+      const SizedBox(height: 8),
+      Center(
+        child: TextButton(
+          onPressed: _clearAll,
+          style: TextButton.styleFrom(foregroundColor: AppColors.wrong),
+          child: const Text('清空全部卡片'),
+        ),
+      ),
+      const SizedBox(height: 16),
+      _TipJarCard(onTap: _openTipJar),
+    ];
+    final padding = EdgeInsets.fromLTRB(
+      20,
+      12,
+      20,
+      16 + MediaQuery.paddingOf(context).bottom,
+    );
+    if (!twoColumns) {
+      return ListView(
+        padding: padding,
+        children: [...progress, const SizedBox(height: 16), ...settings],
+      );
+    }
+    return SingleChildScrollView(
+      padding: padding,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: progress,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: settings,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -540,11 +588,7 @@ class _StageLine extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        TactileProgressBar(
-          value: ratio,
-          color: fill,
-          height: 14,
-        ),
+        TactileProgressBar(value: ratio, color: fill, height: 14),
       ],
     );
   }
@@ -696,7 +740,7 @@ class _SettingsCard extends StatelessWidget {
         ? (slots.isEmpty
               ? '接下来没有需要提醒的复习。'
               : describeReminderSlot(slots.first, now))
-        : '到点提醒复习，只登记在这台手机上。';
+        : '到点提醒复习，只登记在这台设备上。';
     return TactileCard(
       padding: EdgeInsets.zero,
       clip: true,
