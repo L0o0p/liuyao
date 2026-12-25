@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- 艮 · 山：赭石山岩圆章 + 三峰山峦 -->
+  <circle cx="50" cy="53" r="41" fill="#5B3A1F" />
+  <circle cx="50" cy="48" r="41" fill="#E39A6B" stroke="#5B3A1F" stroke-width="5" />
+  <path
+    d="M21 66 L35 44 L42.5 51 L52 26 L63.5 45 L69 39 L79 66 Z"
+    fill="#FBF1DC"
+    stroke="#FBF1DC"
+    stroke-width="2.8"
+    stroke-linejoin="round"
+  />
+  <!-- 主峰雪线/山脊镂空，呼应五行土图标的笔触 -->
+  <path
+    d="M52 31 L47.5 42 L50.8 39 L53.5 42.5 L56.5 38 L59 40.5 Z"
+    fill="#E39A6B"
+  />
+</svg>

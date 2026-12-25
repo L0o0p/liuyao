@@ -5,11 +5,17 @@ import 'package:flutter/services.dart';
 import '../models/question.dart';
 import '../services/sfx_service.dart';
 import '../theme/app_theme.dart';
+import 'ba_gua_icon.dart';
 import 'choice_label.dart';
 import 'coinny.dart';
 import 'gua_diagram.dart';
 import 'tactile.dart';
 import 'yao_gua_icon.dart';
+
+Widget? _optionLeading(String option, {double? size}) {
+  return YaoGuaFishIcon.forOption(option, size: size ?? 24) ??
+      BaGuaIcon.forOption(option, size: size ?? 28);
+}
 
 class FlipCard extends StatefulWidget {
   final Question question;
@@ -225,7 +231,7 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
                   animate: animate,
                   child: _OptionButton(
                     label: choiceLabel(option),
-                    leading: YaoGuaFishIcon.forOption(option),
+                    leading: _optionLeading(option),
                     compact: isSmallScreen,
                     state: !hasAnswered
                         ? _OptionState.idle
@@ -243,7 +249,7 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
               _Feedback(
                 correct: isCorrect,
                 answer: choiceLabel(widget.question.correctAnswer),
-                answerIcon: YaoGuaFishIcon.forOption(
+                answerIcon: _optionLeading(
                   widget.question.correctAnswer,
                   size: 22,
                 ),

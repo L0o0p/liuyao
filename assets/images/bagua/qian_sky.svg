@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- 乾 · 天：暖金色圆章 + 太阳与祥云 -->
+  <circle cx="50" cy="53" r="41" fill="#5B3A1F" />
+  <circle cx="50" cy="48" r="41" fill="#F5C24F" stroke="#5B3A1F" stroke-width="5" />
+  <!-- 太阳 -->
+  <circle cx="50" cy="37" r="11" fill="#FBF1DC" />
+  <g stroke="#FBF1DC" stroke-width="4.5" stroke-linecap="round">
+    <line x1="50" y1="16" x2="50" y2="21" />
+    <line x1="33" y1="23" x2="36.5" y2="26.5" />
+    <line x1="67" y1="23" x2="63.5" y2="26.5" />
+    <line x1="27" y1="37" x2="32" y2="37" />
+    <line x1="68" y1="37" x2="73" y2="37" />
+  </g>
+  <!-- 云朵 -->
+  <path
+    d="M27 65 H71 C76.5 65 80 61 80 56 C80 51.3 76.5 47.6 71.8 47.3 C70.5 41.2 65.2 37 58.8 37 C54 37 49.8 39.6 47.6 43.5 C46 42.6 44.1 42 42 42 C36.2 42 31.6 46.4 31.2 52 C27 52.6 23.8 56 23.8 60.2 C23.8 63.2 25.2 65 27 65 Z"
+    fill="#FBF1DC"
+    stroke="#F5C24F"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+</svg>

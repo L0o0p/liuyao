@@ -12,8 +12,10 @@ import 'package:liuyao/models/srs_card.dart';
 import 'package:liuyao/services/review_planner.dart';
 import 'package:liuyao/theme/app_theme.dart';
 import 'package:liuyao/widgets/atlas_table_view.dart';
+import 'package:liuyao/widgets/ba_gua_icon.dart';
 import 'package:liuyao/widgets/flip_card.dart';
 import 'package:liuyao/widgets/gua_diagram.dart';
+import 'package:liuyao/widgets/wu_xing_diagram.dart';
 
 void main() {
   test('全部 64 卦的寻世诀与认宫诀实时推算和八宫表完全一致', () {
@@ -55,9 +57,18 @@ void main() {
       'yaogua_lines', // 旧版节点 id 残留在记录里
     };
     expect(LessonPath.current(completed)?.id, 'bagua');
-    expect(LessonPath.isUnlocked(LessonPath.byId('guagong')!, completed), isTrue);
-    expect(LessonPath.isUnlocked(LessonPath.byId('liuqin')!, completed), isTrue);
-    expect(LessonPath.isUnlocked(LessonPath.byId('wangxiang')!, completed), isTrue);
+    expect(
+      LessonPath.isUnlocked(LessonPath.byId('guagong')!, completed),
+      isTrue,
+    );
+    expect(
+      LessonPath.isUnlocked(LessonPath.byId('liuqin')!, completed),
+      isTrue,
+    );
+    expect(
+      LessonPath.isUnlocked(LessonPath.byId('wangxiang')!, completed),
+      isTrue,
+    );
   });
 
   testWidgets('八经卦、纳甲、寻世应、寻找卦宫的做题卡都带卦象图示', (tester) async {
@@ -89,6 +100,41 @@ void main() {
       );
       expect(find.byType(QuestionGuaVisual), findsOneWidget, reason: q.itemKey);
     }
+  });
+
+  testWidgets('八经卦选项左侧带圆章，离坎复用五行火水图标', (tester) async {
+    Future<void> pumpTrigram(String trigram) async {
+      final question = KnowledgeCatalog.baGuaQuestion(
+        trigram: trigram,
+        random: Random(1),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(body: FlipCard(question: question)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BaGuaIcon), findsNWidgets(question.options.length));
+    }
+
+    await pumpTrigram('离');
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is WuXingGlyph && widget.element == WuXingElement.fire,
+      ),
+      findsOneWidget,
+    );
+
+    await pumpTrigram('坎');
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is WuXingGlyph && widget.element == WuXingElement.water,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('八经卦与纳甲手册渲染专属图谱组件', (tester) async {
