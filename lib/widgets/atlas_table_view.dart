@@ -383,7 +383,7 @@ class JointLookupCard extends StatelessWidget {
         children: [
           SectionTitle(title: table.title),
           const SizedBox(height: 12),
-          const DiZhiPalmChart(),
+          const FigureBounds(child: DiZhiPalmChart()),
         ],
       ),
     );
@@ -448,40 +448,8 @@ class AtlasTableView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (table.title == '铜钱结果') return const YaoGuaCoinList();
     if (table.title == '装爻顺序') return const YaoGuaOrderList();
-    if (table.title == '五行相生') {
-      return const WuXingDiagram(relation: WuXingRelation.sheng);
-    }
-    if (table.title == '五行相克') {
-      return const WuXingDiagram(relation: WuXingRelation.ke);
-    }
-    if (_isTianGanYinYang(table)) {
-      return TianGanYinYangChart(
-        stems: {for (final row in table.rows) row.first},
-      );
-    }
-    if (_isTianGanDirection(table)) {
-      return const TianGanDirectionChart();
-    }
-    if (_isDiZhiYinYang(table)) {
-      return DiZhiYinYangChart(
-        branches: {for (final row in table.rows) row.first},
-      );
-    }
-    if (_isDiZhiDirection(table)) {
-      return const DiZhiDirectionChart();
-    }
-    if (_isDiZhiMonth(table)) {
-      return const DiZhiMonthChart();
-    }
-    if (_isDiZhiClock(table)) {
-      return const DiZhiTimeChart();
-    }
-    if (table.title == '十二支指诀') {
-      return const DiZhiPalmChart();
-    }
-    if (table.title == '六合') {
-      return const DiZhiLiuHeChart();
-    }
+    final figure = _figure();
+    if (figure != null) return FigureBounds(child: figure);
     final scheme = Theme.of(context).colorScheme;
     final columnCount = table.columns.length;
     final headerStyle = Theme.of(
@@ -551,6 +519,45 @@ class AtlasTableView extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// 用图示代替对照表的几课；其余返回 null。
+  Widget? _figure() {
+    if (table.title == '五行相生') {
+      return const WuXingDiagram(relation: WuXingRelation.sheng);
+    }
+    if (table.title == '五行相克') {
+      return const WuXingDiagram(relation: WuXingRelation.ke);
+    }
+    if (_isTianGanYinYang(table)) {
+      return TianGanYinYangChart(
+        stems: {for (final row in table.rows) row.first},
+      );
+    }
+    if (_isTianGanDirection(table)) {
+      return const TianGanDirectionChart();
+    }
+    if (_isDiZhiYinYang(table)) {
+      return DiZhiYinYangChart(
+        branches: {for (final row in table.rows) row.first},
+      );
+    }
+    if (_isDiZhiDirection(table)) {
+      return const DiZhiDirectionChart();
+    }
+    if (_isDiZhiMonth(table)) {
+      return const DiZhiMonthChart();
+    }
+    if (_isDiZhiClock(table)) {
+      return const DiZhiTimeChart();
+    }
+    if (table.title == '十二支指诀') {
+      return const DiZhiPalmChart();
+    }
+    if (table.title == '六合') {
+      return const DiZhiLiuHeChart();
+    }
+    return null;
   }
 
   BoxDecoration _rowDecoration(ColorScheme scheme, String lead) {

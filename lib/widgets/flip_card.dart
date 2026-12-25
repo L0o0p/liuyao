@@ -176,8 +176,15 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
     final verticalSpacing = isSmallScreen ? 16.0 : 24.0;
     final animate = _shouldAnimate(context);
 
+    final padding = isSmallScreen ? 12.0 : 16.0;
+
     final content = SingleChildScrollView(
-      padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
+      padding: EdgeInsets.fromLTRB(
+        padding,
+        padding + tabletTopInset(context),
+        padding,
+        padding,
+      ),
       child: TactileCard(
         padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
         shadowColor: AppColors.border,

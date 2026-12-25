@@ -280,6 +280,8 @@ ThemeData buildAppTheme() {
         side: const BorderSide(color: AppColors.border, width: 2),
       ),
       titleTextStyle: text.headlineSmall?.copyWith(color: _scheme.primary),
+      // 平板上弹窗默认几乎占满整屏，限制阅读行宽。
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: _scheme.surface,
