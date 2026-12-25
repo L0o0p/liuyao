@@ -393,28 +393,20 @@ List<LessonUnit> _buildUnits() {
 
   unit(
     'yaogua_kongwang',
-    '摇卦与空亡',
-    ['yaogua', 'kongwang'],
+    '摇卦、八卦与空亡',
+    ['yaogua', 'bagua', 'kongwang'],
     [
       _LessonDraft(
         id: 'yaogua_coins',
-        title: '铜钱四种结果',
+        title: '铜钱摇卦',
         itemKeys: [
           for (final outcome in yaoGuaOutcomes)
             '${KnowledgeCatalog.yaoGuaType}:${outcome.name}',
         ],
-        tables: [_table(yaoGua, '铜钱结果')],
-        mnemonic: '三背老阳，两背一字少阴，一背两字少阳，三字老阴。',
+        tables: yaoGua.tables,
+        mnemonic: yaoGuaMnemonic,
       ),
-      _LessonDraft(
-        id: 'yaogua_lines',
-        title: '六次装爻',
-        itemKeys: [
-          for (final yao in yaoLineNames) '${KnowledgeCatalog.yaoGuaType}:$yao',
-        ],
-        tables: [_table(yaoGua, '装爻顺序')],
-        mnemonic: '从下往上装：第一次初爻，第二次二爻，依次到第六次上爻。',
-      ),
+      _fromGroup('bagua'),
       _fromGroup('kongwang'),
     ],
   );
@@ -452,8 +444,13 @@ List<LessonUnit> _buildUnits() {
   unit(
     'zhuanggua',
     '装卦',
-    ['guagong', 'shiying', 'liuqin'],
-    [_fromGroup('guagong'), _fromGroup('shiying'), _fromGroup('liuqin')],
+    ['najia', 'shiying', 'guagong', 'liuqin'],
+    [
+      _fromGroup('najia'),
+      _fromGroup('shiying'),
+      _fromGroup('guagong'),
+      _fromGroup('liuqin'),
+    ],
   );
 
   unit(

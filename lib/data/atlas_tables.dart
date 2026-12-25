@@ -1,3 +1,4 @@
+import 'ba_gua.dart';
 import 'di_zhi.dart';
 import 'gua_data.dart';
 import 'gua_gong.dart';
@@ -45,10 +46,12 @@ List<AtlasChapter> buildAtlasChapters() {
     xingChongHeHaiAtlas(),
     changShengAtlas(),
     yaoGuaAtlas(),
+    baGuaAtlas(),
     kongWangAtlas(),
     guaAtlas(),
-    guaGongAtlas(),
+    naJiaAtlas(),
     shiYingAtlas(),
+    guaGongAtlas(),
     liuQinAtlas(),
     yongShenAtlas(),
     wangXiangAtlas(),
@@ -280,11 +283,59 @@ AtlasChapter yaoGuaAtlas() {
   );
 }
 
+AtlasChapter baGuaAtlas() {
+  return AtlasChapter(
+    title: '八经卦与成卦',
+    summary: baGuaMnemonic,
+    tables: [
+      AtlasTable(
+        title: '八经卦',
+        columns: ['卦', '象', '符号', '口诀', '五行'],
+        rows: [
+          for (final info in baGuaList)
+            [info.name, info.nature, info.symbol, info.mnemonic, info.wuXing],
+        ],
+      ),
+    ],
+  );
+}
+
+AtlasChapter naJiaAtlas() {
+  return AtlasChapter(
+    title: '纳甲装地支',
+    summary: naJiaMnemonic,
+    tables: [
+      AtlasTable(
+        title: '纳甲装地支',
+        columns: ['经卦', '阴阳', '下卦（初二三爻）', '上卦（四五上爻）'],
+        rows: [
+          for (final info in baGuaList)
+            [
+              info.fullLabel,
+              info.isYang ? '阳顺' : '阴逆',
+              info.innerZhi.join(' '),
+              info.outerZhi.join(' '),
+            ],
+        ],
+      ),
+    ],
+  );
+}
+
 AtlasChapter guaGongAtlas() {
   return AtlasChapter(
     title: '寻找卦宫',
-    summary: '八宫顺序是乾、坤、震、巽、坎、离、艮、兑。每宫从本宫数到归魂。',
+    summary: renGongMnemonic,
     tables: [
+      const AtlasTable(
+        title: '认宫诀',
+        columns: ['世次', '认宫法'],
+        rows: [
+          ['本宫 / 一世 / 二世 / 三世', '一二三六外卦宫（上卦即卦宫）'],
+          ['四世 / 五世 / 游魂', '四五游魂内变更（下卦三爻全反）'],
+          ['归魂', '归魂内卦是本宫（下卦即卦宫）'],
+        ],
+      ),
       AtlasTable(
         title: '八宫卦序',
         columns: ['宫', '八卦'],
@@ -301,8 +352,22 @@ AtlasChapter shiYingAtlas() {
   final names = getAllGuaNames();
   return AtlasChapter(
     title: '寻世应',
-    summary: '先看卦在本宫里排第几，再按世次定世爻，应爻隔两位。',
+    summary: xunShiMnemonic,
     tables: [
+      const AtlasTable(
+        title: '寻世诀',
+        columns: ['上下卦对比', '世次', '世应位置'],
+        rows: [
+          ['天地人全同', '本宫（六世）', '世上爻，应三爻'],
+          ['仅地爻不同', '一世', '世初爻，应四爻'],
+          ['仅天爻相同', '二世', '世二爻，应五爻'],
+          ['天地人全异', '三世', '世三爻，应上爻'],
+          ['仅地爻相同', '四世', '世四爻，应初爻'],
+          ['仅天爻不同', '五世', '世五爻，应二爻'],
+          ['仅人爻相同', '游魂', '世四爻，应初爻'],
+          ['仅人爻不同', '归魂', '世三爻，应上爻'],
+        ],
+      ),
       AtlasTable(
         title: '世次',
         columns: ['世次', '世爻', '应爻'],

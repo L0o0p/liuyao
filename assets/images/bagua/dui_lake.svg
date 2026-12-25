@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- 兑 · 泽：青碧湖泽圆章 + 水滴与双层涟漪 -->
+  <circle cx="50" cy="53" r="41" fill="#5B3A1F" />
+  <circle cx="50" cy="48" r="41" fill="#58B8B0" stroke="#5B3A1F" stroke-width="5" />
+  <!-- 上方悬滴，区分于坎水的奔涌浪花 -->
+  <path
+    d="M50 19 C50 19 60 31.5 60 38.5 C60 44 55.5 48 50 48 C44.5 48 40 44 40 38.5 C40 31.5 50 19 50 19 Z"
+    fill="#FBF1DC"
+  />
+  <!-- 外圈涟漪 -->
+  <path
+    d="M24 58 C27 66 37 71 50 71 C63 71 73 66 76 58"
+    fill="none"
+    stroke="#FBF1DC"
+    stroke-width="5"
+    stroke-linecap="round"
+  />
+  <!-- 内圈涟漪 -->
+  <ellipse
+    cx="50"
+    cy="59"
+    rx="15"
+    ry="4.8"
+    fill="none"
+    stroke="#FBF1DC"
+    stroke-width="4.2"
+  />
+</svg>

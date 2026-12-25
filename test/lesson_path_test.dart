@@ -12,9 +12,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('14 个单元、60 个节点，每条知识点恰好属于一个普通课', () {
+  test('14 个单元、61 个节点，每条知识点恰好属于一个普通课', () {
     expect(LessonPath.units, hasLength(14));
-    expect(LessonPath.lessons, hasLength(60));
+    expect(LessonPath.lessons, hasLength(61));
     final owners = <String, List<String>>{};
     for (final lesson in LessonPath.lessons) {
       for (final key in lesson.itemKeys) {

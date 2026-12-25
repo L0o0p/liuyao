@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models/question.dart';
 import '../services/rule_functions.dart';
+import 'ba_gua.dart';
 import 'di_zhi.dart';
 import 'gua_data.dart';
 import 'gua_gong.dart';
@@ -93,8 +94,14 @@ class KnowledgeCatalog {
   /// 算空亡的复习卡挂在六旬上。出题每次从这一旬里另抽一个日柱。
   static const String kongWangType = 'kongwang';
 
-  /// 摇卦方法。四种铜钱结果和六次装爻的位置各记一条。
+  /// 摇卦方法。四种铜钱结果各记一条。
   static const String yaoGuaType = 'yaogua';
+
+  /// 八经卦与成卦。八个经卦各记一条，出题附三爻卦象。
+  static const String baGuaType = 'bagua';
+
+  /// 纳甲装地支。八个经卦各记一条，出题每次另抽一个内外爻位。
+  static const String naJiaType = 'najia';
 
   /// 寻找卦宫的复习卡挂在八宫上。出题每次从这一宫里另抽一卦。
   static const String guaGongType = 'gong';
@@ -137,8 +144,10 @@ class KnowledgeCatalog {
     changShengStartType: '十二长生起点',
     kongWangType: '算空亡',
     yaoGuaType: '摇卦方法',
+    baGuaType: '八经卦与成卦',
     'gua_to_xiang': '六十四卦',
     'xiang_to_gua': '六十四卦',
+    naJiaType: '纳甲装地支',
     guaGongType: '寻找卦宫',
     shiYingType: '寻世应',
     liuQinType: '寻六亲',
@@ -231,6 +240,12 @@ class KnowledgeCatalog {
       throw Exception('Unknown question: $questionType:$input');
     }
     final rng = random ?? Random();
+    if (questionType == baGuaType) {
+      return baGuaQuestion(trigram: input, random: rng);
+    }
+    if (questionType == naJiaType) {
+      return naJiaQuestion(trigram: input, random: rng);
+    }
     if (questionType == kongWangType) {
       return kongWangQuestion(xun: input, random: rng);
     }
@@ -304,6 +319,57 @@ class KnowledgeCatalog {
       questionType: ruleType,
       input: ruleType == changShengStartType ? element : stage,
       context: {'riZhi': riZhi, 'yaoZhi': yaoZhi},
+    );
+  }
+
+  /// 八经卦认卦题。题面附带三爻卦象图。
+  static Question baGuaQuestion({required String trigram, Random? random}) {
+    final item = find(baGuaType, trigram);
+    final info = baGuaByName(trigram);
+    if (item == null || info == null) {
+      throw ArgumentError('无法生成八经卦题目: $trigram');
+    }
+    final rng = random ?? Random();
+    return Question(
+      text: item.text,
+      options: _options(item.correctAnswer, item.distractors, rng),
+      correctAnswer: item.correctAnswer,
+      questionType: baGuaType,
+      input: trigram,
+      context: {'trigram': trigram},
+    );
+  }
+
+  /// 纳甲装地支推算题。卡片记在经卦上，题面任抽一个内外爻位。
+  static Question naJiaQuestion({
+    required String trigram,
+    int? yaoIndex,
+    Random? random,
+  }) {
+    final item = find(naJiaType, trigram);
+    final info = baGuaByName(trigram);
+    if (item == null || info == null) {
+      throw ArgumentError('无法生成纳甲题目: $trigram');
+    }
+    final rng = random ?? Random();
+    final index = yaoIndex ?? rng.nextInt(6);
+    if (index < 0 || index >= 6) {
+      throw RangeError.range(index, 0, 5, 'yaoIndex');
+    }
+    final answer = info.zhiAt(index);
+    final half = index < 3 ? '下卦' : '上卦';
+    // 同阴阳属性的地支共 6 个，拿其余 5 个作干扰项，避免仅凭阴阳猜出答案。
+    final samePolarity = [
+      for (var i = info.isYang ? 0 : 1; i < diZhiCycle.length; i += 2)
+        diZhiCycle[i],
+    ];
+    return Question(
+      text: '$half为${info.fullLabel}，${yaoPositionNames[index]}装什么地支？',
+      options: _options(answer, _without(samePolarity, answer), rng),
+      correctAnswer: answer,
+      questionType: naJiaType,
+      input: trigram,
+      context: {'trigram': trigram, 'yaoIndex': '$index'},
     );
   }
 
@@ -807,15 +873,29 @@ List<KnowledgeItem> _buildItems() {
       ),
     );
   }
-  for (var i = 0; i < yaoLineNames.length; i++) {
-    final yao = yaoLineNames[i];
+
+  final trigramLabels = baGuaLabels();
+  for (final info in baGuaList) {
     add(
       KnowledgeItem(
-        questionType: KnowledgeCatalog.yaoGuaType,
-        input: yao,
-        correctAnswer: yao,
-        text: '第${yaoGuaOrdinals[i]}次摇出的爻装在哪？',
-        distractors: _without(yaoLineNames, yao),
+        questionType: KnowledgeCatalog.baGuaType,
+        input: info.name,
+        correctAnswer: info.fullLabel,
+        text: '这个三爻卦象是哪一卦？',
+        distractors: _without(trigramLabels, info.fullLabel),
+      ),
+    );
+  }
+
+  for (final info in baGuaList) {
+    final answer = info.innerZhi.first;
+    add(
+      KnowledgeItem(
+        questionType: KnowledgeCatalog.naJiaType,
+        input: info.name,
+        correctAnswer: answer,
+        text: '下卦为${info.fullLabel}，初爻装什么地支？',
+        distractors: _without(diZhiCycle, answer),
       ),
     );
   }
@@ -1032,10 +1112,19 @@ List<StudyModule> _buildModules() {
     StudyModule(
       id: 'yaogua',
       name: '摇卦方法',
-      subtitle: '铜钱的四种结果，以及六次从下往上装爻',
+      subtitle: '铜钱的四种结果与从下往上装爻',
       icon: Icons.toll,
       color: Colors.orange,
       questionTypes: [KnowledgeCatalog.yaoGuaType],
+      firstRound: FirstRoundKind.eachItem,
+    ),
+    StudyModule(
+      id: 'bagua',
+      name: '八经卦与成卦',
+      subtitle: '认出三爻经卦，由上下卦合出六十四卦',
+      icon: Icons.view_agenda,
+      color: Colors.teal,
+      questionTypes: [KnowledgeCatalog.baGuaType],
       firstRound: FirstRoundKind.eachItem,
     ),
     StudyModule(
@@ -1056,6 +1145,15 @@ List<StudyModule> _buildModules() {
       questionTypes: ['gua_to_xiang', 'xiang_to_gua'],
       firstRound: FirstRoundKind.guaAlternating,
       partSize: 16,
+    ),
+    StudyModule(
+      id: 'najia',
+      name: '纳甲装地支',
+      subtitle: '按阳顺阴逆给内外卦六个爻配上地支',
+      icon: Icons.format_list_numbered,
+      color: Colors.indigo,
+      questionTypes: [KnowledgeCatalog.naJiaType],
+      firstRound: FirstRoundKind.eachItem,
     ),
     StudyModule(
       id: 'guagong',
@@ -1116,8 +1214,10 @@ List<StudyModule> _buildModules() {
         'hechong',
         'shierchangsheng',
         'yaogua',
+        'bagua',
         'kongwang',
         '64gua',
+        'najia',
         'guagong',
         'shiying',
         'liuqin',

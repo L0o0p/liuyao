@@ -36,9 +36,9 @@ void main() {
     );
   });
 
-  test('目录 373 条知识点分成 34 组', () {
-    expect(KnowledgeCatalog.items, hasLength(373));
-    expect(StudyGroups.all, hasLength(34));
+  test('目录 383 条知识点分成 36 组', () {
+    expect(KnowledgeCatalog.items, hasLength(383));
+    expect(StudyGroups.all, hasLength(36));
   });
 
   test('小组 id 唯一，大小适中，每组有表和口诀', () {
@@ -109,7 +109,7 @@ void main() {
       'shiying:游魂',
       'shiying:归魂',
     ]);
-    expect(shiYing.tables.map((table) => table.title), ['世次', '八宫卦序']);
+    expect(shiYing.tables.map((table) => table.title), ['寻世诀', '世次', '八宫卦序']);
   });
 
   test('下一组是第一个还有没引入的知识点的组', () {

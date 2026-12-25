@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liuyao/data/ba_gua.dart';
 import 'package:liuyao/data/gua_data.dart';
 import 'package:liuyao/data/gua_gong.dart';
 import 'package:liuyao/data/knowledge_catalog.dart';
@@ -47,8 +48,10 @@ void main() {
       'changsheng_start',
       'kongwang',
       'yaogua',
+      'bagua',
       'gua_to_xiang',
       'xiang_to_gua',
+      'najia',
       'gong',
       'shiying',
       'liuqin',
@@ -68,6 +71,7 @@ void main() {
   test('同一知识点多次生成时正确答案和键不变，选项含正确答案且不重复', () {
     for (final item in KnowledgeCatalog.items) {
       if (KnowledgeCatalog.isChangShengRule(item.questionType)) continue;
+      if (item.questionType == KnowledgeCatalog.naJiaType) continue;
       final first = KnowledgeCatalog.generateQuestion(
         item.questionType,
         item.input,
@@ -261,9 +265,9 @@ void main() {
     expect(shiYingPairs().toSet(), containsAll(question.options));
 
     expect(shiYingSteps('姤'), [
-      '天风姤是乾宫一世卦',
-      '乾宫依次是乾、姤、遁、否、观、剥、晋、大有，姤排第2位',
-      '一世卦世在初爻，应在四爻',
+      '天风姤：上乾（天）下巽（风）',
+      '仅地爻（初/四）不同 → 地变一世',
+      '一世世在初爻，隔两位应在四爻',
       '世初爻，应四爻',
     ]);
     final note = TeachingNotes.forQuestion(question)!;
@@ -329,9 +333,9 @@ void main() {
     expect(gong.context, {'gua': '姤'});
     expect(gong.options, hasLength(4));
     expect(guaGongSteps('姤'), [
-      '天风姤在乾宫',
-      '乾宫从本宫到归魂是乾、姤、遁、否、观、剥、晋、大有',
-      '排第2，是一世',
+      '天风姤：上乾（天）下巽（风）',
+      '仅地爻（初/四）不同 → 地变一世',
+      '一二三六外卦宫 → 取上卦乾，属乾宫',
       '乾宫',
     ]);
     final gongNote = TeachingNotes.forQuestion(gong)!;
@@ -349,20 +353,38 @@ void main() {
     expect(TeachingNotes.forQuestion(laoYang)!.fact, contains('老阳'));
     expect(yaoGuaSteps('老阴').last, '老阴');
 
-    final first = KnowledgeCatalog.generateQuestion(
-      'yaogua',
-      '初爻',
+    // 八经卦认卦与纳甲装地支
+    final li = KnowledgeCatalog.baGuaQuestion(trigram: '离', random: Random(1));
+    expect(li.correctAnswer, '离（火）');
+    expect(li.context, {'trigram': '离'});
+    expect(li.options, hasLength(4));
+
+    final qianEr = KnowledgeCatalog.naJiaQuestion(
+      trigram: '乾',
+      yaoIndex: 1,
       random: Random(1),
     );
-    expect(first.text, '第一次摇出的爻装在哪？');
-    expect(first.correctAnswer, '初爻');
-    final sixth = KnowledgeCatalog.generateQuestion(
-      'yaogua',
-      '上爻',
+    expect(qianEr.text, '下卦为乾（天），二爻装什么地支？');
+    expect(qianEr.correctAnswer, '寅');
+    expect(qianEr.context, {'trigram': '乾', 'yaoIndex': '1'});
+    expect(qianEr.options, hasLength(4));
+    expect(TeachingNotes.forQuestion(qianEr)!.hint, endsWith('寅'));
+
+    final kunWu = KnowledgeCatalog.naJiaQuestion(
+      trigram: '坤',
+      yaoIndex: 4,
       random: Random(1),
     );
-    expect(sixth.text, '第六次摇出的爻装在哪？');
-    expect(sixth.correctAnswer, '上爻');
+    expect(kunWu.text, '上卦为坤（地），五爻装什么地支？');
+    expect(kunWu.correctAnswer, '亥');
+
+    // 寻世诀 + 认宫诀实时推算必须与全部 64 卦的八宫世次完全一致
+    for (final name in getAllGuaNames()) {
+      final deduced = deduceHexagram(name);
+      expect(deduced, isNotNull, reason: name);
+      expect(deduced!.generation, generationOf(name), reason: name);
+      expect(deduced.palace.name, palaceOf(name), reason: name);
+    }
 
     for (final palace in palaceNames) {
       for (final name in guasInPalace(palace)) {
